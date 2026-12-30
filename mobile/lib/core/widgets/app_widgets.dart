@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
@@ -73,9 +75,114 @@ class NThemeToggle extends StatelessWidget {
       icon: Icons.contrast,
       tooltip: 'Toggle light and dark theme',
       onPressed: () =>
-          themeMode.value = dark ? ThemeMode.light : ThemeMode.dark,
+          _revealTheme(context, dark ? ThemeMode.light : ThemeMode.dark),
     );
   }
+}
+
+/// Prototype `revealTheme`: a circle in the new background grows out of the
+/// toggle over 600 ms; the theme switches at 320 ms while it covers the screen.
+void _revealTheme(BuildContext context, ThemeMode next) {
+  if (MediaQuery.disableAnimationsOf(context)) {
+    themeMode.value = next;
+    return;
+  }
+  final box = context.findRenderObject()! as RenderBox;
+  final center = box.localToGlobal(box.size.center(Offset.zero));
+  // Prototype reveal fills: #121719 for dark, #FAFAF7 for light.
+  final color = next == ThemeMode.dark
+      ? const Color(0xFF121719)
+      : const Color(0xFFFAFAF7);
+  OverlayEntry? entry;
+  entry = OverlayEntry(
+    builder: (_) => _ThemeReveal(
+      center: center,
+      color: color,
+      onSwitch: () => themeMode.value = next,
+      onDone: () => entry?.remove(),
+    ),
+  );
+  Overlay.of(context).insert(entry);
+}
+
+class _ThemeReveal extends StatefulWidget {
+  const _ThemeReveal({
+    required this.center,
+    required this.color,
+    required this.onSwitch,
+    required this.onDone,
+  });
+
+  final Offset center;
+  final Color color;
+  final VoidCallback onSwitch;
+  final VoidCallback onDone;
+
+  @override
+  State<_ThemeReveal> createState() => _ThemeRevealState();
+}
+
+class _ThemeRevealState extends State<_ThemeReveal>
+    with SingleTickerProviderStateMixin {
+  static const _ease = Cubic(0.2, 0.8, 0.2, 1);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
+  Timer? _switch;
+
+  @override
+  void initState() {
+    super.initState();
+    _switch = Timer(const Duration(milliseconds: 320), widget.onSwitch);
+    _c.forward().whenComplete(widget.onDone);
+  }
+
+  @override
+  void dispose() {
+    _switch?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => CustomPaint(
+          size: Size.infinite,
+          painter: _CirclePainter(
+            center: widget.center,
+            // 24 px circle scaled to 70x (prototype `.reveal.grow`).
+            radius: 12 * (1 + 69 * _ease.transform(_c.value)),
+            color: widget.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CirclePainter extends CustomPainter {
+  const _CirclePainter({
+    required this.center,
+    required this.radius,
+    required this.color,
+  });
+
+  final Offset center;
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawCircle(center, radius, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_CirclePainter old) =>
+      old.center != center || old.radius != radius || old.color != color;
 }
 
 /// Square chip with uppercase tracked label. Selected = inverted (ink fill).
@@ -232,7 +339,7 @@ class NButton extends StatelessWidget {
 }
 
 /// Uppercase label above a text field.
-class NField extends StatelessWidget {
+class NField extends StatefulWidget {
   const NField({
     super.key,
     required this.label,
@@ -256,23 +363,45 @@ class NField extends StatelessWidget {
   final TextInputType? keyboardType;
 
   @override
+  State<NField> createState() => _NFieldState();
+}
+
+class _NFieldState extends State<NField> {
+  /// Password fields start hidden; the eye icon reveals the text.
+  late bool _hidden = widget.obscure;
+
+  @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label.toUpperCase(),
+          widget.label.toUpperCase(),
           style: t.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         TextField(
-          controller: controller,
-          obscureText: obscure,
-          keyboardType: keyboardType,
-          textInputAction: action,
-          maxLines: obscure ? 1 : maxLines,
-          decoration: InputDecoration(hintText: hint),
+          controller: widget.controller,
+          obscureText: _hidden,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.action,
+          maxLines: widget.obscure ? 1 : widget.maxLines,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            suffixIcon: widget.obscure
+                ? IconButton(
+                    tooltip: _hidden ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      _hidden
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                  )
+                : null,
+          ),
         ),
       ],
     );
@@ -399,6 +528,71 @@ class NEmptyState extends StatelessWidget {
             const SizedBox(height: 12),
             NButton(label: actionLabel!, ghost: true, onPressed: onAction),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Password strength meter (prototype `pwScore` and `.meter`): three bars and a hint.
+class NPasswordMeter extends StatelessWidget {
+  const NPasswordMeter({super.key, required this.password});
+
+  final String password;
+
+  /// Same rules as the prototype: 8+ chars, mixed case, digit or symbol, 12+ chars.
+  static int score(String p) {
+    var s = 0;
+    if (p.length >= 8) s++;
+    if (RegExp('[a-z]').hasMatch(p) && RegExp('[A-Z]').hasMatch(p)) s++;
+    if (RegExp(r'\d').hasMatch(p) || RegExp('[^A-Za-z0-9]').hasMatch(p)) s++;
+    if (p.length >= 12) s++;
+    return s;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final muted = t.textTheme.bodySmall?.color;
+    final (filled, color, label) = switch (password.isEmpty
+        ? -1
+        : score(password)) {
+      -1 => (0, t.dividerColor, 'Use 8+ characters with letters and a number.'),
+      <= 1 => (
+        1,
+        const Color(0xFFB42318),
+        'Weak. Add length and a mix of letters and numbers.',
+      ),
+      2 => (2, const Color(0xFFD97706), 'Moderate. Good. Longer is stronger.'),
+      _ => (3, const Color(0xFF15803D), 'Strong password.'),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 5,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      color: i < filled ? color : t.dividerColor,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: t.textTheme.bodySmall?.copyWith(fontSize: 12, color: muted),
+          ),
         ],
       ),
     );

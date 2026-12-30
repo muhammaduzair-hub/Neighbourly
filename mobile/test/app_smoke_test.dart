@@ -35,6 +35,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('CONTINUE'));
     await tester.pumpAndSettle();
+    // OTP step: the six code boxes are the only fields on the top route.
+    for (var i = 0; i < 6; i++) {
+      await tester.enterText(find.byType(TextField).at(i), '${i + 1}');
+    }
+    await tester.pump();
+    await tester.tap(find.text('VERIFY'));
+    await tester.pumpAndSettle();
+    // Success page holds for 1.4 s before it fades into onboarding.
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
 
     expect(find.text('Your neighbourhood, connected.'), findsOneWidget);
     await tester.tap(find.text('GET STARTED'));
