@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neighbourly — Variant A: floating dock</title>
+<style>
+  :root{
+    --primary:#0F766E; --primary-soft:#D5EEEA; --accent:#C2410C;
+    --bg:#FAFAF7; --surface:#FFFFFF; --text:#14201E; --muted:#5B6B68; --line:#E4E8E6; --field:#6B7B78;
+    --success:#15803D; --danger:#B42318; --radius:16px;
+    --on-primary:#FFFFFF; --on-accent:#FFFFFF;
+    --ease-out:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  [data-theme="dark"]{
+    --bg:#121719; --surface:#1B2326; --text:#EEF3F1; --muted:#A3B0AD; --line:#2A3437; --field:#6E7F7C;
+    --primary:#2DD4BF; --primary-soft:#143B37; --accent:#FB8F7E; --danger:#FDA29B;
+    --on-primary:#0B1A18; --on-accent:#2A0F0A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#E9ECEA;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
+  .device{width:390px;height:844px;background:var(--bg);color:var(--text);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(0,0,0,.25);display:flex;flex-direction:column}
+  header.top{padding:52px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+  header.top h1{font-size:24px;margin:0;font-weight:700;letter-spacing:-.3px}
+  .brand{color:var(--primary)}
+  .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:16px}
+  .icon-btn:focus-visible,button:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  main{flex:1;overflow-y:auto;padding:0 16px 100px;scrollbar-width:none}
+  main::-webkit-scrollbar{display:none}
+  .screen{display:none}.screen.active{display:block}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));flex:none;color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .meta{font-size:13px;color:var(--muted)}
+  .name{font-weight:600;font-size:15px}
+  .pill{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-weight:600}
+  .body{margin:12px 0;font-size:15px;line-height:1.45}
+  .media{height:150px;border-radius:12px;background:linear-gradient(135deg,#9BD6CC,#F9C5B8);margin-bottom:12px}
+  [data-theme="dark"] .media{background:linear-gradient(135deg,#1E4B45,#5A3A34)}
+  .actions{display:flex;gap:6px;align-items:center}
+  .action{border:0;background:transparent;color:var(--muted);font-size:14px;padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .heart{display:inline-block;transform-origin:center}
+  .heart.pop{animation:pop .42s var(--spring)}
+  .liked{color:var(--accent)}
+  @keyframes pop{0%{transform:scale(1)}30%{transform:scale(.8)}65%{transform:scale(1.25) rotate(-6deg)}85%{transform:scale(.97) rotate(2deg)}100%{transform:scale(1)}}
+  .skeleton{background:linear-gradient(90deg,var(--line),var(--surface),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:12px;height:90px;margin-bottom:12px}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  .seg{display:flex;background:var(--line);border-radius:12px;padding:4px;margin-bottom:14px;position:relative}
+  .seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:9px;font-size:14px;color:var(--muted);cursor:pointer;font-weight:600;position:relative;z-index:1}
+  .seg .ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:9px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .42s var(--spring),width .42s var(--spring);z-index:0;pointer-events:none}
+  .seg button[aria-selected="true"],.seg button[aria-checked="true"]{color:var(--text)}
+  .price{font-weight:700}
+  .stars{color:#D97706;font-size:13px}
+  .empty{text-align:center;padding:32px 16px;color:var(--muted)}
+  .empty .btn{margin-top:12px}
+  .btn{border:0;background:var(--primary);color:var(--on-primary);border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;cursor:pointer;width:100%}
+  .btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--line)}
+  .unread{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700;display:grid;place-items:center}
+  .convo{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .convo .grow{flex:1;min-width:0}
+  .convo .last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--muted)}
+  .switch-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .toggle{width:48px;height:28px;border-radius:999px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .2s}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s var(--ease-out)}
+  .toggle[aria-checked="true"]{background:var(--primary)}
+  .toggle[aria-checked="true"]::after{transform:translateX(20px)}
+
+  nav.tabs{position:absolute;bottom:0;left:0;right:0;height:84px;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 8px 22px}
+  .tab{flex:1;border:0;background:transparent;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border-radius:12px}
+  .tab .ico{width:24px;height:24px;display:block}
+  .tab .ico svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+  .tab[aria-current="page"] .ico .fillable{fill:currentColor;fill-opacity:.16}
+  .tab[aria-current="page"]{color:var(--primary);font-weight:700}
+
+  /* Bottom sheet */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .28s ease;z-index:9}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 20px 28px;transform:translateY(105%);visibility:hidden;transition:transform .38s var(--spring),visibility .38s;z-index:10}
+  .sheet.open{transform:translateY(0);visibility:visible}
+  .handle{width:40px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 14px}
+  .sheet h2{font-size:18px;margin:0 0 10px}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:14px 4px;font-size:16px;border-bottom:1px solid var(--line);cursor:pointer}
+  .opt.danger{color:var(--danger)}
+  .toast{position:absolute;left:20px;right:20px;bottom:100px;background:var(--text);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;opacity:0;transform:translateY(10px);transition:all .25s var(--ease-out);pointer-events:none;z-index:11}
+  .toast.show{opacity:1;transform:none}
+
+  /* Sub-screen header */
+  .back{display:none}
+  .sub .back{display:grid}
+  /* Chat */
+  .order-chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;background:var(--primary-soft);color:var(--primary);border:0;border-radius:999px;padding:6px 10px;cursor:pointer}
+  .thread{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}
+  .day{align-self:center;font-size:12px;color:var(--muted);margin:8px 0}
+  .bubble{max-width:78%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.4;position:relative}
+  .bubble.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .bubble.out{align-self:flex-end;background:var(--primary);color:var(--on-primary);border-bottom-right-radius:6px}
+  .bubble .t{display:block;font-size:11px;opacity:.7;margin-top:4px;text-align:right}
+  .bubble.sys{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:13px;border-radius:12px;max-width:90%;text-align:center}
+  .composer{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 12px 26px;display:flex;gap:8px;align-items:flex-end}
+  .composer input{flex:1;border:1px solid var(--field);border-radius:999px;padding:11px 14px;font-size:15px;background:var(--bg);color:var(--text)}
+  .composer input:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+  .send{border:0;background:var(--primary);color:var(--on-primary);border-radius:999px;padding:11px 16px;font-weight:600;cursor:pointer}
+  .send:disabled{opacity:.4;cursor:not-allowed}
+  /* Stacking: tabs 6 < sub-screens 7 < scrim 9 < sheet 10 < toast 11 < onboarding 12 < auth 13 */
+  .subview{position:absolute;inset:0;background:var(--bg);z-index:7;display:none;flex-direction:column}
+  .subview.open{display:flex}
+  .subview header.top{padding-top:52px}
+  .subview .body-wrap{flex:1;overflow-y:auto;padding:0 16px 24px}
+  .sub-head{display:flex;align-items:center;gap:10px}
+  .sub-head h1{font-size:20px;margin:0}
+  /* Order timeline */
+  .stepper{list-style:none;margin:0;padding:0}
+  .stepper li{display:flex;gap:12px;position:relative;padding-bottom:18px}
+  .stepper li:last-child{padding-bottom:0}
+  .stepper li::before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--line)}
+  .stepper li:last-child::before{display:none}
+  .stepper li.done::before{background:var(--primary)}
+  .stepper .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);flex:none;display:grid;place-items:center;font-size:12px;color:var(--on-primary)}
+  .stepper li.done .dot{background:var(--primary);border-color:var(--primary)}
+  .stepper li.current .dot{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
+  .stepper li.skipped .dot{border-style:dashed}
+  .stepper .lbl{font-weight:600;font-size:15px}
+  .stepper li.todo .lbl{color:var(--muted);font-weight:500}
+  .stepper .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .alert{border-radius:12px;padding:12px 14px;font-size:14px;background:var(--primary-soft);color:var(--text);margin-bottom:12px}
+  .alert.warn{background:#FEF3C7;color:#78350F}
+  [data-theme="dark"] .alert.warn{background:#3B2F12;color:#FDE68A}
+  .action-bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 4px;display:flex;gap:10px}
+  /* Inside detail/form screens the action sits at the end of the content, not floating over it */
+  /* Pinned footer for detail and form screens: content scrolls above it, the action stays put */
+  .sub-foot:empty{display:none}
+  .sub-foot{flex:none;background:var(--bg);border-top:1px solid var(--line);padding:0 16px 22px}
+  .sub-foot .action-bar{position:static;background:none;padding:12px 0 0;margin:0}
+  .action-bar .btn{width:auto;flex:1}
+  .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+  .price-big{font-size:28px;font-weight:700}
+  /* Onboarding */
+  .onb{position:absolute;inset:0;background:var(--bg);z-index:12;display:none;flex-direction:column;padding:52px 22px 28px}
+  .onb.open{display:flex}
+  .onb .bars{display:flex;gap:6px;margin-bottom:22px}
+  .onb .bars span{flex:1;height:4px;border-radius:999px;background:var(--line);overflow:hidden;position:relative}
+  .onb .bars span.on::after{content:"";position:absolute;inset:0;background:var(--primary)}
+  .onb .step{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;transition:opacity .25s var(--ease-out)}
+  .onb .step.fading{opacity:0}
+  .onb .hero{height:220px;border-radius:24px;background:linear-gradient(160deg,var(--primary),#22A394 55%,var(--accent));display:grid;place-items:center;color:var(--on-primary);font-size:56px;margin-bottom:22px}
+  .onb h2{font-size:26px;letter-spacing:-.4px;margin:0 0 8px}
+  .onb p{color:var(--muted);margin:0 0 16px;line-height:1.5}
+  .onb .foot{display:flex;flex-direction:column;gap:10px;margin-top:auto;flex:none;padding-top:12px}
+  .onb .skip{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:8px}
+  .onb .chips{padding:0;flex-wrap:wrap}
+  .onb .chip .note{display:block;font-size:11px;opacity:.8}
+  .perm{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin-bottom:10px}
+  .perm .ico2{width:40px;height:40px;border-radius:12px;background:var(--primary-soft);display:grid;place-items:center;font-size:18px;flex:none}
+
+  /* Composer */
+  .field{margin-bottom:16px}
+  .flabel{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .field input,.field textarea,.field select,.inline-in input{width:100%;padding:12px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:15px}
+  .field textarea{min-height:110px;resize:vertical}
+  .field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible,.inline-in input:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+  .hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.4}
+  .count{float:right;font-size:12px;color:var(--muted)}
+  .photo-add{width:100%;border:1px dashed var(--line);background:var(--surface);color:var(--primary);border-radius:12px;padding:16px;font-weight:600;cursor:pointer;font-size:15px}
+  .need{font-size:13px;padding:10px 12px;border-radius:12px;background:var(--primary-soft);color:var(--text);margin:4px 0 0}
+  .need.ok{background:var(--primary);color:var(--on-primary)}
+  .seg-pick{display:flex;gap:8px;flex-wrap:wrap}
+  .seg-pick button{flex:1;min-width:120px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:12px;padding:11px 10px;font-size:14px;font-weight:600;cursor:pointer}
+  .seg-pick button[aria-checked="true"],.seg-pick button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+  /* Event */
+  .event-cover{height:160px;border-radius:20px;background:linear-gradient(160deg,var(--primary),var(--accent));color:var(--on-primary);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:14px}
+  .event-cover h2{margin:8px 0 0;font-size:22px;letter-spacing:-.3px}
+  .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:10px}
+  .bar span{display:block;height:100%;background:var(--primary);border-radius:999px;transition:width .3s var(--ease-out)}
+  .stack{display:flex;align-items:center}
+  .stack .avatar{width:32px;height:32px;font-size:11px;border:2px solid var(--surface);margin-left:-8px}
+  .stack .avatar:first-child{margin-left:0}
+  .comment{font-size:14px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.4}
+  .comment b{font-weight:600}
+  .inline-in{display:flex;gap:8px;margin-top:10px}
+  .inline-in input{flex:1}
+  .inline-in .send{padding:0 16px}
+  /* Notifications */
+  .notif{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;color:var(--text);font:inherit;cursor:pointer}
+  .notif.unread{border-color:var(--primary)}
+  .notif .grow{flex:1;min-width:0}
+  .notif .ntext{display:block;font-size:15px;line-height:1.4;margin-bottom:4px}
+  .notif.unread .ntext{font-weight:600}
+  .notif .ico3{width:36px;height:36px;border-radius:50%;background:var(--primary-soft);display:grid;place-items:center;flex:none}
+  .notif .dotu{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;margin-top:8px}
+
+  /* Review + provider */
+  .stars-pick{display:flex;gap:6px;justify-content:space-between}
+  .stars-pick button{flex:1;border:0;background:transparent;font-size:34px;line-height:1;color:var(--line);cursor:pointer;padding:4px 0;border-radius:12px}
+  .stars-pick button.on{color:#D97706}
+  .stars-pick button:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  .lrow .actions-row{display:flex;gap:8px;margin-top:12px}
+  .lrow .actions-row .btn{width:auto;flex:1;padding:9px 10px;font-size:14px}
+  .lrow.off{opacity:.65}
+  .stat{font-size:12px;color:var(--muted)}
+  .sheet .field input{width:100%;padding:12px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;margin-bottom:12px}
+  .err{color:var(--danger);font-size:13px;margin:-6px 0 10px}
+
+  /* ---- Motion ---- */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .45s var(--ease-out) both}
+  @keyframes slideIn{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+  .subview.open{animation:slideIn .32s var(--ease-out)}
+  @keyframes pickPop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .seg button[aria-selected="true"],.seg button[aria-checked="true"]{animation:pickPop .32s var(--spring)}
+  @keyframes tabBounce{0%{transform:translateY(0)}40%{transform:translateY(-4px) scale(1.14)}100%{transform:none}}
+  .tab[aria-current="page"] .ico{display:inline-block;animation:tabBounce .42s var(--spring)}
+  .card{transition:transform .15s var(--ease-out)}
+  .card:active{transform:scale(.985)}
+  .btn{transition:transform .15s var(--ease-out),opacity .2s}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .onb .hero{animation:float 4.5s ease-in-out infinite}
+  .reveal{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;transform:scale(0);z-index:30;pointer-events:none}
+  .reveal.grow{animation:revealGrow .6s var(--ease-out) forwards}
+  @keyframes revealGrow{to{transform:scale(70)}}
+  #feed{transition:transform .25s var(--ease-out)}
+  .ptr{height:0;overflow:hidden}
+
+  /* ---- Extra screens ---- */
+  .search{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--field);border-radius:999px;padding:12px 16px;background:var(--surface);color:var(--muted);font:inherit;font-size:15px;margin-bottom:12px;cursor:pointer;text-align:left}
+  .search.glow{animation:glow 2.8s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--primary-soft)}}
+  .search-field{margin-bottom:12px}
+  .search-field input{border-radius:999px}
+  .actions-row{display:flex;gap:8px;margin-top:12px}
+  .actions-row .btn{width:auto;flex:1;padding:9px 10px;font-size:14px}
+  .pill.warn{background:#FEF3C7;color:#78350F}
+  [data-theme="dark"] .pill.warn{background:#3B2F12;color:#FDE68A}
+  .fx-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .fx-row:last-child{border-bottom:0}
+  .fx-row .toggle{flex:none}
+  .mini{font-size:12px;color:var(--muted)}
+  .link-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+  /* ---- Auth ---- */
+  .auth{position:absolute;inset:0;z-index:13;background:var(--bg);display:flex;flex-direction:column;transition:opacity .4s var(--ease-out),transform .4s var(--ease-out)}
+  .auth.out{opacity:0;transform:scale(1.03);pointer-events:none}
+  .auth.gone{display:none}
+  .auth-body{flex:1;overflow-y:auto;padding:58px 24px 28px;display:flex;flex-direction:column;scrollbar-width:none}
+  .astep{display:flex;flex-direction:column;flex:1;animation:stepIn .38s var(--ease-out) both}
+  .astep.back{animation-name:stepInBack}
+  @keyframes stepIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  @keyframes stepInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+  .mark{width:72px;height:72px;border-radius:22px;background:linear-gradient(160deg,var(--primary),var(--accent));display:grid;place-items:center;color:var(--on-primary);font-size:34px;font-weight:700;animation:markIn .8s var(--spring) both}
+  @keyframes markIn{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+  .auth h1{font-size:28px;line-height:1.2;letter-spacing:-.5px;margin:22px 0 10px}
+  .auth .lead{color:var(--muted);line-height:1.5;margin:0 0 20px;font-size:15px}
+  .typed::after{content:"";display:inline-block;width:2px;height:1em;background:var(--primary);margin-left:3px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .auth-top{display:flex;align-items:center;gap:10px}
+  .pw-wrap{position:relative}
+  .pw-wrap input{padding-right:64px}
+  .pw-toggle{position:absolute;right:8px;top:30px;background:none;border:0;color:var(--primary);font-weight:600;cursor:pointer;font-size:13px;padding:8px}
+  .meter{display:flex;gap:6px;margin-top:10px}
+  .meter span{flex:1;height:5px;border-radius:99px;background:var(--line);transition:background .3s var(--ease-out)}
+  .meter.weak span:nth-child(1){background:#B42318}
+  .meter.mod span:nth-child(-n+2){background:#D97706}
+  .meter.strong span{background:#15803D}
+  .mlabel{font-size:12px;color:var(--muted);margin-top:6px}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted);margin:4px 0 16px;line-height:1.4}
+  .check input{margin-top:2px;width:18px;height:18px;accent-color:var(--primary);flex:none}
+  .otp{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+  .otp input{width:46px;height:58px;text-align:center;font-size:22px;font-weight:700;border:1px solid var(--field);border-radius:14px;background:var(--surface);color:var(--text);transition:border-color .2s,transform .2s}
+  .otp input:focus{outline:3px solid var(--primary);outline-offset:1px;transform:translateY(-2px)}
+  .otp input.filled{border-color:var(--primary)}
+  .shake{animation:shake .42s}
+  @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  .err-line{color:var(--danger);font-size:14px;min-height:20px;margin:4px 0 10px}
+  .link{background:none;border:0;color:var(--primary);font-weight:600;cursor:pointer;font-size:14px;padding:6px 0}
+  .auth-foot{margin-top:auto;text-align:center;font-size:14px;color:var(--muted);padding-top:18px}
+  .auth-foot .link{font-size:14px}
+  .demo{font-size:12px;color:var(--muted);background:var(--primary-soft);border-radius:12px;padding:10px 12px;margin-top:14px;line-height:1.4}
+  .ring{width:96px;height:96px;margin:36px auto 0;display:block}
+  .ring circle{fill:none;stroke:var(--primary);stroke-width:4;stroke-dasharray:260;stroke-dashoffset:260;animation:draw .7s var(--ease-out) forwards}
+  .ring path{fill:none;stroke:var(--primary);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .4s .6s var(--ease-out) forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .done-wrap{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
+  .done-wrap h1{margin-top:6px}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+<style>
+
+  /* Variant A: floating frosted dock with a sliding active pill */
+  nav.tabs{left:14px;right:14px;bottom:14px;height:70px;border-radius:999px;border:1px solid var(--line);
+    background:color-mix(in srgb,var(--surface) 74%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+    box-shadow:0 14px 32px rgba(15,40,36,.16);padding:8px 8px;align-items:center}
+  nav.tabs .tab{transition:transform .45s var(--spring),background .3s var(--ease-out),color .3s}
+  nav.tabs .tab[aria-current="page"]{background:var(--primary-soft);transform:translateY(-1px);border-radius:999px;padding:8px 0}
+  nav.tabs .tab:active{transform:scale(.92)}
+  main{padding-bottom:96px}
+
+</style>
+</head>
+<body>
+<div class="device" id="device" data-theme="light">
+  <header class="top">
+    <h1 id="title">Home <span class="brand">·</span></h1>
+    <div class="row">
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark theme">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" data-screen="home" aria-label="Home feed">
+      <div class="chips" role="group" aria-label="Community filter">
+        <button class="chip" aria-pressed="true" data-community="all">All neighbours</button>
+        <button class="chip" aria-pressed="false" data-community="maple">Maple Park</button>
+        <button class="chip" aria-pressed="false" data-community="river">Riverside Society</button>
+      </div>
+      <div id="feed"></div>
+      <div class="skeleton" id="feedLoading" aria-hidden="true" style="display:none"></div>
+    </section>
+
+    <!-- EXPLORE -->
+    <section class="screen" data-screen="explore" aria-label="Explore">
+      <button class="search glow" id="exploreSearch" data-gen="search" aria-label="Search services, events and people"><span aria-hidden="true">🔍</span> Search services, events and people</button>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="meta" id="exploreCount"></span><button class="link" data-gen="filters" id="filterBtn">Filters</button></div>
+      <div class="seg" role="tablist" aria-label="Explore sections">
+        <button role="tab" aria-selected="true" data-seg="services">Services</button>
+        <button role="tab" aria-selected="false" data-seg="help">Help</button>
+        <button role="tab" aria-selected="false" data-seg="events">Events</button>
+        <button role="tab" aria-selected="false" data-seg="people">People</button>
+      </div>
+      <div id="exploreList"></div>
+    </section>
+
+    <!-- CREATE (opens sheet) -->
+    <section class="screen" data-screen="create" aria-label="Create">
+      <div class="empty">
+        <p>Share something with your neighbours.</p>
+        <button class="btn" id="openCreate">Choose what to create</button>
+      </div>
+    </section>
+
+    <!-- MESSAGES -->
+    <section class="screen" data-screen="messages" aria-label="Messages">
+      <div class="seg" role="tablist" aria-label="Inbox">
+        <button role="tab" aria-selected="true" data-seg="chats">Chats</button>
+        <button role="tab" aria-selected="false" data-seg="notifs">Activity</button>
+      </div>
+      <div id="inbox"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="screen" data-screen="profile" aria-label="Profile">
+      <div class="card">
+        <div class="row">
+          <div class="avatar">AK</div>
+          <div><div class="name" id="pName">Amina Khan</div><div class="meta" id="pMeta">Maple Park · Member since 2025</div></div>
+        </div>
+        <p class="body" id="pBio" style="margin-bottom:0">Dog walker, gardener, and always up for a Sunday cricket match.</p>
+        <button class="btn ghost" data-gen="profEdit" style="margin-top:12px">Edit profile</button>
+      </div>
+      <div class="card">
+        <div class="switch-row"><span>Provider mode</span><button class="toggle" role="switch" aria-checked="false" id="providerToggle" aria-label="Provider mode"></button></div>
+        <div class="switch-row"><span>Notifications for replies</span><button class="toggle" role="switch" aria-checked="true" aria-label="Reply notifications"></button></div>
+        <div class="switch-row" style="border-bottom:0"><span>Show my events to neighbours</span><button class="toggle" role="switch" aria-checked="true" aria-label="Show events"></button></div>
+      </div>
+      <div class="card">
+        <button class="opt" data-open="orders" style="border-bottom:1px solid var(--line)">🧾 My orders <span class="meta" style="margin-left:auto">2 active</span></button>
+        <button class="opt" data-open="provider" style="border-bottom:1px solid var(--line)">🧰 Provider dashboard <span class="meta" style="margin-left:auto" id="provSummary">2 listings</span></button>
+        <button class="opt" data-gen="notif" style="border-bottom:1px solid var(--line)">🔔 Notification settings</button>
+        <button class="opt" data-gen="comms" style="border-bottom:1px solid var(--line)">🏘️ My communities</button>
+        <button class="opt" data-gen="blocked" style="border-bottom:1px solid var(--line)">⛔ Blocked people</button>
+        <button class="opt" data-gen="account" style="border-bottom:1px solid var(--line)">🗂 Data and account</button>
+        <button class="opt" data-open="onboarding" style="border-bottom:1px solid var(--line)">👋 Replay welcome tour</button>
+        <button class="opt danger" data-signout style="border-bottom:0">↪ Sign out</button>
+      </div>
+      <div class="card">
+        <div class="meta" style="margin-bottom:8px">Appearance</div>
+        <div class="seg" role="radiogroup" aria-label="Theme">
+          <button role="radio" aria-checked="true" data-theme-set="light">Light</button>
+          <button role="radio" aria-checked="false" data-theme-set="dark">Dark</button>
+          <button role="radio" aria-checked="false" data-theme-set="system">System</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Chat thread (sub-screen of Messages) -->
+  <section class="subview" id="chatView" aria-label="Chat with Ravi Patel">
+    <header class="top">
+      <div class="sub-head">
+        <button class="icon-btn" data-back aria-label="Back to messages">‹</button>
+        <div class="avatar" id="chatAv" style="width:34px;height:34px;font-size:12px"></div>
+        <div><div class="name" id="chatName"></div><div class="meta" id="chatSub"></div></div>
+      </div>
+      <button class="icon-btn" id="chatMore" aria-label="Conversation options">⋯</button>
+    </header>
+    <div class="body-wrap" style="padding-bottom:90px">
+      <div id="chatChip" style="margin:0 0 12px"></div>
+      <div class="thread" id="thread" aria-live="polite">
+        <div class="day">Today</div>
+        <div class="bubble in">Hi! I saw your post about the shelf. I have a drill you can borrow.<span class="t">9:38</span></div>
+        <div class="bubble out">That would be great, thank you! Is Saturday morning ok?<span class="t">9:40 ✓✓</span></div>
+        <div class="bubble in">Yes, I have a drill. Saturday morning?<span class="t">9:41</span></div>
+      </div>
+    </div>
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="sr" for="msg" style="position:absolute;left:-9999px">Message</label>
+      <input id="msg" type="text" placeholder="Write a message" maxlength="500" aria-describedby="msgHelp">
+      <span id="msgHelp" class="sr" style="position:absolute;left:-9999px">Up to 500 characters. Messages are visible only to this neighbour.</span>
+      <button class="send" id="sendBtn" type="submit" disabled>Send</button>
+    </form>
+  </section>
+
+  <!-- Order detail (sub-screen of Profile) -->
+  <section class="subview" id="orderView" aria-label="Order detail">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" data-back aria-label="Back">‹</button><h1 id="orderTitle"></h1></div>
+      <span class="pill" id="orderStatusPill">Quoted</span>
+    </header>
+    <div class="body-wrap">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><div><div class="name" id="ordWho"></div><div class="meta" id="ordMeta"></div></div></div>
+        <p class="body" id="ordDesc" style="margin-bottom:0"></p>
+      </div>
+      <div class="alert" id="orderAlert"></div>
+      <div class="card">
+        <ol class="stepper" id="stepper" aria-label="Order progress"></ol>
+      </div>
+      <div class="action-bar" id="orderActions"></div>
+      <p class="meta" style="text-align:center;margin-top:12px">Status changes are recorded with time and who made them.</p>
+    </div>
+  </section>
+
+  <!-- Quotation sheet is opened from the order detail -->
+
+  <!-- Composer (full-screen; type set from Create) -->
+  <section class="subview" id="composeView" aria-label="Create">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" id="composeBack" aria-label="Close composer">✕</button><h1 id="composeTitle" style="font-size:19px"></h1></div>
+      <button class="btn" id="composePub" disabled style="width:auto;padding:9px 16px;font-size:14px">Publish</button>
+    </header>
+    <div class="body-wrap">
+      <div id="composeBody"></div>
+      <p class="need" id="composeNeed" role="status" aria-live="polite" style="margin-top:8px"></p>
+    </div>
+  </section>
+
+  <!-- Event detail (sub-screen of Explore) -->
+  <section class="subview" id="eventView" aria-label="Event detail">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" data-back aria-label="Back">‹</button><h1 style="font-size:18px">Event</h1></div>
+      <button class="icon-btn" id="eventShare" aria-label="Share event">↗</button>
+    </header>
+    <div class="body-wrap" id="eventBody"></div>
+    <div class="sub-foot" id="eventFoot"></div>
+  </section>
+
+  <!-- Review form (sub-screen of an order) -->
+  <section class="subview" id="reviewView" aria-label="Leave a review">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" data-back aria-label="Back">‹</button><h1 style="font-size:19px">Leave a review</h1></div>
+    </header>
+    <div class="body-wrap">
+      <div class="card" id="revSum"></div>
+      <div class="field">
+        <span class="flabel" id="starLbl">Your rating</span>
+        <div class="stars-pick" role="radiogroup" aria-labelledby="starLbl" id="stars">
+          <button role="radio" aria-checked="false" aria-label="1 star" data-star="1">★</button>
+          <button role="radio" aria-checked="false" aria-label="2 stars" data-star="2">★</button>
+          <button role="radio" aria-checked="false" aria-label="3 stars" data-star="3">★</button>
+          <button role="radio" aria-checked="false" aria-label="4 stars" data-star="4">★</button>
+          <button role="radio" aria-checked="false" aria-label="5 stars" data-star="5">★</button>
+        </div>
+        <p class="hint" id="starHint">Tap a star. Ratings are shown on the provider's profile.</p>
+      </div>
+      <div class="field">
+        <label class="flabel" for="rev_text">Written review</label>
+        <textarea id="rev_text" maxlength="800" placeholder="What went well? What would help the next neighbour?"></textarea>
+        <div class="hint"><span class="count" id="rev_count">0/800</span>At least 20 characters. Be specific and fair.</div>
+      </div>
+      <div class="field">
+        <span class="flabel" id="againLbl">Would you hire again? (optional)</span>
+        <div class="seg-pick" role="radiogroup" aria-labelledby="againLbl">
+          <button role="radio" aria-checked="false" data-again="yes">Yes</button>
+          <button role="radio" aria-checked="false" data-again="no">No</button>
+        </div>
+      </div>
+      <p class="need" id="revNeed" role="status" aria-live="polite"></p>
+      <button class="btn" id="revPub" disabled style="margin-top:12px">Publish review</button>
+      <p class="meta" style="text-align:center;margin-top:12px">Reviews can be edited for 24 hours after posting. Reports go to moderators.</p>
+    </div>
+  </section>
+
+  <!-- Provider dashboard (sub-screen of Profile) -->
+  <section class="subview" id="providerView" aria-label="Provider dashboard">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" data-back aria-label="Back">‹</button><h1 style="font-size:19px">Provider</h1></div>
+      <button class="btn" id="provNew" style="width:auto;padding:9px 14px;font-size:14px">+ New listing</button>
+    </header>
+    <div class="body-wrap">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><div class="name">Amina Khan · Home services</div><div class="meta">Covers Maple Park and Riverside Society</div></div>
+          <span class="pill">★ 4.9 · 38 reviews</span>
+        </div>
+      </div>
+      <div class="row" style="gap:8px;margin-bottom:12px"><button class="btn ghost" data-gen="avail" style="flex:1">Availability</button><button class="btn ghost" data-gen="provown" data-arg="0" style="flex:1">Public page</button></div>
+      <div class="seg" role="tablist" aria-label="Provider sections">
+        <button role="tab" aria-selected="true" data-pseg="listings">Listings</button>
+        <button role="tab" aria-selected="false" data-pseg="requests">Requests <span id="reqCount"></span></button>
+      </div>
+      <div id="provBody"></div>
+    </div>
+  </section>
+
+  <!-- Extra screens (post, search, filters, help, provider page, request form, availability, settings, communities, organiser, waitlist). Content is rendered by script. -->
+  <section class="subview" id="genView" aria-label="Details">
+    <header class="top">
+      <div class="sub-head"><button class="icon-btn" data-gback aria-label="Back">‹</button><h1 id="genTitle" style="font-size:19px"></h1></div>
+    </header>
+    <div class="body-wrap" id="genBody"></div>
+    <div class="sub-foot" id="genFoot"></div>
+  </section>
+
+  <!-- Authentication flow: splash + welcome, sign in, sign up, verify, reset -->
+  <section class="auth" id="auth" aria-label="Welcome to Neighbourly">
+    <div class="auth-body" id="authBody"></div>
+  </section>
+
+  <!-- Onboarding (full-screen, 4 steps) -->
+  <section class="onb" id="onb" aria-label="Welcome to Neighbourly" aria-live="polite">
+    <div class="bars" id="onbBars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="step" id="onbStep"></div>
+    <div class="foot" id="onbFoot"></div>
+  </section>
+
+  <nav class="tabs" aria-label="Primary">
+    <button class="tab" aria-current="page" data-go="home"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fillable" d="M4 10.2 12 4l8 6.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5h-6V20.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span>Home</button>
+    <button class="tab" data-go="explore"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" class="fillable"/><path d="m15.2 8.8-1.9 4.5-4.5 1.9 1.9-4.5z"/></svg></span>Explore</button>
+    <button class="tab" data-go="create"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg></span>Create</button>
+    <button class="tab" data-go="messages"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fillable" d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9.5A1.5 1.5 0 0 1 19 17H10l-4.5 3.5V17H5A1.5 1.5 0 0 1 3.5 15.5V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span>Messages</button>
+    <button class="tab" data-go="profile"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4" class="fillable"/><path d="M4.5 20.5c.9-3.6 3.9-5.7 7.5-5.7s6.6 2.1 7.5 5.7"/></svg></span>Profile</button>
+  </nav>
+
+  <!-- Sheets -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="handle"></div>
+    <h2 id="sheetTitle">Post options</h2>
+    <div id="sheetBody"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const pkr = n => 'Rs ' + Number(n).toLocaleString('en-PK'); // all money in PKR (Pakistan)
+  const device = $('#device');
+  const scrim = $('#scrim'), sheet = $('#sheet'), sheetBody = $('#sheetBody'), sheetTitle = $('#sheetTitle');
+  let lastOpener = null;
+
+  const POSTS = [
+    {id:1, who:'Ravi Patel', initials:'RP', community:'maple', when:'2h', text:'Borrowing a drill for a shelf install this Saturday. Anyone nearby with one they could lend? I can bring coffee.', likes:12, comments:4, kind:'help'},
+    {id:2, who:'Nadia Sol', initials:'NS', community:'river', when:'5h', text:'Riverside walking group leaves 7am Sunday from the gate. All paces welcome.', likes:31, comments:9, kind:'event', media:true},
+    {id:3, who:'Tom Walsh', initials:'TW', community:'maple', when:'1d', text:'Recommendation: the electrician on Elm Rd fixed our fuse board in under an hour. Very fair price.', likes:18, comments:6, kind:'post'}
+  ];
+
+  // Feed
+  let filter = 'all';
+  function renderFeed(){
+    const list = POSTS.filter(p => (filter === 'all' || p.community === filter) && !isBlocked(p.who));
+    $('#feed').innerHTML = list.length ? list.map((p, i) => `
+      <article class="card rise" style="animation-delay:${i * 70}ms" data-post="${p.id}">
+        <div class="row" style="justify-content:space-between">
+          <div class="row"><div class="avatar">${p.initials}</div>
+            <div><div class="name">${p.who}</div><div class="meta">${p.when} ago · ${p.community === 'maple' ? 'Maple Park' : 'Riverside Society'}</div></div></div>
+          <div class="row" style="gap:6px"><span class="pill">${p.kind === 'help' ? 'Help' : p.kind === 'event' ? 'Event' : 'Tip'}</span>
+            <button class="icon-btn" data-more="${p.id}" aria-label="More options for ${p.who}'s post">⋯</button></div>
+        </div>
+        <p class="body">${p.text}</p>
+        ${p.media ? '<div class="media" role="img" aria-label="Photo of the riverside path"></div>' : ''}
+        <div class="actions">
+          <button class="action" data-like="${p.id}" aria-pressed="false" aria-label="Like"><span class="heart">♡</span><span data-count>${p.likes}</span></button>
+          <button class="action" data-comment="${p.id}">💬 ${p.comments}</button>
+          <button class="action" data-share="${p.id}">↗ Share</button>
+        </div>
+      </article>`).join('') : `<div class="empty"><p>No posts in this community yet.</p><button class="btn ghost" data-go="create">Start the conversation</button></div>`;
+  }
+  $$('.chip').forEach(c => c.addEventListener('click', () => {
+    $$('.chip').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    c.setAttribute('aria-pressed', 'true');
+    filter = c.dataset.community;
+    const fl = $('#feedLoading'); fl.style.display = 'block'; $('#feed').style.display = 'none';
+    setTimeout(() => { fl.style.display = 'none'; $('#feed').style.display = 'block'; renderFeed(); }, 500);
+  }));
+
+  // Like with pop + optimistic count
+  $('#feed').addEventListener('click', e => {
+    const like = e.target.closest('[data-like]');
+    if (like) {
+      const id = +like.dataset.like, p = POSTS.find(x => x.id === id);
+      const liked = like.getAttribute('aria-pressed') === 'true';
+      like.setAttribute('aria-pressed', String(!liked));
+      p.likes += liked ? -1 : 1;
+      like.classList.toggle('liked', !liked);
+      like.querySelector('.heart').textContent = liked ? '♡' : '♥';
+      like.querySelector('[data-count]').textContent = p.likes;
+      const h = like.querySelector('.heart'); h.classList.remove('pop'); void h.offsetWidth;
+      if (!liked && !matchMedia('(prefers-reduced-motion: reduce)').matches) h.classList.add('pop');
+      return;
+    }
+    const more = e.target.closest('[data-more]');
+    if (more) { lastOpener = more; openPostMenu(+more.dataset.more); return; }
+    const share = e.target.closest('[data-share]');
+    if (share) { lastOpener = share; openShare(); return; }
+    const comment = e.target.closest('[data-comment]');
+    if (comment) openGen('post', comment.dataset.comment, comment);
+  });
+
+  // Explore
+  const SEG = {
+    services: [
+      {t:'Electrician — fuse boards & wiring', c:'Maple Park, Elm Rd', p:'From Rs 2,000 · quote', r:'4.9 (38)', cat:'Electrician', fixed:false, rated:true},
+      {t:'Home tutor — maths, ages 8–14', c:'Riverside Society', p:'Rs 1,500 / hour', r:'4.8 (12)', cat:'Home tutor', fixed:true, rated:true},
+      {t:'Home chef — weekly meal prep', c:'Maple Park', p:'Quote on request', r:'New', cat:'Home chef', fixed:false, rated:false},
+      {t:'Plumber — leaks and taps', c:'Riverside Society', p:'From Rs 1,200 · quote', r:'4.7 (21)', cat:'Plumber', fixed:false, rated:true},
+      {t:'Deep cleaning — 2 bed flat', c:'Maple Park', p:'Rs 3,000 fixed', r:'4.6 (9)', cat:'Cleaning', fixed:true, rated:true}
+    ],
+    events: [
+      {t:'Sunday walking group', c:'Riverside · 7:00 am', p:'Going: 14 / 20', r:'Public'},
+      {t:'Community dinner — potluck', c:'Maple Park hall · Fri 7 pm', p:'Going: 22 / 30', r:'Members only'}
+    ],
+    people: [
+      {t:'Ravi Patel', c:'Maple Park · Drill lender', p:'Helped 3 neighbours', r:'Helper', k:'ravi'},
+      {t:'Nadia Sol', c:'Riverside · Walking group', p:'Hosts 2 events', r:'Organiser', k:'nadia'}
+    ]
+  };
+  let seg = 'services';
+  function renderExplore(){
+    const btn = $('#filterBtn'); if (btn) btn.style.display = (seg === 'services' || seg === 'events') ? '' : 'none';
+    const card = (i, t, c, p, r, action, body) => `
+      <article class="card" data-idx="${i}">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><div class="name">${t}</div><div class="meta">${c}</div></div>
+          <span class="pill">${r}</span>
+        </div>
+        ${body || ''}
+        <div class="row" style="justify-content:space-between;margin-top:10px">
+          <span class="price">${p}</span>${action}
+        </div>
+      </article>`;
+    let html = '', count = '';
+    if (seg === 'help') {
+      const list = helpMatches();
+      count = `${list.length} open requests`;
+      html = helpListHTML(list);
+    } else if (seg === 'services') {
+      const items = SEG.services.map((s, i) => ({s, i})).filter(x => svcMatch(x.s));
+      count = `${items.length} services`;
+      html = items.map(({s, i}) => card(i, s.t, s.c, s.p, s.r, `<button class="btn" style="width:auto;padding:8px 14px;font-size:14px" data-svc-req="${i}">Request</button>`)).join('')
+        || `<div class="empty"><p>No services match these filters.</p><button class="btn ghost" data-gen="filters">Change filters</button></div>`;
+    } else if (seg === 'events') {
+      count = `${SEG.events.length} events`;
+      html = SEG.events.map((s, i) => card(i, s.t, s.c, s.p, s.r, `<button class="btn" style="width:auto;padding:8px 14px;font-size:14px" data-rsvp-i="${i}">RSVP</button>`)).join('');
+    } else {
+      count = `${SEG.people.length} neighbours`;
+      html = SEG.people.map((s, i) => card(i, s.t, s.c, s.p, s.r, `<button class="btn" style="width:auto;padding:8px 14px;font-size:14px" data-people-msg="${s.k}">Message</button>`)).join('');
+    }
+    $('#exploreCount').textContent = count;
+    $('#exploreList').innerHTML = html;
+  }
+  /* Sliding pill under the selected segment */
+  function syncInd(seg){
+    if (!seg) return;
+    let ind = seg.querySelector(':scope > .ind');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'ind'; ind.setAttribute('aria-hidden', 'true'); seg.prepend(ind); }
+    const sel = seg.querySelector('[aria-selected="true"], [aria-checked="true"]');
+    if (!sel || !sel.offsetWidth) return;
+    ind.style.width = sel.offsetWidth + 'px';
+    ind.style.transform = `translateX(${sel.offsetLeft}px)`;
+  }
+  function bindSeg(container, onPick){
+    container.querySelectorAll('[role="tab"], [role="radio"]').forEach(b => b.addEventListener('click', () => {
+      container.querySelectorAll('[aria-selected], [aria-checked]').forEach(x => x.hasAttribute('aria-selected') ? x.setAttribute('aria-selected','false') : x.setAttribute('aria-checked','false'));
+      b.hasAttribute('aria-selected') ? b.setAttribute('aria-selected','true') : b.setAttribute('aria-checked','true');
+      onPick(b);
+      syncInd(container);
+    }));
+  }
+  bindSeg($('[data-screen="explore"] .seg'), b => { seg = b.dataset.seg; renderExplore(); });
+  $('#exploreList').addEventListener('click', e => {
+    const t = e.target;
+    const hc = t.closest('[data-hc]'); if (hc) { G.hf.comm = hc.dataset.hc; renderExplore(); return; }
+    const hcat = t.closest('[data-hcat]');
+    if (hcat) { const c = hcat.dataset.hcat; G.hf.cats = G.hf.cats.includes(c) ? G.hf.cats.filter(x => x !== c) : [...G.hf.cats, c]; renderExplore(); return; }
+    if (t.closest('[data-hsort]')) { G.hf.sort = G.hf.sort === 'new' ? 'near' : 'new'; renderExplore(); return; }
+    const ask = t.closest('[data-hask]'); if (ask) { openComposer('help', ask); return; }
+    const hp = t.closest('[data-help]'); if (hp) { openGen('help', hp.dataset.help, hp); return; }
+    const sr = t.closest('[data-svc-req]'); if (sr) { openGen('svcreq', sr.dataset.svcReq, sr); return; }
+    const pm = t.closest('[data-people-msg]'); if (pm) { openChat(pm.dataset.peopleMsg); return; }
+    const rsvp = t.closest('[data-rsvp-i]');
+    if (rsvp) {
+      curEvent = +rsvp.dataset.rsvpI; const ev = EVENTS[curEvent];
+      if (ev.rsvp) { ev.rsvp = false; ev.going--; toast('RSVP cancelled.'); }
+      else if (ev.going >= ev.limit) { openGen('wait', null, rsvp); return; }
+      else { ev.rsvp = true; ev.going++; toast('RSVP confirmed. Reminder set for 1 hour before.'); }
+      renderExplore(); syncEvents(); return;
+    }
+    const art = t.closest('article[data-idx]'); if (!art) return;
+    if (seg === 'services') openGen('prov', art.dataset.idx, art);
+    else if (seg === 'events') openEvent(+art.dataset.idx, art);
+  });
+
+  // Messages
+  const CHATS = [
+    {k:'ravi', n:'Ravi Patel', last:'Yes, I have a drill. Saturday morning?', time:'9:41', unread:2},
+    {k:'elec', n:'Maple Electricians', last:'Quote sent: Rs 4,500 fixed', time:'Yesterday', unread:1},
+    {k:'nadia', n:'Nadia Sol', last:'Thanks for coming on Sunday!', time:'Mon', unread:0}
+  ];
+  function renderInbox(){
+    $('#inbox').innerHTML = CHATS.filter(c => !THREADS[c.k]?.blocked).map(c => `
+      <div class="convo" role="button" tabindex="0" data-chat="${c.k}" aria-label="${c.n}, ${c.unread} unread">
+        <div class="avatar">${c.n.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+        <div class="grow"><div class="row" style="justify-content:space-between"><span class="name">${c.n}</span><span class="meta">${c.time}</span></div>
+        <div class="last">${c.last}</div></div>
+        ${c.unread ? `<span class="unread">${c.unread}</span>` : ''}
+      </div>`).join('');
+  }
+  $('#inbox').addEventListener('click', e => { const c = e.target.closest('.convo'); if (c) openChat(c.dataset.chat); });
+
+  // Profile toggles
+  $$('#device .toggle').forEach(t => t.addEventListener('click', () => {
+    const on = t.getAttribute('aria-checked') !== 'true';
+    t.setAttribute('aria-checked', String(on));
+    if (t.id === 'providerToggle') toast(on ? 'Provider mode on. Add your first listing.' : 'Provider mode off.');
+  }));
+
+  // Theme
+  function setTheme(mode){
+    const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    device.dataset.theme = dark ? 'dark' : 'light';
+  }
+  $('#themeBtn').addEventListener('click', () => {
+    const next = device.dataset.theme === 'dark' ? 'light' : 'dark';
+    revealTheme(next, $('#themeBtn'));
+    $$('[data-theme-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themeSet === next)));
+  });
+  bindSeg($('[aria-label="Theme"]'), b => setTheme(b.dataset.themeSet));
+
+  // Navigation
+  const TITLES = {home:'Home', explore:'Explore', create:'Create', messages:'Messages', profile:'Profile'};
+  function go(name){
+    $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
+    $$('nav.tabs .tab').forEach(t => t.dataset.go === name ? t.setAttribute('aria-current','page') : t.removeAttribute('aria-current'));
+    $('#title').innerHTML = TITLES[name] + ' <span class="brand">·</span>';
+    main().scrollTop = 0;
+    $$('.seg').forEach(syncInd);
+  }
+  const main = () => $('main');
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (!g) return;
+    if (g.dataset.go === 'create') { lastOpener = g; openCreate(); return; }
+    go(g.dataset.go);
+  });
+  $('#openCreate').addEventListener('click', e => { lastOpener = e.currentTarget; openCreate(); });
+
+  // Sheets
+  function openSheet(title, html){
+    sheetTitle.textContent = title;
+    sheetBody.innerHTML = html;
+    scrim.classList.add('open'); sheet.classList.add('open');
+    setTimeout(() => { const f = sheet.querySelector('button'); f && f.focus(); }, 300);
+  }
+  function closeSheet(){
+    scrim.classList.remove('open'); sheet.classList.remove('open');
+    if (lastOpener) lastOpener.focus();
+  }
+  scrim.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+
+  function openPostMenu(id){
+    const p = POSTS.find(x => x.id === id);
+    openSheet('Post by ' + p.who, `
+      <button class="opt" data-sheet="save">🔖 Save post</button>
+      <button class="opt" data-sheet="share">↗ Share with neighbours</button>
+      <button class="opt" data-sheet="report">⚑ Report post</button>
+      <button class="opt" data-sheet="mute">🔕 Mute ${p.who.split(' ')[0]}</button>
+      <button class="opt danger" data-sheet="block">⛔ Block ${p.who.split(' ')[0]}</button>`);
+    sheetBody.onclick = e => {
+      const b = e.target.closest('[data-sheet]'); if (!b) return;
+      const a = b.dataset.sheet;
+      if (a === 'report') { openReport(); return; }
+      if (a === 'mute') { openMute(p.who); return; }
+      if (a === 'block') { openBlockConfirm(p.who, p.initials, null); return; }
+      if (a === 'share') { openShare(); return; }
+      closeSheet();
+      toast('Saved to your list.');
+    };
+  }
+  function openReport(){
+    openSheet('Report post', `
+      <p class="meta" style="margin-top:0">Why are you reporting this? Reports are reviewed by community moderators. The author is not told who reported.</p>
+      <button class="opt" data-reason="spam">Spam or misleading</button>
+      <button class="opt" data-reason="harassment">Harassment</button>
+      <button class="opt" data-reason="unsafe">Unsafe or illegal offer</button>
+      <button class="opt" data-reason="other">Something else</button>`);
+    sheetBody.onclick = e => { const b = e.target.closest('[data-reason]'); if (!b) return; closeSheet(); toast('Thanks. Report sent to moderators.'); };
+  }
+  function openCreate(){
+    openSheet('Create', `
+      <button class="opt" data-create="post">✎ Post an update</button>
+      <button class="opt" data-create="help">🤝 Ask for help</button>
+      <button class="opt" data-create="event">📅 Create an event</button>
+      <button class="opt" data-create="listing">🧰 List a service</button>`);
+    sheetBody.onclick = e => {
+      const b = e.target.closest('[data-create]'); if (!b) return;
+      closeSheet(); openComposer(b.dataset.create, lastOpener);
+    };
+  }
+  $('#scrim').addEventListener('keydown', () => {});
+
+  // Toast
+  let tt;
+  function toast(msg){
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ---------- Sub-screens: chat, order ---------- */
+  const THREADS = {
+    ravi: {name:'Ravi Patel', init:'RP', sub:'Maple Park · Help request', chip:null, msgs:[
+      {d:'Today'},
+      {in:'Hi! I saw your post about the shelf. I have a drill you can borrow.', t:'9:38'},
+      {out:'That would be great, thank you! Is Saturday morning ok?', t:'9:40', read:true},
+      {in:'Yes, I have a drill. Saturday morning?', t:'9:41'}]},
+    elec: {name:'Maple Electricians', init:'ME', sub:'Service provider · Usually replies within 1 h', chip:'fuse', msgs:[
+      {d:'Yesterday'},
+      {out:'Hi, our fuse board trips when the kettle is on. Can you take a look?', t:'16:02', read:true},
+      {sys:'Quote requested · Fuse board check'},
+      {in:'Quote sent: Rs 4,500 fixed, includes parts up to Rs 1,500. Valid for 7 days.', t:'16:40'}]}
+  };
+  const ORDERS = {
+    fuse: {title:'Fuse board check', who:'Maple Electricians · Electrician', meta:'Requested Tue 15:58 · Maple Park', desc:'Fuse board trips when the kettle is on. Needs a diagnosis and fix.', status:'quoted', amount:4500,
+      flow:['requested','quoted','accepted','scheduled','in_progress','completed','reviewed'],
+      label:{requested:'Requested',quoted:'Quoted',accepted:'Accepted',scheduled:'Scheduled',in_progress:'In progress',completed:'Completed',reviewed:'Reviewed'}}
+  };
+  const STATUS_TEXT = {requested:'Requested', quoted:'Quoted', accepted:'Accepted', scheduled:'Scheduled', in_progress:'In progress', completed:'Completed', reviewed:'Reviewed', declined:'Declined', cancelled:'Cancelled'};
+  let curChat = null, curOrder = 'fuse', lastSubOpener = null;
+
+  function openSub(view, opener){
+    $$('.subview').forEach(v => v.classList.remove('open'));
+    view.classList.add('open'); lastSubOpener = opener || null;
+    const first = view.querySelector('[data-back]'); first && first.focus();
+  }
+  function closeSub(){
+    $$('.subview').forEach(v => v.classList.remove('open'));
+    if (lastSubOpener) lastSubOpener.focus();
+  }
+  function openChat(key){
+    const t = THREADS[key];
+    if (!t) { toast('Conversation preview only in this prototype.'); return; }
+    curChat = key;
+    $('#chatAv').textContent = t.init; $('#chatName').textContent = t.name; $('#chatSub').textContent = t.sub;
+    $('#chatChip').innerHTML = t.chip ? `<button class="order-chip" data-open="order">🔧 ${ORDERS[t.chip].title} · ${STATUS_TEXT[ORDERS[t.chip].status]} · ${pkr(ORDERS[t.chip].amount)} · View order ›</button>` : '';
+    $('#thread').innerHTML = t.msgs.map(m =>
+      m.d ? `<div class="day">${m.d}</div>` :
+      m.sys ? `<div class="bubble sys">${m.sys}</div>` :
+      m.in ? `<div class="bubble in">${m.in}<span class="t">${m.t}</span></div>` :
+      `<div class="bubble out">${m.out}<span class="t">${m.t}${m.read ? ' ✓✓' : ' ✓'}</span></div>`).join('');
+    $('#msg').value = ''; $('#sendBtn').disabled = true;
+    openSub($('#chatView'), document.querySelector(`[data-chat="${key}"]`));
+    setTimeout(() => $('#thread').scrollTop = 1e6, 0);
+  }
+  $('#msg').addEventListener('input', e => $('#sendBtn').disabled = !e.target.value.trim());
+  $('#composer').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('#msg').value.trim(); if (!v) return;
+    $('#thread').insertAdjacentHTML('beforeend', `<div class="bubble out">${v.replace(/</g,'&lt;')}<span class="t">now ✓</span></div>`);
+    $('#msg').value = ''; $('#sendBtn').disabled = true;
+    $('#thread').scrollTop = 1e6;
+    THREADS[curChat].msgs.push({out: v, t: 'now', read: false});
+    const c = CHATS.find(x => x.k === curChat);
+    if (c) { c.last = 'You: ' + v; c.time = 'now'; c.unread = 0; }
+    renderInbox();
+  });
+  $('#chatMore').addEventListener('click', e => { lastOpener = e.currentTarget; openSheet('Conversation', `
+      <button class="opt" data-cm="mute">🔕 Mute notifications</button>
+      <button class="opt" data-cm="report">⚑ Report conversation</button>
+      <button class="opt danger" data-cm="block">⛔ Block this neighbour</button>`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-cm]'); if (!b) return;
+      if (b.dataset.cm === 'block') {
+        openSheet(`Block ${THREADS[curChat].name}?`, `<p class="meta" style="margin-top:0">They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.</p>
+          <button class="btn danger" data-cm="block-yes">Block</button>
+          <button class="btn ghost" data-cm="cancel" style="margin-top:10px">Cancel</button>`);
+        return;
+      }
+      if (b.dataset.cm === 'cancel') { closeSheet(); return; }
+      closeSheet();
+      if (b.dataset.cm === 'block-yes') {
+        blockPerson(THREADS[curChat].name, THREADS[curChat].init, curChat); closeSub();
+        toast('Blocked. They cannot message you.'); return;
+      }
+      if (b.dataset.cm === 'mute') { openMute(THREADS[curChat].name); return; }
+      toast('Report sent to moderators.');
+    };
+  });
+
+  function renderOrder(){
+    const o = ORDERS[curOrder], st = o.status;
+    $('#orderTitle').textContent = o.title;
+    const pill = $('#orderStatusPill'); pill.textContent = STATUS_TEXT[st]; pill.className = 'pill';
+    if (st === 'declined' || st === 'cancelled') pill.style.background = '#FEE4E2', pill.style.color = '#B42318'; else pill.style.background = '', pill.style.color = '';
+    $('#ordWho').textContent = o.who; $('#ordMeta').textContent = o.meta; $('#ordDesc').textContent = o.desc;
+    const alertEl = $('#orderAlert');
+    const alerts = {
+      quoted: {t:`Quote: <strong>${pkr(o.amount)} fixed</strong>, parts up to Rs 1,500. Valid 7 days. Review before you accept.`, w:false},
+      accepted: {t:'You accepted the quote. Pick a date that suits you.', w:false},
+      requested: {t:'Request sent. Waiting for the provider to send a quote.', w:false},
+      scheduled: {t:`Booked for ${o.when || 'Sat 10:00'}. You can cancel free of charge until 24 h before.`, w:false},
+      in_progress: {t:'Ravi’s team is on site. Chat stays open for updates.', w:false},
+      completed: {t:'Work done. Confirm completion within 48 h or it confirms automatically.', w:true},
+      reviewed: {t:'Thanks for reviewing. Your feedback helps neighbours choose well.', w:false},
+      declined: {t:`You declined this quote. The provider has been told. You can request again.${o.declineWhy ? ' Your reason: “' + o.declineWhy + '”.' : ''}`, w:true}
+    };
+    const a = alerts[st] || {t:'Order closed.', w:true};
+    alertEl.innerHTML = a.t; alertEl.className = 'alert' + (a.w ? ' warn' : '');
+    // Stepper
+    const flow = o.flow, idx = flow.indexOf(st);
+    const ended = st === 'declined' || st === 'cancelled';
+    $('#stepper').innerHTML = flow.map((s, i) => {
+      const finished = st === 'reviewed';
+      const cls = ended ? (i === 0 ? 'done' : 'todo') : (finished || i < idx) ? 'done' : i === idx ? 'current' : 'todo';
+      const sub = i === 0 ? 'Tue 15:58 · You' : i === 1 && (idx >= 1 || ended) ? `Tue 16:40 · ${pkr(o.amount)} fixed` : (i === idx && !finished) ? 'Now' : '';
+      return `<li class="${cls}" aria-current="${cls === 'current' ? 'step' : 'false'}"><span class="dot" aria-hidden="true">${cls === 'done' ? '✓' : ''}</span><div><div class="lbl">${o.label[s]}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div></li>`;
+    }).join('') + (ended ? `<li class="current"><span class="dot" aria-hidden="true" style="background:#B42318;border-color:#B42318;color:#fff">✕</span><div><div class="lbl">${STATUS_TEXT[st]}</div><div class="sub">Closed. No payment taken.</div></div></li>` : '');
+    // Actions per status (only valid next steps are shown)
+    const acts = {
+      quoted: `<button class="btn" data-act="review">Review quote</button><button class="btn ghost" data-open="chatElec">Message</button>`,
+      requested: `<button class="btn danger" data-act="cancel">Cancel request</button>`,
+      accepted: `<button class="btn" data-act="schedule">Pick a date</button><button class="btn danger" data-act="cancel">Cancel</button>`,
+      scheduled: `<button class="btn" data-act="start">Provider started work</button><button class="btn ghost" data-act="cancel">Cancel booking</button>`,
+      in_progress: `<button class="btn" data-act="complete">Confirm completed</button>`,
+      completed: `<button class="btn" data-act="leave-review">Leave a review</button>`,
+      reviewed: '', declined: `<button class="btn ghost" data-act="request">Request again</button>`, cancelled: ''
+    };
+    $('#orderActions').innerHTML = acts[st] || '';
+  }
+  function setStatus(s){ ORDERS[curOrder].status = s; renderOrder(); }
+  function openOrder(opener){ renderOrder(); openSub($('#orderView'), opener); }
+
+  $('#orderActions').addEventListener('click', e => {
+    const b = e.target.closest('[data-act], [data-open]'); if (!b) return;
+    if (b.dataset.open === 'chatElec') { openChat('elec'); return; }
+    const a = b.dataset.act;
+    if (a === 'review') { openQuote(); return; }
+    if (a === 'leave-review') { openReview(); return; }
+    if (a === 'schedule') { openSchedule(); return; }
+    if (a === 'cancel') { openCancel(); return; }
+    if (a === 'start') { setStatus('in_progress'); toast('Work started. The provider will confirm when done.'); return; }
+    if (a === 'complete') { setStatus('completed'); toast('Thanks for confirming. Leave a review when you like.'); return; }
+    if (a === 'request') { ORDERS[curOrder].declineWhy = ''; setStatus('requested'); toast('New request sent. The provider will re-quote.'); return; }
+  });
+  function openQuote(){
+    const o = ORDERS[curOrder];
+    openSheet('Quotation', `
+      <div class="price-big">${pkr(o.amount)}</div>
+      <p class="meta" style="margin:4px 0 12px">Fixed price · includes diagnosis, labour and parts up to Rs 1,500 · valid 7 days</p>
+      <button class="btn" data-q="accept" style="margin-bottom:8px">Accept ${pkr(o.amount)}</button>
+      <button class="btn ghost" data-q="decline">Decline</button>`);
+    sheetBody.onclick = e => {
+      const b = e.target.closest('[data-q]'); if (!b) return;
+      closeSheet();
+      if (b.dataset.q === 'accept') { setStatus('accepted'); toast('Quote accepted. Next: pick a date.'); }
+      else { openDecline(); }
+    };
+  }
+  // Open the order from the Messages chip or Profile
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-open]');
+    if (d) {
+      const k = d.dataset.open;
+      if (k === 'order') { openOrder(d); return; }
+      if (k === 'orders') { openOrder(d); return; }
+      if (k === 'onboarding') { openOnb(d); return; }
+      if (k === 'provider') { openProvider(d); return; }
+      return;
+    }
+    if (e.target.closest('[data-back]')) closeSub();
+  });
+
+  /* ---------- Onboarding ---------- */
+  const onb = $('#onb'), onbStep = $('#onbStep'), onbFoot = $('#onbFoot');
+  let onbI = 0;
+  const ONB = [
+    {hero:'🏘️', h:'Your neighbourhood, connected.', p:'Share, help and meet the people who live closest to you. Your address is never shown.', cta:'Get started', skip:false},
+    {hero:'🙂', h:'Tell neighbours who you are.', p:'A first name and a short bio help people trust a helper or an event host.', cta:'Continue', skip:true, form:true},
+    {hero:'🏡', h:'Pick your community.', p:'Join your neighbourhood to see its feed and events. Residential societies may ask an admin to approve you.', cta:'Continue', skip:true, chips:true},
+    {hero:'🔔', h:'Stay in the loop.', p:'Choose what you want to hear about. You can change this later in Profile.', cta:'Finish', skip:true, perms:true}
+  ];
+  function openOnb(opener){ onbI = 0; lastSubOpener = opener; onb.classList.add('open'); renderOnb(); }
+  function closeOnb(){ onb.classList.remove('open'); if (lastSubOpener) lastSubOpener.focus(); toast('Welcome to Neighbourly. Your feed is ready.'); }
+  function renderOnb(){
+    $$('#onbBars span').forEach((s, i) => s.classList.toggle('on', i <= onbI));
+    const st = ONB[onbI];
+    let body = `<div class="hero" aria-hidden="true">${st.hero}</div><h2>${st.h}</h2><p>${st.p}</p>`;
+    if (st.form) body += `<button class="photo-add" data-onb-photo style="margin-bottom:14px">📷 Add a photo (optional)</button>
+        <div class="field"><label class="flabel" for="dn">Display name</label><input id="dn" value="Amina" aria-describedby="dnHelp"><div id="dnHelp" class="hint">Shown to neighbours. Your surname is optional.</div></div>
+        <div class="field"><label class="flabel" for="bio">Short bio (optional)</label><textarea id="bio" maxlength="160" placeholder="Dog walker, gardener, weekend cricket"></textarea></div>
+        <div class="row" style="gap:10px;align-items:flex-start"><div class="field" style="flex:1"><label class="flabel" for="city">City</label><input id="city" value="Lahore"></div><div class="field" style="flex:1"><label class="flabel" for="hood">Neighbourhood</label><input id="hood" placeholder="e.g. Maple Park"></div></div>`;
+    if (st.chips) body += `<div class="chips" role="group" aria-label="Choose communities">
+        <button class="chip" aria-pressed="true">Maple Park</button>
+        <button class="chip" aria-pressed="false">Riverside Society <span class="note">Needs approval</span></button>
+        <button class="chip" aria-pressed="false">Add later</button></div>`;
+    if (st.perms) body += `
+        <div class="perm"><div class="ico2" aria-hidden="true">🔔</div><div style="flex:1"><div class="name">Notifications</div><div class="meta">Replies, RSVP reminders, booking updates</div></div><button class="chip" data-perm="notif" aria-pressed="false">Allow</button></div>
+        <div class="perm"><div class="ico2" aria-hidden="true">📍</div><div style="flex:1"><div class="name">Approximate area</div><div class="meta">Used for nearby discovery only. Never your exact home.</div></div><button class="chip" data-perm="loc" aria-pressed="false">Allow</button></div>`;
+    onbStep.innerHTML = body;
+    onbFoot.innerHTML = `<button class="btn" data-onb="next">${st.cta}</button>${st.skip ? '<button class="skip" data-onb="skip">Skip for now</button>' : ''}`;
+    onbStep.scrollTop = 0;
+    const first = onbStep.querySelector('input, .chip, [data-perm]'); first ? first.focus() : onbFoot.querySelector('button').focus();
+  }
+  function onbGo(delta){
+    const next = onbI + delta;
+    if (next < 0) return;
+    if (next >= ONB.length) { closeOnb(); return; }
+    onbStep.classList.add('fading');
+    setTimeout(() => { onbI = next; renderOnb(); onbStep.classList.remove('fading'); }, reduceMotion() ? 0 : 250);
+  }
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  onbFoot.addEventListener('click', e => {
+    const b = e.target.closest('[data-onb]'); if (!b) return;
+    if (b.dataset.onb === 'skip') { closeOnb(); return; }
+    onbGo(1);
+  });
+  onbStep.addEventListener('click', e => {
+    if (e.target.closest('[data-onb-photo]')) { toast('Photo picker opens here. Photos are cropped and compressed.'); return; }
+    const b = e.target.closest('[data-perm], .chip'); if (!b) return;
+    if (b.dataset.perm) { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Allowed'; return; }
+    $$('.chip', onbStep).forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+  });
+
+  /* ---------- Composer ---------- */
+  const POST_CATS = ['Tools & DIY','Moving help','Plants & pets','Recommendations','Household help'];
+  const SVC_CATS = ['Electrician','Plumber','Home tutor','Mechanic','Home chef','Cleaning','Beautician','Freelancer / design'];
+  const TITLES_C = {post:'New post', help:'Ask for help', event:'Create event', listing:'List a service'};
+  let composeType = null;
+  const opts = (arr) => arr.map(x => `<option>${x}</option>`).join('');
+  const field = (label, inner, hint) => `<div class="field"><label class="flabel">${label}</label>${inner}${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
+  const comms = `<div class="seg-pick" role="group" aria-label="Community">
+      <button data-single="community" data-value="maple" aria-pressed="false">Maple Park</button>
+      <button data-single="community" data-value="river" aria-pressed="false">Riverside Society</button></div>`;
+  const photos = `<div class="field"><span class="flabel">Photos (optional, up to 4)</span><button class="photo-add" type="button" data-photo>＋ Add photo</button><p class="hint">Photos are compressed on your phone before upload.</p></div>`;
+  function composerHTML(type){
+    const body = (label, ph) => field(label, `<textarea id="c_body" maxlength="500" placeholder="${ph}" aria-describedby="c_count"></textarea><div id="c_count" class="hint"><span class="count">0/500</span></div>`);
+    const title = (label, ph) => field(label, `<input id="c_title" type="text" maxlength="80" placeholder="${ph}">`);
+    if (type === 'post') return comms + body('What is happening?', 'Share an update, a tip or a photo') + photos;
+    if (type === 'help') return title('Title', 'e.g. Borrow a drill this Saturday') +
+      field('Category', `<select id="c_cat"><option value="">Choose…</option>${opts(POST_CATS)}</select>`) +
+      body('What do you need?', 'Describe the task, how long it takes and what you can offer') +
+      field('Preferred time (optional)', `<input id="c_time" type="datetime-local">`, 'Helpers see this as a suggestion, not a booking.') + photos;
+    if (type === 'event') return title('Event title', 'e.g. Sunday walking group') +
+      field('Starts', `<input id="c_time" type="datetime-local">`) +
+      field('Location', `<input id="c_loc" type="text" maxlength="120" placeholder="Venue or meeting point">`, 'Non-members see the area only. Exact address is shared with people who RSVP.') +
+      field('Participant limit', `<input id="c_limit" type="number" min="2" max="500" inputmode="numeric" placeholder="e.g. 20">`) +
+      field('Visibility', `<div class="seg-pick" role="radiogroup" aria-label="Visibility">
+          <button role="radio" data-single="vis" data-value="public" aria-checked="true">Public</button>
+          <button role="radio" data-single="vis" data-value="members" aria-checked="false">Members only</button></div>`) +
+      body('About this event', 'What happens, what to bring, who it suits') + photos;
+    if (type === 'listing') return title('Service title', 'e.g. Fuse board check and minor electrical repairs') +
+      field('Category', `<select id="c_cat"><option value="">Choose…</option>${opts(SVC_CATS)}</select>`) +
+      field('Pricing', `<div class="seg-pick" role="radiogroup" aria-label="Pricing">
+          <button role="radio" data-single="price" data-value="fixed" aria-checked="true">Fixed price</button>
+          <button role="radio" data-single="price" data-value="quote" aria-checked="false">Quote on request</button></div>`) +
+      field('Price (PKR)', `<input id="c_price" type="number" min="1" inputmode="decimal" placeholder="e.g. 2000">`, 'You can quote each job separately if the price varies.') +
+      field('Coverage (choose one or more)', `<div class="seg-pick" aria-label="Coverage">
+          <button data-multi="cover" data-value="maple" aria-pressed="false">Maple Park</button>
+          <button data-multi="cover" data-value="river" aria-pressed="false">Riverside Society</button></div>`) +
+      body('What is included?', 'Scope, experience, what you need from the customer') + photos;
+    return '';
+  }
+  const picked = (name) => { const b = document.querySelector(`#composeBody [data-single="${name}"][aria-pressed="true"], #composeBody [data-single="${name}"][aria-checked="true"]`); return b ? b.dataset.value : ''; };
+  const pickedMulti = (name) => [...document.querySelectorAll(`#composeBody [data-multi="${name}"][aria-pressed="true"]`)].map(b => b.dataset.value);
+  const val = (id) => (document.getElementById(id)?.value || '').trim();
+  function missing(){
+    const m = [];
+    if (composeType === 'post') { if (!picked('community')) m.push('community'); if (!val('c_body')) m.push('text'); }
+    if (composeType === 'help') { if (!val('c_title')) m.push('title'); if (!val('c_cat')) m.push('category'); if (!val('c_body')) m.push('description'); }
+    if (composeType === 'event') {
+      if (!val('c_title')) m.push('title'); if (!val('c_time')) m.push('start time'); if (!val('c_loc')) m.push('location');
+      const lim = parseInt(val('c_limit'), 10); if (!(lim >= 2)) m.push('limit (2 or more)'); if (!val('c_body')) m.push('description');
+    }
+    if (composeType === 'listing') {
+      if (!val('c_title')) m.push('title'); if (!val('c_cat')) m.push('category');
+      if (picked('price') === 'fixed' && !(parseFloat(val('c_price')) > 0)) m.push('price');
+      if (!pickedMulti('cover').length) m.push('coverage'); if (!val('c_body')) m.push('what is included');
+    }
+    return m;
+  }
+  function updateCompose(){
+    const m = missing();
+    $('#composePub').disabled = m.length > 0;
+    const need = $('#composeNeed');
+    need.textContent = m.length ? 'To publish, still add: ' + m.join(', ') + '.' : 'Ready to publish.';
+    need.classList.toggle('ok', !m.length);
+    const c = document.getElementById('c_body');
+    if (c) document.querySelector('#c_count .count').textContent = `${c.value.length}/500`;
+  }
+  function openComposer(type, opener){
+    composeType = type;
+    $('#composeTitle').textContent = TITLES_C[type];
+    $('#composeBody').innerHTML = composerHTML(type);
+    openSub($('#composeView'), opener);
+    updateCompose();
+    const first = document.querySelector('#composeBody input, #composeBody textarea, #composeBody select, #composeBody button');
+    first && first.focus();
+  }
+  function composeHasContent(){
+    return [...document.querySelectorAll('#composeBody input, #composeBody textarea, #composeBody select')].some(f => f.value.trim()) ||
+      document.querySelectorAll('#composeBody [aria-pressed="true"], #composeBody [aria-checked="true"]').length > (composeType === 'event' || composeType === 'listing' ? 1 : 0);
+  }
+  $('#composeBody').addEventListener('input', updateCompose);
+  $('#composeBody').addEventListener('click', e => {
+    const single = e.target.closest('[data-single]');
+    if (single) {
+      document.querySelectorAll(`#composeBody [data-single="${single.dataset.single}"]`).forEach(b => {
+        const on = b === single;
+        b.hasAttribute('aria-checked') ? b.setAttribute('aria-checked', String(on)) : b.setAttribute('aria-pressed', String(on));
+      });
+      if (single.dataset.single === 'price') {
+        const pf = val('c_price'); document.getElementById('c_price').closest('.field').style.display = single.dataset.value === 'fixed' ? '' : 'none';
+        void pf;
+      }
+      updateCompose(); return;
+    }
+    const multi = e.target.closest('[data-multi]');
+    if (multi) { multi.setAttribute('aria-pressed', String(multi.getAttribute('aria-pressed') !== 'true')); updateCompose(); return; }
+    if (e.target.closest('[data-photo]')) toast('Photo picker opens here. Images are compressed before upload.');
+  });
+  $('#composeBack').addEventListener('click', () => {
+    if (!composeHasContent()) { closeSub(); return; }
+    openSheet('Discard this draft?', `
+      <p class="meta" style="margin-top:0">Your text and choices will be lost.</p>
+      <button class="opt" data-d="keep">Keep editing</button>
+      <button class="opt danger" data-d="discard">Discard draft</button>`);
+    sheetBody.onclick = e => {
+      const b = e.target.closest('[data-d]'); if (!b) return;
+      closeSheet();
+      if (b.dataset.d === 'discard') { closeSub(); }
+    };
+  });
+  $('#composePub').addEventListener('click', () => {
+    if (missing().length) return;
+    if (composeType === 'post') {
+      const com = picked('community');
+      POSTS.unshift({id: Date.now(), who:'Amina Khan', initials:'AK', community: com, when:'now', text: val('c_body'), likes:0, comments:0, kind:'post'});
+      renderFeed();
+      toast('Posted to ' + (com === 'maple' ? 'Maple Park' : 'Riverside Society') + '.');
+    } else if (composeType === 'event') {
+      const vis = picked('vis') === 'public' ? 'Public' : 'Members only';
+      EVENTS.unshift({title: val('c_title'), when: new Date(val('c_time')).toLocaleString('en-GB', {weekday:'short', hour:'numeric', minute:'2-digit'}), where: val('c_loc'), host:'Amina Khan', going:1, limit: parseInt(val('c_limit'),10), vis, rsvp:true, reminder:true, reminderDefault:true, desc: val('c_body'), people:['AK'], comments:[]});
+      syncEvents();
+      toast('Event published. RSVPs are open.');
+    } else if (composeType === 'help') {
+      toast('Help request posted. Neighbours can respond.');
+    } else {
+      toast('Listing submitted for review.');
+    }
+    closeSub();
+  });
+
+  /* ---------- Event detail ---------- */
+  const EVENTS = [
+    {title:'Sunday walking group', when:'Sun 7:00 am', where:'Riverside gate (Riverside Society)', host:'Nadia Sol', going:14, limit:20, vis:'Public', rsvp:false, reminder:true,
+     desc:'An easy 5 km loop along the river. All paces welcome. We regroup at the café at the end for coffee.', people:['NS','RP','AK','TW','MK'],
+     comments:[{who:'Ravi Patel', t:'Can I bring my dog?'}, {who:'Nadia Sol', t:'Yes, leashed please!'}]},
+    {title:'Community dinner — potluck', when:'Fri 7:00 pm', where:'Maple Park hall (members only)', host:'Amina Khan', mine:true, going:22, limit:22, vis:'Members only', rsvp:false, reminder:false,
+     desc:'Bring a dish to share. Tables, plates and drinks are provided. Kids welcome until 9 pm.', people:['TW','AK','RP'],
+     comments:[{who:'Amina Khan', t:'Vegetarian option?'}]}
+  ];
+  function syncEvents(){
+    SEG.events = EVENTS.map(e => ({t: e.title, c: e.where, p: `Going: ${e.going} / ${e.limit}`, r: e.vis}));
+    if (seg === 'events') renderExplore();
+  }
+  let curEvent = 0, curEventOpener = null;
+  function openEvent(i, opener){ curEvent = i; renderEvent(); openSub($('#eventView'), opener); }
+  function renderEvent(){
+    const ev = EVENTS[curEvent];
+    const full = ev.going >= ev.limit, spots = Math.max(ev.limit - ev.going, 0), pct = Math.min(100, Math.round(ev.going / ev.limit * 100));
+    $('#eventBody').innerHTML = `
+      <div class="event-cover"><span class="pill" style="align-self:flex-start;background:rgba(255,255,255,.92);color:#0F766E">${ev.vis}</span><h2>${ev.title}</h2></div>
+      <div class="card">
+        <div class="name">📅 ${ev.when}</div>
+        <div class="meta" style="margin-top:4px">📍 ${ev.where}</div>
+        <div class="meta" style="margin-top:4px">Hosted by ${ev.host}</div>
+        <p class="hint" style="margin-top:8px">Exact address is shared only with people who RSVP.</p>
+      </div>
+      <p class="body">${ev.desc}</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><span class="name">${ev.going} going</span><span class="meta">${full ? 'Full' : spots + ' spots left'} · limit ${ev.limit}</span></div>
+        <div class="bar" role="progressbar" aria-label="Places filled" aria-valuemin="0" aria-valuemax="${ev.limit}" aria-valuenow="${ev.going}"><span style="width:${pct}%"></span></div>
+        <div class="row" style="margin-top:14px;justify-content:space-between">
+          <div class="stack" aria-label="Some participants">${ev.people.map(p => `<div class="avatar">${p}</div>`).join('')}</div>
+          <span class="meta">Participant list visible to members</span>
+        </div>
+      </div>
+      <div class="switch-row card" style="border:1px solid var(--line);padding:14px 16px;border-radius:var(--radius)"><span>Remind me 1 hour before</span><button class="toggle" role="switch" aria-checked="${ev.reminder}" data-remind aria-label="Remind me one hour before"></button></div>
+      <div class="card">
+        <div class="name" style="margin-bottom:6px">Discussion</div>
+        ${ev.comments.map(c => `<div class="comment"><b>${c.who}</b> ${c.t}</div>`).join('') || '<p class="meta">No questions yet. Ask the first one.</p>'}
+        <form class="inline-in" id="evForm" autocomplete="off">
+          <label class="sr" for="evMsg" style="position:absolute;left:-9999px">Ask a question</label>
+          <input id="evMsg" type="text" maxlength="200" placeholder="Ask a question">
+          <button class="send" type="submit">Post</button>
+        </form>
+      </div>
+      ${ev.cancelled ? '<div class="alert warn">This event is cancelled. Attendees have been told.</div>' : ''}
+      ${ev.mine ? '<button class="btn ghost" data-gen="org" style="margin-bottom:12px">Organiser tools</button>' : ''}
+      <div class="action-bar">
+        ${ev.rsvp ? `<button class="btn danger" data-rsvp>Cancel RSVP</button>`
+          : full ? `<button class="btn ghost" data-rsvp>Join waitlist</button>`
+          : `<button class="btn" data-rsvp>RSVP · I’m going</button>`}
+      </div>`;
+    // Pin the RSVP bar in the footer so only the content above it scrolls
+    const foot = $('#eventFoot'), bar = $('#eventBody .action-bar');
+    foot.innerHTML = ''; if (bar) foot.appendChild(bar);
+  }
+  const evClick = e => {
+    const ev = EVENTS[curEvent];
+    if (e.target.closest('[data-remind]')) { ev.reminder = !ev.reminder; renderEvent(); toast(ev.reminder ? 'Reminder set for 1 hour before.' : 'Reminder off.'); return; }
+    if (e.target.closest('[data-rsvp]')) {
+      if (ev.rsvp) { ev.rsvp = false; ev.going--; toast('RSVP cancelled.'); }
+      else if (ev.going >= ev.limit) { openGen('wait', null, e.target.closest('[data-rsvp]')); return; }
+      else { ev.rsvp = true; ev.going++; toast('You are going. We will remind you 1 hour before.'); }
+      renderEvent(); syncEvents(); return;
+    }
+  };
+  $('#eventBody').addEventListener('click', evClick);
+  $('#eventFoot').addEventListener('click', evClick);
+  $('#eventBody').addEventListener('submit', e => {
+    if (e.target.id !== 'evForm') return;
+    e.preventDefault();
+    const v = val('evMsg'); if (!v) return;
+    EVENTS[curEvent].comments.push({who:'Amina Khan', t: v}); renderEvent();
+  });
+  $('#eventShare').addEventListener('click', e => { lastOpener = e.currentTarget; openShare(); });
+
+  /* ---------- Messages: chats + activity ---------- */
+  let msgSeg = 'chats';
+  const NOTIFS = [
+    {id:1, icon:'🔧', text:'Maple Electricians quoted Rs 4,500 fixed for your fuse board check.', when:'Yesterday', unread:true, go:{type:'order'}},
+    {id:2, icon:'💬', text:'Ravi Patel: “Yes, I have a drill. Saturday morning?”', when:'9:41', unread:true, go:{type:'chat', key:'ravi'}},
+    {id:3, icon:'📅', text:'Reminder: Sunday walking group starts at 7:00 am.', when:'Today', unread:false, go:{type:'event', i:0}},
+    {id:4, icon:'♥', text:'Nadia Sol and 30 others liked your post.', when:'Mon', unread:false, go:{type:'home'}},
+    {id:5, icon:'⭐', text:'How was Maple Electricians? Leave a review.', when:'Mon', unread:false, go:{type:'order'}}
+  ];
+  function renderNotifs(){
+    const unread = NOTIFS.filter(n => n.unread).length;
+    $('#inbox').innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span class="meta">${unread} unread</span>
+        <button class="action" data-readall style="padding:4px 0" ${unread ? '' : 'disabled'}>Mark all read</button>
+      </div>` + NOTIFS.map(n => `
+      <button class="notif ${n.unread ? 'unread' : ''}" data-notif="${n.id}">
+        <span class="ico3" aria-hidden="true">${n.icon}</span>
+        <span class="grow"><span class="ntext">${n.text}</span><span class="meta">${n.when}</span></span>
+        ${n.unread ? '<span class="dotu" aria-label="Unread"></span>' : ''}
+      </button>`).join('');
+  }
+  function renderMessages(){
+    $$('[data-screen="messages"] .seg [role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.seg === msgSeg)));
+    if (msgSeg === 'chats') renderInbox(); else renderNotifs();
+  }
+  bindSeg($('[data-screen="messages"] .seg'), b => { msgSeg = b.dataset.seg; renderMessages(); });
+  $('#inbox').addEventListener('click', e => {
+    if (e.target.closest('[data-readall]')) { NOTIFS.forEach(n => n.unread = false); renderNotifs(); toast('All caught up.'); return; }
+    const n = e.target.closest('[data-notif]'); if (!n) return;
+    const item = NOTIFS.find(x => x.id === +n.dataset.notif); item.unread = false;
+    const g = item.go;
+    if (g.type === 'order') openOrder(n);
+    else if (g.type === 'chat') openChat(g.key);
+    else if (g.type === 'event') openEvent(g.i, n);
+    else { go('home'); }
+  });
+
+  /* ---------- Review form ---------- */
+  let revStars = 0, revAgain = '';
+  function openReview(){
+    const o = ORDERS[curOrder];
+    $('#revSum').innerHTML = `<div class="name">${o.title}</div><div class="meta">${o.who} · completed</div>`;
+    revStars = 0; revAgain = ''; $('#rev_text').value = '';
+    paintStars(); paintAgain(); updateRev();
+    openSub($('#reviewView'), document.activeElement);
+    $('#stars [data-star]').focus();
+  }
+  function paintStars(){
+    document.querySelectorAll('#stars [data-star]').forEach(b => {
+      const n = +b.dataset.star;
+      b.classList.toggle('on', n <= revStars);
+      b.setAttribute('aria-checked', String(n === revStars));
+    });
+    const words = ['Tap a star. Ratings are shown on the provider\u2019s profile.', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+    $('#starHint').textContent = revStars ? `${revStars} of 5 · ${words[revStars]}` : words[0];
+  }
+  function paintAgain(){
+    document.querySelectorAll('[data-again]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.again === revAgain)));
+  }
+  function updateRev(){
+    const t = val('rev_text'), m = [];
+    if (!revStars) m.push('a star rating');
+    if (t.length < 20) m.push(`${20 - t.length} more characters of review`);
+    $('#revPub').disabled = m.length > 0;
+    $('#rev_count').textContent = `${$('#rev_text').value.length}/800`;
+    const need = $('#revNeed');
+    need.textContent = m.length ? 'To publish, add ' + m.join(' and ') + '.' : 'Ready to publish.';
+    need.classList.toggle('ok', !m.length);
+  }
+  $('#reviewView').addEventListener('input', updateRev);
+  $('#reviewView').addEventListener('click', e => {
+    const s = e.target.closest('[data-star]');
+    if (s) { revStars = +s.dataset.star; paintStars(); updateRev(); return; }
+    const a = e.target.closest('[data-again]');
+    if (a) { revAgain = a.dataset.again; paintAgain(); return; }
+  });
+  $('#revPub').addEventListener('click', () => {
+    if ($('#revPub').disabled) return;
+    ORDERS[curOrder].status = 'reviewed';
+    closeSub();
+    openOrder(null);
+    toast('Review published. Thank you for helping neighbours choose well.');
+  });
+
+  /* ---------- Provider dashboard ---------- */
+  let pseg = 'listings';
+  const LISTINGS = [
+    {id:1, title:'Fuse board check and minor electrical repairs', cat:'Electrician', price:'From Rs 2,000', cover:'Maple Park, Riverside', active:true, views:42, requests:2},
+    {id:2, title:'Garden tidy and hedge trimming', cat:'Cleaning', price:'Quote on request', cover:'Maple Park', active:false, views:18, requests:1}
+  ];
+  const REQS = [
+    {id:1, who:'Ravi Patel', initials:'RP', svc:'Fuse board check', when:'Sat 10:00 or Sun morning', area:'Maple Park', note:'Kettle trips the fuse. House is from the 1980s. Please bring a spare fuse set if you have one.', received:'2 h ago'},
+    {id:2, who:'Nadia Sol', initials:'NS', svc:'Garden tidy and hedge trimming', when:'Next weekend', area:'Riverside Society', note:'Front and back garden, about half a day.', received:'Yesterday'}
+  ];
+  function openProvider(opener){ renderProvider(); openSub($('#providerView'), opener); syncInd($('#providerView .seg')); }
+  function renderProvider(){
+    $$('[data-pseg]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pseg === pseg)));
+    syncInd($('#providerView .seg'));
+    $('#reqCount').textContent = REQS.length ? `(${REQS.length})` : '';
+    $('#provSummary').textContent = `${LISTINGS.filter(l => l.active).length} active listing${LISTINGS.filter(l => l.active).length === 1 ? '' : 's'}`;
+    if (pseg === 'listings') {
+      $('#provBody').innerHTML = LISTINGS.map(l => `
+        <article class="card lrow ${l.active ? '' : 'off'}" data-listing="${l.id}">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div style="min-width:0"><div class="name">${l.title}</div><div class="meta">${l.cat} · ${l.price}</div><div class="meta">${l.cover}</div></div>
+            <button class="toggle" role="switch" aria-checked="${l.active}" data-ltoggle="${l.id}" aria-label="Listing active: ${l.title}"></button>
+          </div>
+          <div class="row" style="margin-top:10px;gap:14px"><span class="stat">${l.views} views</span><span class="stat">${l.requests} requests</span><span class="stat">${l.active ? 'Visible in Explore' : 'Hidden from Explore'}</span></div>
+          <div class="actions-row"><button class="btn ghost" data-ledit="${l.id}">Edit</button><button class="btn ghost" data-lduplicate="${l.id}">Duplicate</button></div>
+        </article>`).join('') || '<div class="empty"><p>No listings yet.</p><button class="btn" data-open-new>Create your first listing</button></div>';
+    } else {
+      $('#provBody').innerHTML = REQS.length ? REQS.map(r => `
+        <article class="card" data-req="${r.id}">
+          <div class="row"><div class="avatar" style="width:34px;height:34px;font-size:12px">${r.initials}</div><div><div class="name">${r.who}</div><div class="meta">${r.received} · ${r.area}</div></div></div>
+          <div class="body" style="margin:10px 0 4px"><strong>${r.svc}</strong><br><span class="meta">Preferred: ${r.when}</span></div>
+          <p class="body" style="margin:6px 0 0">${r.note}</p>
+          <p class="hint">Exact address is shared after you accept a quote.</p>
+          <div class="actions-row"><button class="btn ghost" data-decline="${r.id}">Decline</button><button class="btn" data-quote="${r.id}">Send quote</button></div>
+        </article>`).join('') : `<div class="empty"><p>No open requests right now.</p><p class="hint">Listings with clear photos and prices get more requests.</p></div>`;
+    }
+  }
+  $('#providerView').addEventListener('click', e => {
+    const ps = e.target.closest('[data-pseg]'); if (ps) { pseg = ps.dataset.pseg; renderProvider(); return; }
+    const t = e.target.closest('[data-ltoggle]');
+    if (t) { const l = LISTINGS.find(x => x.id === +t.dataset.ltoggle); l.active = !l.active; renderProvider(); toast(l.active ? 'Listing is visible in Explore.' : 'Listing hidden. Existing orders are not affected.'); return; }
+    const ed = e.target.closest('[data-ledit]');
+    if (ed) { openComposer('listing', ed); toast('Editing opens the listing form, filled in from this listing.'); return; }
+    const du = e.target.closest('[data-lduplicate]');
+    if (du) { const l = LISTINGS.find(x => x.id === +du.dataset.lduplicate); LISTINGS.push({...l, id: Date.now(), active: false, views: 0, requests: 0, title: l.title + ' (copy)'}); renderProvider(); toast('Copy created as a hidden draft.'); return; }
+    if (e.target.closest('[data-open-new]') || e.target.closest('#provNew')) { openComposer('listing', e.target); return; }
+    const d = e.target.closest('[data-decline]');
+    if (d) { const i = REQS.findIndex(x => x.id === +d.dataset.decline); REQS.splice(i, 1); renderProvider(); toast('Request declined. The customer is told politely.'); return; }
+    const q = e.target.closest('[data-quote]');
+    if (q) { openQuoteForm(+q.dataset.quote); return; }
+  });
+  let quoteFor = null;
+  function openQuoteForm(id){
+    quoteFor = id;
+    openSheet('Send a quote', `
+      <p class="meta" style="margin-top:0">Quote for ${REQS.find(r => r.id === id).svc}. The customer can accept, ask a question or decline.</p>
+      <div class="field" style="margin-bottom:0"><label class="flabel" for="q_amt">Fixed price (PKR)</label>
+      <input id="q_amt" type="number" min="1" inputmode="decimal" placeholder="e.g. 4500"></div>
+      <p class="err" id="q_err" role="alert" style="display:none">Enter a price above zero.</p>
+      <div class="field" style="margin-bottom:12px"><label class="flabel" for="q_note">What is included (optional)</label>
+      <input id="q_note" type="text" maxlength="160" placeholder="e.g. labour, parts up to Rs 1,500"></div>
+      <button class="btn" data-qs="send" disabled>Send quote</button>`);
+    sheetBody.oninput = () => { const v = parseFloat(val('q_amt')); sheetBody.querySelector('[data-qs]').disabled = !(v > 0); };
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-qs]'); if (!b) return;
+      const v = parseFloat(val('q_amt'));
+      if (!(v > 0)) { const er = document.getElementById('q_err'); er.style.display = ''; return; }
+      const i = REQS.findIndex(r => r.id === quoteFor); REQS.splice(i, 1);
+      closeSheet(); renderProvider();
+      toast(`Quote of ${pkr(v)} sent. The customer can accept or decline.`);
+    };
+  }
+
+  /* ---------- Shared state for the extra screens ---------- */
+  const G = {
+    blocked: [],                       // {name, init}
+    muted: {},                         // name -> duration label
+    notif: {
+      'Replies': {push:true, email:false, inapp:true},
+      'RSVP reminders': {push:true, email:false, inapp:true},
+      'Booking updates': {push:true, email:true, inapp:true},
+      'Community news': {push:false, email:false, inapp:true}
+    },
+    quiet: true,
+    prof: {name:'Amina Khan', bio:'Dog walker, gardener, and always up for a Sunday cricket match.', city:'Lahore', hood:'Maple Park', pEvents:true, pMembers:true, pFull:false, pRating:true},
+    avail: {Mon:true, Tue:true, Wed:false, Thu:true, Fri:true, Sat:true, Sun:false},
+    availHours: '09:00–17:00',
+    comms: [
+      {k:'maple', name:'Maple Park', area:'Lahore · Public', members:186, state:'active', admin:true},
+      {k:'river', name:'Riverside Society', area:'Lahore · Members only · needs approval', members:94, state:'none', approval:true},
+      {k:'gulberg', name:'Gulberg Neighbours', area:'Lahore · Public', members:412, state:'none', approval:false}
+    ],
+    joinReqs: [{who:'Hamza Ali', init:'HA', note:'Moved in last month, Block C.'}, {who:'Sara Imran', init:'SI', note:''}],
+    pinned: ['Monthly clean-up: Sat 8 am at the park gate.'],
+    rules: 'Be kind. No selling in help posts. Keep addresses private until a booking is agreed.',
+    visibility: 'Public', visLog: '',
+    reviews: {0: [
+      {who:'Ravi Patel', stars:5, t:'Fixed the fuse board in under an hour. Clear price.', reply:null},
+      {who:'Nadia Sol', stars:4, t:'Good work and tidy. Arrived a little late.', reply:'Thanks Nadia, we are working on arrival times.'}
+    ]},
+    comments: {1: [{who:'Tom Walsh', t:'I have a drill set. Saturday morning works for me.'}], 2: [{who:'Ravi Patel', t:'Can we bring kids?'}], 3: []},
+    filt: {cats: [], price: 'any', rated: false},
+    hf: {comm: 'all', cats: [], sort: 'new', home: 'maple'},
+    rq: {date: '', time: '', note: ''}
+  };
+  const COMM_NAME = {maple:'Maple Park', river:'Riverside Society', gulberg:'Gulberg Neighbours'};
+  const HCATS = ['Tools & DIY', 'Moving help', 'Plants & pets'];
+  const HELPS = [
+    {id:1, title:'Borrow a 4 m ladder for gutter cleaning', cat:'Tools & DIY', comm:'maple', when:'3 h ago', who:'Ravi Patel', init:'RP', desc:'Need a 4 m ladder on Saturday morning for about an hour. Happy to bring coffee.', pref:'Sat 9:00', status:'open', mine:false, resp:[{who:'Tom Walsh', init:'TW', msg:'I have a 3 m one. Will that reach?', st:'Offered'}]},
+    {id:2, title:'Help moving a sofa up two floors', cat:'Moving help', comm:'river', when:'1 d ago', who:'Nadia Sol', init:'NS', desc:'Two people for about 30 minutes. Stairs, no lift.', pref:'Next weekend', status:'open', mine:false, resp:[]},
+    {id:3, title:'Dog sitter for Friday evening', cat:'Plants & pets', comm:'maple', when:'2 d ago', who:'Amina Khan', init:'AK', desc:'Walk and feed a friendly labrador for about 2 hours.', pref:'Fri 6 pm', status:'resolved', mine:true, resp:[{who:'Ravi Patel', init:'RP', msg:'Happy to help. I have done this before.', st:'Accepted'}]}
+  ];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const isBlocked = name => G.blocked.some(b => b.name === name);
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  function setDeep(path, v){ const ks = path.split('|'); let o = G; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
+  function blockPerson(name, init, k){
+    if (!isBlocked(name)) G.blocked.push({name, init});
+    if (k && THREADS[k]) THREADS[k].blocked = true;
+    renderInbox(); renderFeed();
+  }
+  function openBlockConfirm(name, init, k){
+    openSheet(`Block ${name}?`, `<p class="meta" style="margin-top:0">They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.</p>
+      <button class="btn danger" data-bk="yes">Block</button>
+      <button class="btn ghost" data-bk="no" style="margin-top:10px">Cancel</button>`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-bk]'); if (!b) return;
+      closeSheet(); if (b.dataset.bk === 'no') return;
+      blockPerson(name, init, k); toast(`${name} blocked. They cannot message you.`);
+    };
+  }
+  function openMute(name){
+    openSheet(`Mute ${name}`, `<p class="meta" style="margin-top:0">You won’t get alerts from them. Messages still arrive in your inbox.</p>
+      ${['8 hours', '24 hours', 'Until I turn it back on'].map(l => `<button class="opt" data-mute="${l}">${l}</button>`).join('')}`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-mute]'); if (!b) return;
+      G.muted[name] = b.dataset.mute; closeSheet(); toast(`Muted ${name}: ${b.dataset.mute.toLowerCase()}.`);
+    };
+  }
+  function openShare(){
+    openSheet('Share', `
+      <button class="opt" data-shr="feed">🏘️ Share to my community feed</button>
+      <button class="opt" data-shr="chat">💬 Send in a message</button>
+      <button class="opt" data-shr="link">🔗 Copy link</button>`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-shr]'); if (!b) return;
+      closeSheet();
+      toast(b.dataset.shr === 'feed' ? 'Shared to your community feed.' : b.dataset.shr === 'chat' ? 'Sent to your chats.' : 'Link copied.');
+    };
+  }
+
+  /* Order sheets: date picker, decline reason, clearer cancel */
+  function openSchedule(){
+    openSheet('Pick a date', `
+      <div class="field"><label class="flabel" for="sc_date">Date</label><input id="sc_date" type="date" min="${today()}"></div>
+      <span class="flabel">Time</span>
+      <div class="chips" role="group" aria-label="Time">${['08:00', '10:00', '13:00', '16:00'].map(t => `<button class="chip" aria-pressed="false" data-stime="${t}">${t}</button>`).join('')}</div>
+      <p class="err" id="sc_err" role="alert" style="display:none">Choose a date and a time.</p>
+      <button class="btn" data-sc="confirm" disabled style="margin-top:14px">Confirm booking</button>`);
+    let time = '';
+    const upd = () => { sheetBody.querySelector('[data-sc]').disabled = !(val('sc_date') && time); };
+    sheetBody.oninput = upd;
+    sheetBody.onclick = ev => {
+      const t = ev.target.closest('[data-stime]');
+      if (t) { time = t.dataset.stime; $$('[data-stime]', sheetBody).forEach(c => c.setAttribute('aria-pressed', String(c === t))); upd(); return; }
+      if (!ev.target.closest('[data-sc]')) return;
+      const label = new Date(val('sc_date') + 'T00:00').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}) + ' ' + time;
+      ORDERS[curOrder].when = label; closeSheet(); setStatus('scheduled');
+      toast(`Booked for ${label}. Provider notified.`);
+    };
+  }
+  function openDecline(){
+    openSheet('Decline this quote?', `
+      <p class="meta" style="margin-top:0">The provider is told. You can request again later.</p>
+      <div class="field"><label class="flabel" for="dc_why">Reason (optional)</label><textarea id="dc_why" maxlength="200" placeholder="e.g. the price is higher than I expected"></textarea></div>
+      <button class="btn danger" data-dc="yes">Decline quote</button>
+      <button class="btn ghost" data-dc="no" style="margin-top:10px">Keep quote</button>`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-dc]'); if (!b) return;
+      closeSheet(); if (b.dataset.dc === 'no') return;
+      ORDERS[curOrder].declineWhy = val('dc_why');
+      setStatus('declined'); toast('Quote declined. Provider notified.');
+    };
+  }
+  function openCancel(){
+    const o = ORDERS[curOrder], booked = o.status === 'scheduled';
+    const when = o.when || 'Sat 10:00';
+    openSheet(booked ? `Cancel booking for ${when}?` : 'Cancel this request?', `
+      <p class="meta" style="margin-top:0">${booked ? 'Free of charge until 24 h before the booking. Later cancellations may carry a fee set by the provider.' : 'The provider is told. No money is taken.'}</p>
+      <button class="btn danger" data-cx="yes">${booked ? 'Cancel booking' : 'Cancel request'}</button>
+      <button class="btn ghost" data-cx="no" style="margin-top:10px">${booked ? 'Keep booking' : 'Keep request'}</button>`);
+    sheetBody.onclick = ev => {
+      const b = ev.target.closest('[data-cx]'); if (!b) return;
+      closeSheet(); if (b.dataset.cx === 'no') return;
+      setStatus('cancelled'); toast('Booking cancelled. No charge.');
+    };
+  }
+
+  /* ---------- Extra screens (rendered into #genView) ---------- */
+  let genKey = null, genArg = null, genStack = [];
+  function openGen(key, arg, opener){
+    genStack = []; genKey = key; genArg = arg;
+    if (key === 'svcreq') G.rq = {date:'', time:'', note:''};
+    renderGen(); openSub($('#genView'), opener);
+  }
+  function goGen(key, arg){
+    genStack.push({key: genKey, arg: genArg}); genKey = key; genArg = arg;
+    if (key === 'svcreq') G.rq = {date:'', time:'', note:''};
+    renderGen(); $('#genBody').scrollTop = 0;
+  }
+  function genPop(){
+    const prev = genStack.pop();
+    if (!prev) { closeSub(); return; }
+    genKey = prev.key; genArg = prev.arg; renderGen(); $('#genBody').scrollTop = 0;
+  }
+  function renderGen(){
+    const r = GEN[genKey](genArg);
+    $('#genTitle').textContent = r.title;
+    $('#genView').setAttribute('aria-label', r.title);
+    // Trailing action bar goes to the pinned footer; everything above it scrolls
+    const cut = r.html.lastIndexOf('<div class="action-bar"');
+    $('#genBody').innerHTML = cut >= 0 ? r.html.slice(0, cut) : r.html;
+    $('#genFoot').innerHTML = cut >= 0 ? r.html.slice(cut) : '';
+    if (r.after) r.after();
+  }
+
+  /* Services filter and matching */
+  const svcMatch = s => (!G.filt.cats.length || G.filt.cats.includes(s.cat))
+    && (G.filt.price === 'any' || (G.filt.price === 'fixed') === !!s.fixed)
+    && (!G.filt.rated || s.rated);
+  function helpMatches(){
+    return HELPS.filter(h => (G.hf.comm === 'all' || h.comm === G.hf.comm) && (!G.hf.cats.length || G.hf.cats.includes(h.cat)));
+  }
+  function helpListHTML(list){
+    const sorted = G.hf.sort === 'near' ? [...list].sort((a, b) => (a.comm === G.hf.home ? 0 : 1) - (b.comm === G.hf.home ? 0 : 1)) : list;
+    const chip = (attr, val, label, on) => `<button class="chip" aria-pressed="${on}" data-${attr}="${val}">${label}</button>`;
+    return `
+      <div class="chips" role="group" aria-label="Community">${[['all','All my communities'], ['maple','Maple Park'], ['river','Riverside Society']].map(([k, l]) => chip('hc', k, l, G.hf.comm === k)).join('')}</div>
+      <div class="chips" role="group" aria-label="Categories">${HCATS.map(c => chip('hcat', c, c, G.hf.cats.includes(c))).join('')}</div>
+      <div class="row" style="justify-content:space-between;margin:4px 0 10px"><span class="meta">Sort</span><button class="link" data-hsort>${G.hf.sort === 'new' ? 'Newest' : 'Nearest community'}</button></div>
+      ${sorted.map(h => `
+        <article class="card" data-help="${h.id}" role="button" tabindex="0" aria-label="Help request: ${esc(h.title)}, ${COMM_NAME[h.comm]}, ${h.resp.length} responses">
+          <div class="row" style="justify-content:space-between"><span class="pill">${h.cat}</span><span class="pill ${h.status === 'open' ? '' : ''}">${h.status === 'open' ? 'Open' : 'Resolved'}</span></div>
+          <div class="name" style="margin-top:8px">${esc(h.title)}</div>
+          <div class="meta">${COMM_NAME[h.comm]} · ${h.when} · ${h.resp.length} response${h.resp.length === 1 ? '' : 's'}</div>
+        </article>`).join('') || `<div class="empty"><p>No open requests in your communities.</p><button class="btn" data-hask>Ask for help</button></div>`}`;
+  }
+
+  const GEN = {
+    search: () => ({title: 'Search', html: `
+      <div class="field search-field"><label class="sr" for="gq">Search services, events and people</label><input id="gq" type="search" placeholder="Search services, events and people" autocomplete="off"></div>
+      <div class="chips" role="group" aria-label="Suggestions">${['Electrician', 'Tutor', 'Walking', 'Dinner', 'Ladder'].map(t => `<button class="chip" data-gq="${t}">${t}</button>`).join('')}</div>
+      <div id="gres"></div>`,
+      after(){ $('#gq').focus(); gSearch(''); }}),
+    filters: () => ({title: 'Filters', html: `
+      <p class="meta" style="margin-top:0">Services</p>
+      <span class="flabel">Category</span>
+      <div class="chips" role="group" aria-label="Category">${['Electrician', 'Home tutor', 'Home chef', 'Plumber', 'Cleaning'].map(c => `<button class="chip" aria-pressed="${G.filt.cats.includes(c)}" data-fcat="${c}">${c}</button>`).join('')}</div>
+      <span class="flabel" style="margin-top:14px" id="priceLbl">Price</span>
+      <div class="seg-pick" role="radiogroup" aria-labelledby="priceLbl">${[['any','Any'], ['fixed','Fixed price'], ['quote','Quote']].map(([k, l]) => `<button role="radio" aria-checked="${G.filt.price === k}" data-fprice="${k}">${l}</button>`).join('')}</div>
+      <div class="switch-row" style="margin-top:12px"><span>Rated 4 and above</span><button class="toggle" role="switch" aria-checked="${G.filt.rated}" data-set="filt|rated" aria-label="Rated 4 and above"></button></div>
+      <div class="action-bar" style="margin-top:16px"><button class="btn" data-gact="apply">Show ${SEG.services.filter(svcMatch).length} results</button><button class="btn ghost" data-gact="reset">Reset</button></div>`}),
+    post: id => {
+      const p = POSTS.find(x => x.id == id), cs = G.comments[p.id] || [];
+      return {title: 'Post', html: `
+        <div class="card"><div class="row"><div class="avatar">${p.initials}</div><div><div class="name">${p.who}</div><div class="meta">${p.when} ago · ${COMM_NAME[p.community === 'maple' ? 'maple' : 'river']}</div></div></div>
+          <p class="body">${p.text}</p><div class="meta">♡ ${p.likes} · 💬 ${cs.length}</div></div>
+        <div class="card"><div class="name" style="margin-bottom:6px">Comments</div>
+          ${cs.map(c => `<div class="comment"><b>${esc(c.who)}</b> ${esc(c.t)}</div>`).join('') || '<p class="meta">No comments yet. Be the first to reply.</p>'}
+          <form class="inline-in" id="postForm" autocomplete="off"><label class="sr" for="postMsg" style="position:absolute;left:-9999px">Add a comment</label><input id="postMsg" type="text" maxlength="300" placeholder="Add a comment"><button class="send" type="submit">Post</button></form>
+        </div>`};
+    },
+    prov: (idx, own) => {
+      const s = SEG.services[+idx], rv = G.reviews[+idx] || [];
+      return {title: s.t.split(' — ')[0], html: `
+        <div class="card"><div class="name" style="font-size:17px">${s.t}</div><div class="meta" style="margin-top:4px">${s.c}</div>
+          <div class="row" style="justify-content:space-between;margin-top:10px"><span class="price">${s.p}</span><span class="pill">${s.r}</span></div></div>
+        ${own ? '' : `<button class="btn" data-gact="svcreq" data-idx="${idx}">Request this service</button>`}
+        <div class="name" style="margin:16px 0 8px">Reviews (${rv.length})</div>
+        ${rv.map((r, i) => `<div class="card"><div class="row" style="justify-content:space-between"><span class="name">${r.who}</span><span class="stars" aria-label="${r.stars} stars">${'★'.repeat(r.stars)}</span></div>
+          <p class="body" style="margin:6px 0">${r.t}</p>
+          ${r.reply ? `<div class="comment"><b>Provider reply</b> ${esc(r.reply)}</div>` : (own ? `<button class="link" data-gact="reply" data-i="${i}">Reply</button>` : '')}</div>`).join('') || '<p class="meta">No reviews yet.</p>'}`};
+    },
+    provown: idx => GEN.prov(idx, true),
+    svcreq: idx => {
+      const s = SEG.services[+idx];
+      return {title: 'Request service', html: `
+        <div class="card"><div class="name">${s.t}</div><div class="meta">${s.p}</div></div>
+        <div class="field"><label class="flabel" for="rq_date">Preferred date</label><input id="rq_date" type="date" min="${today()}" value="${G.rq.date}"></div>
+        <span class="flabel">Preferred time</span>
+        <div class="chips" role="group" aria-label="Preferred time" style="margin-bottom:14px">${['Morning', 'Afternoon', 'Evening'].map(t => `<button class="chip" aria-pressed="${G.rq.time === t}" data-rqt="${t}">${t}</button>`).join('')}</div>
+        <div class="field"><label class="flabel" for="rq_text">What do you need? (optional)</label><textarea id="rq_text" maxlength="500" placeholder="Describe the job, access, and anything to bring.">${esc(G.rq.note)}</textarea><div class="hint"><span class="count" id="rq_count">${G.rq.note.length}/500</span>Your area is shared. Exact address only after you accept a quote.</div></div>
+        <p class="need" id="rq_need" role="status"></p>
+        <div class="action-bar"><button class="btn" data-gact="send-req" id="rq_send" disabled>Send request</button></div>`,
+        after: updateReq};
+    },
+    help: id => {
+      const h = HELPS.find(x => x.id == id), accepted = h.resp.find(r => r.st === 'Accepted');
+      let actions = '';
+      if (h.mine) actions = h.status === 'open'
+        ? `<button class="btn" data-gact="resolve">Mark resolved</button>`
+        : `<button class="btn ghost" data-gact="thank">Thank ${accepted ? accepted.who.split(' ')[0] : 'helper'}</button>`;
+      else if (h.status === 'open') actions = `<button class="btn" data-gact="offer">I can help</button>`;
+      return {title: h.mine ? 'Your request' : 'Help request', html: `
+        <div class="card"><div class="row" style="justify-content:space-between"><span class="pill">${h.cat}</span><span class="meta">${COMM_NAME[h.comm]} · ${h.when}</span></div>
+          <div class="name" style="font-size:17px;margin-top:10px">${esc(h.title)}</div><p class="body">${h.desc}</p><div class="meta">Preferred: ${h.pref}</div></div>
+        <div class="card"><div class="row"><div class="avatar" style="width:34px;height:34px;font-size:12px">${h.init}</div><div><div class="name">${h.who}</div><div class="meta">${COMM_NAME[h.comm]} · Member since 2025</div></div></div></div>
+        ${h.status === 'resolved' ? '<div class="alert">Resolved · thanks sent</div>' : ''}
+        <div class="name" style="margin:14px 0 8px">${h.mine ? 'Responses' : 'Responses (' + h.resp.length + ')'}</div>
+        ${h.resp.length ? h.resp.map((r, i) => `<div class="card"><div class="row"><div class="avatar" style="width:34px;height:34px;font-size:12px">${r.init}</div><div style="flex:1"><div class="name">${r.who}</div><div class="meta">${r.st}</div></div>
+          ${h.mine && h.status === 'open' && r.st === 'Offered' ? `<button class="btn" style="width:auto;padding:8px 12px;font-size:13px" data-gact="choose" data-i="${i}">Choose helper</button>` : ''}</div>
+          <p class="body" style="margin:8px 0 0">${esc(r.msg)}</p></div>`).join('') : '<div class="empty"><p>No responses yet. Neighbours nearby will see this.</p></div>'}
+        ${h.mine ? '' : '<p class="hint">Your exact address is shared only with the person you choose.</p>'}
+        <div class="action-bar">${actions}</div>`};
+    },
+    avail: () => ({title: 'Availability', html: `
+      <p class="meta" style="margin-top:0">Days you take bookings. Customers only see open days.</p>
+      ${Object.keys(G.avail).map(d => `<div class="fx-row"><span class="name">${d}</span><span class="mini">${G.avail[d] ? G.availHours : 'Closed'}</span><button class="toggle" role="switch" aria-checked="${G.avail[d]}" data-set="avail|${d}" aria-label="${d} open"></button></div>`).join('')}
+      <div class="field" style="margin-top:16px"><span class="flabel">Coverage</span><p class="body" style="margin:0">Maple Park and Riverside Society. Change in My communities.</p></div>
+      <div class="action-bar"><button class="btn" data-gact="save-avail">Save availability</button></div>`}),
+    notif: () => ({title: 'Notification settings', html: `
+      <p class="meta" style="margin-top:0">Choose how each kind of update reaches you. In-app alerts always stay in Activity.</p>
+      ${Object.keys(G.notif).map(cat => `<div class="card"><div class="name" style="margin-bottom:4px">${cat}</div>
+        ${['push', 'email', 'inapp'].map(ch => `<div class="fx-row"><span>${{push:'Push', email:'Email', inapp:'In app'}[ch]}</span><button class="toggle" role="switch" aria-checked="${G.notif[cat][ch]}" data-set="notif|${cat}|${ch}" aria-label="${cat}, ${{push:'push', email:'email', inapp:'in app'}[ch]}"></button></div>`).join('')}
+      </div>`).join('')}
+      <div class="card"><div class="fx-row" style="border:0"><span>Quiet hours 22:00 to 07:00</span><button class="toggle" role="switch" aria-checked="${G.quiet}" data-set="quiet" aria-label="Quiet hours"></button></div></div>`}),
+    profEdit: () => ({title: 'Edit profile', html: `
+      <button class="photo-add" data-gact="photo" style="margin-bottom:14px">📷 Change photo</button>
+      <div class="field"><label class="flabel" for="pf_name">Display name</label><input id="pf_name" value="${esc(G.prof.name)}" maxlength="40"></div>
+      <div class="field"><label class="flabel" for="pf_bio">Bio</label><textarea id="pf_bio" maxlength="500">${esc(G.prof.bio)}</textarea><div class="hint"><span class="count" id="pf_count">${G.prof.bio.length}/500</span>Shown on your profile.</div></div>
+      <div class="row" style="gap:10px;align-items:flex-start"><div class="field" style="flex:1"><label class="flabel" for="pf_city">City</label><input id="pf_city" value="${esc(G.prof.city)}"></div><div class="field" style="flex:1"><label class="flabel" for="pf_hood">Neighbourhood</label><input id="pf_hood" value="${esc(G.prof.hood)}"></div></div>
+      <span class="flabel" style="margin-top:6px">Privacy</span>
+      <div class="card">
+        <div class="fx-row"><span>Show my events to neighbours</span><button class="toggle" role="switch" aria-checked="${G.prof.pEvents}" data-set="prof|pEvents" aria-label="Show my events"></button></div>
+        <div class="fx-row"><span>Show community members list</span><button class="toggle" role="switch" aria-checked="${G.prof.pMembers}" data-set="prof|pMembers" aria-label="Show members list"></button></div>
+        <div class="fx-row"><span>Show my full name to non-members<br><span class="mini">Off shows first name and initial only</span></span><button class="toggle" role="switch" aria-checked="${G.prof.pFull}" data-set="prof|pFull" aria-label="Show full name"></button></div>
+        <div class="fx-row"><span>Show my rating on my public profile</span><button class="toggle" role="switch" aria-checked="${G.prof.pRating}" data-set="prof|pRating" aria-label="Show rating"></button></div>
+      </div>
+      <span class="flabel">Contact</span>
+      <div class="card">
+        <div class="fx-row"><span>In-app messages<br><span class="mini">Always on</span></span><button class="toggle" role="switch" aria-checked="true" aria-disabled="true" aria-label="In-app messages, always on" disabled></button></div>
+        <div class="fx-row"><span>Phone</span><button class="toggle" role="switch" aria-checked="false" aria-label="Phone contact"></button></div>
+        <div class="fx-row"><span>Email</span><button class="toggle" role="switch" aria-checked="false" aria-label="Email contact"></button></div>
+      </div>
+      <p class="mini">Your phone number is never shown publicly.</p>
+      <div class="action-bar"><button class="btn" data-gact="save-prof">Save profile</button></div>`}),
+    blocked: () => ({title: 'Blocked people', html: G.blocked.length
+      ? G.blocked.map((b, i) => `<div class="card"><div class="link-row"><div class="row"><div class="avatar" style="width:34px;height:34px;font-size:12px">${b.init}</div><div><div class="name">${b.name}</div><div class="meta">Blocked</div></div></div>
+          <button class="btn ghost" style="width:auto;padding:8px 12px;font-size:13px" data-gact="unblock" data-i="${i}">Unblock</button></div></div>`).join('')
+      : '<div class="empty"><p>You have not blocked anyone.</p></div>'}),
+    account: () => ({title: 'Data and account', html: `
+      <div class="card"><button class="opt" data-gact="export" style="border-bottom:1px solid var(--line)">⬇ Download my data</button><button class="opt danger" data-gact="go-delete" style="border-bottom:0">🗑 Delete account</button></div>
+      <p class="mini">Exports include your profile, posts, messages and orders. Download links expire after 7 days.</p>`}),
+    deleteAcct: () => {
+      const open = Object.values(ORDERS).filter(o => !['reviewed', 'cancelled', 'declined'].includes(o.status));
+      return {title: 'Delete account', html: `
+        <div class="card"><div class="name" style="margin-bottom:6px">What is deleted</div><p class="body" style="margin:0">Your profile, photos, bio, messages and contact details.</p></div>
+        <div class="card"><div class="name" style="margin-bottom:6px">What is kept</div><p class="body" style="margin:0">Your reviews stay, shown as “Former neighbour”. Order records are kept anonymised for payment and tax rules.</p></div>
+        ${open.length ? `<div class="alert warn">Close open orders first: ${open.map(o => `${o.title} (${STATUS_TEXT[o.status]})`).join(', ')}.</div>` : ''}
+        <div class="field"><label class="flabel" for="del_in">Type DELETE to confirm</label><input id="del_in" autocomplete="off" ${open.length ? 'disabled' : ''}></div>
+        <div class="action-bar"><button class="btn danger" data-gact="delete-now" id="del_btn" disabled>Delete my account</button></div>`};
+    },
+    comms: () => ({title: 'My communities', html: G.comms.map(c => `
+      <article class="card lrow" data-c="${c.k}">
+        <div class="link-row"><div><div class="name">${c.name}</div><div class="meta">${c.area} · ${c.members} members</div></div>
+          ${c.state === 'active' ? '<span class="pill">Joined</span>' : c.state === 'pending' ? '<span class="pill warn">Pending</span>' : ''}</div>
+        <div class="actions-row">${c.state === 'active' && c.admin ? `<button class="btn ghost" data-gen="comm" data-arg="${c.k}">Manage</button>`
+          : c.state === 'active' ? `<button class="btn ghost" data-gact="leave" data-k="${c.k}">Leave</button>`
+          : c.state === 'pending' ? `<button class="btn ghost" data-gact="cancel-join" data-k="${c.k}">Cancel request</button>`
+          : `<button class="btn" data-gact="join" data-k="${c.k}">${c.approval ? 'Request to join' : 'Join'}</button>`}</div>
+      </article>`).join('') + '<p class="mini" style="margin-top:8px">Joining a community that needs approval waits for an admin. You’ll be told when it’s decided.</p>'}),
+    comm: k => {
+      const c = G.comms.find(x => x.k === k);
+      return {title: c.name, html: `
+        <div class="card"><div class="name" style="font-size:17px">${c.name}</div><div class="meta">${c.area} · ${c.members} members</div>
+          <div class="actions-row"><button class="btn ghost" data-gact="rules">Rules</button></div></div>
+        <div class="name" style="margin:14px 0 8px">Join requests (${G.joinReqs.length})</div>
+        ${G.joinReqs.map((r, i) => `<div class="card"><div class="row"><div class="avatar" style="width:34px;height:34px;font-size:12px">${r.init}</div><div style="flex:1"><div class="name">${r.who}</div><div class="meta">${esc(r.note) || 'No note'}</div></div></div>
+          <div class="actions-row"><button class="btn ghost" data-gact="jdecline" data-i="${i}">Decline</button><button class="btn" data-gact="japprove" data-i="${i}">Approve</button></div></div>`).join('') || '<p class="meta">No pending requests.</p>'}
+        <div class="name" style="margin:14px 0 8px">Pinned posts</div>
+        ${G.pinned.map((t, i) => `<div class="card"><p class="body" style="margin:0">${t}</p><button class="link" data-gact="unpin" data-i="${i}">Unpin</button></div>`).join('') || '<p class="meta">Nothing pinned.</p>'}
+        <span class="flabel" id="visLbl" style="margin-top:14px">Visibility</span>
+        <div class="seg-pick" role="radiogroup" aria-labelledby="visLbl">${['Public', 'Members only'].map(v => `<button role="radio" aria-checked="${G.visibility === v}" data-gact="vis" data-v="${v}">${v}</button>`).join('')}</div>
+        <p class="mini" style="margin-top:8px">${G.visLog || 'Visibility changes are listed here for members.'}</p>`};
+    },
+    org: () => {
+      const ev = EVENTS[curEvent];
+      return {title: 'Organiser tools', html: `
+        <div class="card"><div class="name">${ev.title}</div><div class="meta">${ev.going} going · limit ${ev.limit} · ${ev.when}</div></div>
+        <div class="field"><label class="flabel" for="org_title">Event title</label><input id="org_title" value="${esc(ev.title)}" maxlength="80"></div>
+        <div class="field"><label class="flabel" for="org_when">When</label><input id="org_when" value="${esc(ev.when)}" maxlength="40"></div>
+        <div class="field"><label class="flabel" for="org_limit">Places limit (not below ${ev.going})</label><input id="org_limit" type="number" min="${ev.going}" value="${ev.limit}"></div>
+        <button class="btn" data-gact="org-save" style="margin-bottom:12px">Save event</button>
+        <div class="name" style="margin:14px 0 8px">Attendees (${ev.going})</div>
+        <div class="stack" style="margin-bottom:14px">${ev.people.map(p => `<div class="avatar" style="margin-left:-6px;border:2px solid var(--bg)">${p}</div>`).join('')}</div>
+        <div class="field"><label class="flabel" for="org_msg">Message attendees</label><textarea id="org_msg" maxlength="300" placeholder="e.g. Meet at the café gate, not the main gate."></textarea></div>
+        <button class="btn ghost" data-gact="org-msg">Send to attendees</button>
+        <button class="btn danger" data-gact="org-cancel" style="margin-top:14px">Cancel event</button>`};
+    },
+    wait: () => {
+      const ev = EVENTS[curEvent], on = !!ev.waitlisted;
+      return {title: 'Waitlist', html: `
+        <div class="card"><div class="name">${ev.title}</div><div class="meta">${ev.limit} of ${ev.limit} places taken</div></div>
+        ${on ? `<div class="alert">You are #${ev.waitN} on the waitlist. We will tell you by notification if a place opens. Nothing is charged.</div>`
+          : '<p class="body">This event is full. Join the waitlist and we will notify you if someone cancels.</p>'}
+        <div class="action-bar"><button class="btn ${on ? 'ghost' : ''}" data-gact="wait-toggle">${on ? 'Leave waitlist' : 'Join waitlist'}</button></div>`};
+    }
+  };
+
+  function gSearch(q){
+    const s = q.trim().toLowerCase();
+    const res = $('#gres'); if (!res) return;
+    if (!s) { res.innerHTML = '<p class="meta">Try a service, an event, a neighbour or a help request.</p>'; return; }
+    const items = [
+      ...SEG.services.map(x => ({k:'Service', t:x.t, c:x.c})),
+      ...SEG.events.map(x => ({k:'Event', t:x.t, c:x.c})),
+      ...SEG.people.map(x => ({k:'Neighbour', t:x.t, c:x.c})),
+      ...HELPS.map(x => ({k:'Help', t:x.title, c:COMM_NAME[x.comm]}))
+    ].filter(x => (x.t + ' ' + x.c).toLowerCase().includes(s));
+    res.innerHTML = items.map(x => `<article class="card"><div class="row" style="justify-content:space-between"><div><div class="name">${esc(x.t)}</div><div class="meta">${esc(x.c)}</div></div><span class="pill">${x.k}</span></div></article>`).join('')
+      || `<p class="meta">No matches for “${esc(q)}”. Try a broader word.</p>`;
+  }
+  function updateReq(){
+    const ok = !!(G.rq.date && G.rq.time);
+    const b = $('#rq_send'); if (b) b.disabled = !ok;
+    const n = $('#rq_need'); if (n) { n.textContent = ok ? 'Ready to send. The provider replies with a quote.' : 'Choose a date and a time to send.'; n.classList.toggle('ok', ok); }
+  }
+
+  const genView = $('#genView');
+  genView.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('[data-gback]')) { genPop(); return; }
+    const tg = t.closest('.toggle');
+    if (tg && tg.dataset.set) {
+      const on = tg.getAttribute('aria-checked') !== 'true';
+      tg.setAttribute('aria-checked', String(on)); setDeep(tg.dataset.set, on);
+      if (/^(avail|filt)/.test(tg.dataset.set)) renderGen();
+      return;
+    }
+    const fc = t.closest('[data-fcat]');
+    if (fc) { const c = fc.dataset.fcat; G.filt.cats = G.filt.cats.includes(c) ? G.filt.cats.filter(x => x !== c) : [...G.filt.cats, c]; renderGen(); return; }
+    const fp = t.closest('[data-fprice]');
+    if (fp) { G.filt.price = fp.dataset.fprice; renderGen(); return; }
+    const rt = t.closest('[data-rqt]');
+    if (rt) { G.rq.time = rt.dataset.rqt; $$('[data-rqt]', genView).forEach(c => c.setAttribute('aria-pressed', String(c === rt))); updateReq(); return; }
+    const gq = t.closest('[data-gq]');
+    if (gq) { $('#gq').value = gq.dataset.gq; gSearch(gq.dataset.gq); return; }
+    const hask = t.closest('[data-hask]');
+    if (hask) { openComposer('help', hask); return; }
+    const act = t.closest('[data-gact]');
+    if (act) genAct(act);
+  });
+  genView.addEventListener('input', genField);
+  genView.addEventListener('change', genField);
+  function genField(e){
+    const id = e.target.id;
+    if (id === 'gq') { gSearch(e.target.value); return; }
+    if (id === 'pf_bio') { $('#pf_count').textContent = e.target.value.length + '/500'; return; }
+    if (id === 'rq_date' || id === 'rq_text') {
+      G.rq.date = val('rq_date'); G.rq.note = e.target.id === 'rq_text' ? e.target.value : G.rq.note;
+      const c = $('#rq_count'); if (c) c.textContent = G.rq.note.length + '/500';
+      updateReq(); return;
+    }
+    if (id === 'del_in') { $('#del_btn').disabled = e.target.value !== 'DELETE'; }
+  }
+  genView.addEventListener('submit', e => {
+    if (e.target.id !== 'postForm') return;
+    e.preventDefault();
+    const v = val('postMsg'); if (!v) return;
+    (G.comments[genArg] = G.comments[genArg] || []).push({who:'Amina Khan', t: v});
+    renderGen(); toast('Comment posted.');
+  });
+
+  function genAct(b){
+    const a = b.dataset.gact;
+    if (a === 'offer') {
+      openSheet('Offer to help', `
+        <div class="field"><label class="flabel" for="offerMsg">Your message</label><textarea id="offerMsg" maxlength="280" placeholder="When can you help, and what will you bring?"></textarea><div class="hint"><span class="count" id="offerCount">0/280</span>Your first name is shown with your offer.</div></div>
+        <button class="btn" data-osend disabled>Send offer</button>`);
+      const m = $('#offerMsg'), s = sheetBody.querySelector('[data-osend]');
+      m.addEventListener('input', () => { $('#offerCount').textContent = m.value.length + '/280'; s.disabled = !m.value.trim(); });
+      sheetBody.onclick = ev => {
+        if (!ev.target.closest('[data-osend]')) return;
+        const h = HELPS.find(x => x.id == genArg);
+        h.resp.push({who:'Amina Khan', init:'AK', msg: m.value.trim(), st:'Offered'});
+        closeSheet(); renderGen(); toast('Offer sent. The author will see it in responses.');
+      };
+      return;
+    }
+    if (a === 'choose') {
+      const h = HELPS.find(x => x.id == genArg), i = +b.dataset.i, r = h.resp[i], first = r.who.split(' ')[0];
+      openSheet(`Share your address with ${first}?`, `
+        <p class="meta" style="margin-top:0">Only ${first} will see your exact address. Other offers close.</p>
+        <button class="btn" data-ch="yes">Share and choose</button>
+        <button class="btn ghost" data-ch="no" style="margin-top:10px">Cancel</button>`);
+      sheetBody.onclick = ev => {
+        const c = ev.target.closest('[data-ch]'); if (!c) return;
+        closeSheet(); if (c.dataset.ch === 'no') return;
+        h.resp.forEach(x => { x.st = x === r ? 'Accepted' : (x.st === 'Offered' ? 'Closed' : x.st); });
+        renderGen(); toast(`${first} chosen. Your address is shared with them only.`);
+      };
+      return;
+    }
+    if (a === 'resolve') { HELPS.find(x => x.id == genArg).status = 'resolved'; renderGen(); toast('Marked resolved. Thank your helper.'); return; }
+    if (a === 'thank') { toast('Thanks sent. You can leave a short review too.'); return; }
+    if (a === 'reply') {
+      const i = +b.dataset.i;
+      openSheet('Reply to review', `
+        <div class="field"><label class="flabel" for="rpl">Your reply</label><textarea id="rpl" maxlength="300" placeholder="Thank them and say what you will do next."></textarea></div>
+        <button class="btn" data-rpl>Post reply</button>`);
+      sheetBody.onclick = ev => {
+        if (!ev.target.closest('[data-rpl]')) return;
+        const v = val('rpl'); if (!v) return;
+        G.reviews[+genArg][i].reply = v; closeSheet(); renderGen(); toast('Reply posted.');
+      };
+      return;
+    }
+    if (a === 'svcreq') { goGen('svcreq', b.dataset.idx); return; }
+    if (a === 'send-req') {
+      const who = SEG.services[+genArg].t.split(' — ')[0].split(' ')[0];
+      genPop(); toast(`Request sent. ${who} will reply with a quote.`); return;
+    }
+    if (a === 'apply') { genPop(); renderExplore(); return; }
+    if (a === 'reset') { G.filt = {cats: [], price: 'any', rated: false}; renderGen(); return; }
+    if (a === 'save-avail') { toast('Availability saved. Customers see your open days.'); return; }
+    if (a === 'photo') { toast('Photo picker opens here. Photos are cropped and compressed.'); return; }
+    if (a === 'save-prof') {
+      G.prof.name = val('pf_name') || G.prof.name; G.prof.bio = val('pf_bio'); G.prof.city = val('pf_city'); G.prof.hood = val('pf_hood') || G.prof.hood;
+      $('#pName').textContent = G.prof.name; $('#pMeta').textContent = `${G.prof.hood} · Member since 2025`; $('#pBio').textContent = G.prof.bio;
+      toast('Profile saved.'); return;
+    }
+    if (a === 'unblock') {
+      const i = +b.dataset.i, nm = G.blocked[i].name, first = nm.split(' ')[0];
+      openSheet(`Unblock ${nm}?`, `
+        <p class="meta" style="margin-top:0">${first} can message you again, and their posts return to your feed.</p>
+        <button class="btn" data-ub="yes">Unblock</button>
+        <button class="btn ghost" data-ub="no" style="margin-top:10px">Cancel</button>`);
+      sheetBody.onclick = ev => {
+        const c = ev.target.closest('[data-ub]'); if (!c) return;
+        closeSheet(); if (c.dataset.ub === 'no') return;
+        G.blocked.splice(i, 1);
+        const k = Object.keys(THREADS).find(x => THREADS[x].name === nm); if (k) THREADS[k].blocked = false;
+        renderInbox(); renderFeed(); renderGen(); toast(`${nm} unblocked.`);
+      };
+      return;
+    }
+    if (a === 'export') {
+      openSheet('Request a copy of your data?', `
+        <p class="meta" style="margin-top:0">We will email you a download link within 24 hours. The link expires after 7 days.</p>
+        <button class="btn" data-ex="yes">Request copy</button>
+        <button class="btn ghost" data-ex="no" style="margin-top:10px">Cancel</button>`);
+      sheetBody.onclick = ev => {
+        const c = ev.target.closest('[data-ex]'); if (!c) return;
+        closeSheet(); if (c.dataset.ex === 'yes') toast('Export requested. Check your email within 24 hours.');
+      };
+      return;
+    }
+    if (a === 'go-delete') { goGen('deleteAcct'); return; }
+    if (a === 'delete-now') { closeSub(); signOut(); toast('Account scheduled for deletion. Sign in within 14 days to cancel.'); return; }
+    if (a === 'join' || a === 'leave' || a === 'cancel-join') {
+      const c = G.comms.find(x => x.k === b.dataset.k);
+      if (a === 'join') { if (c.approval) { c.state = 'pending'; toast('Request sent. An admin will decide.'); } else { c.state = 'active'; c.members++; toast(`Joined ${c.name}.`); } }
+      if (a === 'leave') { c.state = 'none'; toast(`Left ${c.name}.`); }
+      if (a === 'cancel-join') { c.state = 'none'; toast('Request cancelled.'); }
+      renderGen(); return;
+    }
+    if (a === 'rules') { openSheet('Community rules', `<p class="body" style="margin-top:0">${G.rules}</p>`); return; }
+    if (a === 'japprove') {
+      const r = G.joinReqs.splice(+b.dataset.i, 1)[0], c = G.comms.find(x => x.k === 'maple');
+      c.members++; renderGen(); toast(`${r.who} approved. Welcome to ${c.name}.`); return;
+    }
+    if (a === 'jdecline') {
+      const i = +b.dataset.i;
+      openSheet('Decline this request?', `
+        <p class="meta" style="margin-top:0">The reason is optional. Only admins see it.</p>
+        <div class="field"><label class="flabel" for="jwhy">Reason</label><textarea id="jwhy" maxlength="200" placeholder="e.g. outside our area"></textarea></div>
+        <button class="btn danger" data-jd="yes">Decline request</button>
+        <button class="btn ghost" data-jd="no" style="margin-top:10px">Keep</button>`);
+      sheetBody.onclick = ev => {
+        const c = ev.target.closest('[data-jd]'); if (!c) return;
+        closeSheet(); if (c.dataset.jd === 'no') return;
+        const r = G.joinReqs.splice(i, 1)[0]; renderGen(); toast(`${r.who}’s request declined.`);
+      };
+      return;
+    }
+    if (a === 'unpin') { G.pinned.splice(+b.dataset.i, 1); renderGen(); toast('Post unpinned.'); return; }
+    if (a === 'vis') { G.visibility = b.dataset.v; G.visLog = `Visibility changed to ${G.visibility.toLowerCase()}. Listed for members.`; renderGen(); toast(G.visLog); return; }
+    if (a === 'org-save') {
+      const ev = EVENTS[curEvent];
+      ev.title = val('org_title') || ev.title; ev.when = val('org_when') || ev.when;
+      ev.limit = Math.max(+val('org_limit') || ev.limit, ev.going);
+      syncEvents(); toast('Event updated. Attendees are told about changes.'); return;
+    }
+    if (a === 'org-msg') {
+      const v = val('org_msg'); if (!v) { toast('Write a message first.'); return; }
+      toast(`Sent to ${EVENTS[curEvent].going} attendees.`); $('#org_msg').value = ''; return;
+    }
+    if (a === 'org-cancel') {
+      openSheet('Cancel this event?', `
+        <p class="meta" style="margin-top:0">Attendees are notified. The event stays visible as cancelled.</p>
+        <button class="btn danger" data-oc="yes">Cancel event</button>
+        <button class="btn ghost" data-oc="no" style="margin-top:10px">Keep event</button>`);
+      sheetBody.onclick = ev => {
+        const c = ev.target.closest('[data-oc]'); if (!c) return;
+        closeSheet(); if (c.dataset.oc === 'no') return;
+        EVENTS[curEvent].cancelled = true; renderGen(); toast('Event cancelled. Attendees have been told.');
+      };
+      return;
+    }
+    if (a === 'wait-toggle') {
+      const ev = EVENTS[curEvent]; ev.waitlisted = !ev.waitlisted; ev.waitN = ev.waitlisted ? 3 : 0;
+      renderGen(); renderEvent();
+      toast(ev.waitlisted ? 'You are on the waitlist. We will tell you if a place opens.' : 'Left the waitlist.');
+      return;
+    }
+  }
+
+  // Navigation into the extra screens from any [data-gen] control
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-gen]'); if (!g) return;
+    if (g.id === 'exploreSearch') g.classList.remove('glow');
+    if (g.closest('#genView')) goGen(g.dataset.gen, g.dataset.arg);
+    else openGen(g.dataset.gen, g.dataset.arg, g);
+  });
+
+  /* ---------- Theme: circular reveal from the control ---------- */
+  function revealTheme(mode, anchor){
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTheme(mode); return; }
+    const dr = device.getBoundingClientRect(), r = anchor.getBoundingClientRect();
+    const ov = document.createElement('div');
+    ov.className = 'reveal';
+    ov.style.left = (r.left + r.width / 2 - dr.left) + 'px';
+    ov.style.top = (r.top + r.height / 2 - dr.top) + 'px';
+    ov.style.background = mode === 'dark' ? '#121719' : '#FAFAF7';
+    device.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('grow'));
+    setTimeout(() => setTheme(mode), 320);
+    ov.addEventListener('animationend', () => ov.remove());
+  }
+
+  /* ---------- Pull to refresh on Home ---------- */
+  const feedEl = $('#feed');
+  let ptrY = null, ptrDy = 0;
+  const onHome = () => $('[data-screen="home"]').classList.contains('active');
+  main().addEventListener('pointerdown', e => {
+    if (!onHome() || main().scrollTop > 0 || e.target.closest('button')) return;
+    ptrY = e.clientY; ptrDy = 0;
+  });
+  main().addEventListener('pointermove', e => {
+    if (ptrY === null) return;
+    ptrDy = Math.max(0, e.clientY - ptrY);
+    feedEl.style.transform = `translateY(${Math.min(ptrDy * 0.45, 64)}px)`;
+  });
+  const endPtr = () => {
+    if (ptrY === null) return;
+    const pulled = ptrDy > 70;
+    ptrY = null; ptrDy = 0;
+    feedEl.style.transform = '';
+    if (pulled) {
+      toast('Refreshing your neighbourhood…');
+      setTimeout(() => { renderFeed(); toast('Up to date.'); }, 700);
+    }
+  };
+  main().addEventListener('pointerup', endPtr);
+  main().addEventListener('pointerleave', endPtr);
+
+  /* ---------- Authentication flow ---------- */
+  let authed = false, countdown = null;
+  const AUTH = {email:'', name:'', first:false};
+  const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+  function pwScore(p){ let s = 0; if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p) || /[^A-Za-z0-9]/.test(p)) s++; if (p.length >= 12) s++; return s; }
+  const maskEmail = (e) => e.replace(/^(.).*(@.*)$/, '$1•••$2');
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function typeText(el, text, speed){
+    if (reduced()) { el.textContent = text; return; }
+    el.textContent = ''; let i = 0;
+    const tick = () => { el.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(tick, speed); };
+    tick();
+  }
+  const AUTH_T = {
+    welcome: () => `
+      <div class="astep" style="justify-content:space-between">
+        <div>
+          <div class="mark" aria-hidden="true">N</div>
+          <h1 class="typed" id="typed" aria-label="Your Neighbourhood. Your Community. Your Opportunities." style="min-height:3.6em"></h1>
+          <p class="lead">Connect with the people next door, help each other out, and find trusted local services.</p>
+        </div>
+        <div>
+          <div class="rise" style="animation-delay:1.4s;display:flex;flex-direction:column;gap:10px">
+            <button class="btn" data-a="signup">Create account</button>
+            <button class="btn ghost" data-a="signin">I already have an account</button>
+          </div>
+          <p class="auth-foot" style="margin-top:18px">By continuing you agree to the Terms and Privacy Policy.</p>
+        </div>
+      </div>`,
+    signin: () => `
+      <div class="astep">
+        <div class="auth-top"><button class="icon-btn" data-a="welcome" data-dir="back" aria-label="Back">‹</button></div>
+        <h1>Welcome back</h1>
+        <p class="lead">Sign in with the email you used to join.</p>
+        <form data-form="signin" novalidate>
+          <div class="field"><label class="flabel" for="a_email">Email</label><input id="a_email" type="email" autocomplete="email" placeholder="name@example.com"></div>
+          <div class="field pw-wrap"><label class="flabel" for="a_pw">Password</label><input id="a_pw" type="password" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="pw-toggle" data-pw aria-controls="a_pw">Show</button></div>
+          <div style="text-align:right;margin-top:-6px"><button type="button" class="link" data-a="forgot">Forgot password?</button></div>
+          <p class="err-line" id="authErr" role="alert"></p>
+          <button class="btn" type="submit">Sign in</button>
+        </form>
+        <p class="demo">Prototype: any valid email and an 8+ character password signs in. Use an email containing “nobody” to see the error state.</p>
+        <p class="auth-foot">New here? <button class="link" data-a="signup">Create an account</button></p>
+      </div>`,
+    signup: () => `
+      <div class="astep">
+        <div class="auth-top"><button class="icon-btn" data-a="welcome" data-dir="back" aria-label="Back">‹</button></div>
+        <h1>Create your account</h1>
+        <p class="lead">One account works for everything: posts, help, events and services.</p>
+        <form data-form="signup" novalidate>
+          <div class="field"><label class="flabel" for="a_name">Your name</label><input id="a_name" type="text" maxlength="60" autocomplete="name" placeholder="As neighbours know you"></div>
+          <div class="field"><label class="flabel" for="a_email">Email</label><input id="a_email" type="email" autocomplete="email" placeholder="name@example.com"></div>
+          <div class="field pw-wrap"><label class="flabel" for="a_pw">Password</label><input id="a_pw" type="password" autocomplete="new-password" placeholder="8+ characters"><button type="button" class="pw-toggle" data-pw aria-controls="a_pw">Show</button>
+            <div class="meter weak" id="meter" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="mlabel" id="meterLbl" aria-live="polite">Use 8+ characters with letters and a number.</div></div>
+          <label class="check"><input type="checkbox" id="a_terms"> <span>I agree to the Terms and the Community Guidelines.</span></label>
+          <p class="err-line" id="authErr" role="alert"></p>
+          <button class="btn" type="submit" id="signupBtn" disabled>Create account</button>
+        </form>
+      </div>`,
+    verify: () => `
+      <div class="astep">
+        <div class="auth-top"><button class="icon-btn" data-a="signup" data-dir="back" aria-label="Back">‹</button></div>
+        <h1>Check your email</h1>
+        <p class="lead">Enter the 6-digit code sent to <strong>${maskEmail(AUTH.email)}</strong>.</p>
+        <form data-form="verify" novalidate>
+          <div class="otp" role="group" aria-label="Verification code">${[0,1,2,3,4,5].map(i => `<input class="otp-in" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit ${i+1}" data-i="${i}">`).join('')}</div>
+          <p class="err-line" id="authErr" role="alert"></p>
+          <button class="btn" type="submit" id="verifyBtn" disabled>Verify</button>
+        </form>
+        <p class="lead" style="text-align:center;margin-top:16px" id="resend">Resend in 30 s</p>
+        <p class="demo">Prototype code: <strong>123456</strong></p>
+      </div>`,
+    forgot: () => `
+      <div class="astep">
+        <div class="auth-top"><button class="icon-btn" data-a="signin" data-dir="back" aria-label="Back">‹</button></div>
+        <h1>Reset your password</h1>
+        <p class="lead">We will email you a link to choose a new password.</p>
+        <form data-form="forgot" novalidate>
+          <div class="field"><label class="flabel" for="a_email">Email</label><input id="a_email" type="email" autocomplete="email" placeholder="name@example.com"></div>
+          <p class="err-line" id="authErr" role="alert"></p>
+          <button class="btn" type="submit">Send reset link</button>
+        </form>
+      </div>`,
+    forgotSent: () => `
+      <div class="astep done-wrap">
+        <svg class="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="41"/><path d="M30 50 L43 62 L66 38"/></svg>
+        <h1>Check your inbox</h1>
+        <p class="lead">If an account exists for <strong>${maskEmail(AUTH.email)}</strong>, a reset link is on its way.</p>
+        <button class="btn" data-a="reset" style="margin-top:12px;width:auto;padding:12px 22px">Open reset link (demo)</button>
+        <button class="btn ghost" data-a="signin" style="margin-top:10px;width:auto;padding:12px 22px">Back to sign in</button>
+      </div>`,
+    reset: () => `
+      <div class="astep">
+        <div class="auth-top"><button class="icon-btn" data-a="signin" data-dir="back" aria-label="Back">‹</button></div>
+        <h1>Choose a new password</h1>
+        <p class="lead">Pick something you have not used on this account before.</p>
+        <form data-form="reset" novalidate>
+          <div class="field pw-wrap"><label class="flabel" for="a_pw">New password</label><input id="a_pw" type="password" autocomplete="new-password" placeholder="8+ characters"><button type="button" class="pw-toggle" data-pw aria-controls="a_pw">Show</button>
+            <div class="meter weak" id="meter" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="mlabel" id="meterLbl" aria-live="polite">Use 8+ characters with letters and a number.</div></div>
+          <div class="field pw-wrap"><label class="flabel" for="a_pw2">Confirm new password</label><input id="a_pw2" type="password" autocomplete="new-password" placeholder="Type it again"><button type="button" class="pw-toggle" data-pw aria-controls="a_pw2">Show</button></div>
+          <p class="err-line" id="authErr" role="alert"></p>
+          <button class="btn" type="submit" id="resetBtn" disabled>Save new password</button>
+        </form>
+        <p class="demo">Prototype: this screen opens from the reset link. Passwords must match and be moderate or stronger.</p>
+      </div>`,
+    done: (msg) => `
+      <div class="astep done-wrap">
+        <svg class="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="41"/><path d="M30 50 L43 62 L66 38"/></svg>
+        <h1>${msg}</h1>
+        <p class="lead">Taking you to your neighbourhood…</p>
+      </div>`
+  };
+  function showAuth(step, dir, extra){
+    AUTH.step = step;
+    if (countdown) { clearInterval(countdown); countdown = null; }
+    const body = $('#authBody');
+    body.innerHTML = AUTH_T[step](extra);
+    body.firstElementChild.classList.toggle('back', dir === 'back');
+    if (step === 'welcome') typeText($('#typed'), 'Your Neighbourhood. Your Community. Your Opportunities.', 42);
+    if (step === 'verify') startCountdown();
+    const f = body.querySelector('input:not([type=checkbox]), .btn:not([disabled])');
+    f && f.focus();
+  }
+  function startCountdown(){
+    let s = 30; const el = $('#resend');
+    countdown = setInterval(() => {
+      s--;
+      if (s <= 0) { clearInterval(countdown); countdown = null; el.innerHTML = '<button class="link" data-resend>Resend code</button>'; }
+      else el.textContent = `Resend in ${s} s`;
+    }, 1000);
+  }
+  function authErr(msg, form){
+    const e = $('#authErr'); if (e) e.textContent = msg;
+    if (form) { form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); }
+  }
+  function refreshSignup(){
+    const ok = val('a_name') && emailOk(val('a_email')) && pwScore(document.getElementById('a_pw').value) >= 2 && document.getElementById('a_terms').checked;
+    $('#signupBtn').disabled = !ok;
+    const sc = pwScore(document.getElementById('a_pw').value);
+    const lvl = sc <= 1 ? 'weak' : sc === 2 ? 'mod' : 'strong';
+    $('#meter').className = 'meter ' + (document.getElementById('a_pw').value ? lvl : 'weak');
+    $('#meterLbl').textContent = !document.getElementById('a_pw').value ? 'Use 8+ characters with letters and a number.' : lvl === 'weak' ? 'Weak. Add length and a mix of letters and numbers.' : lvl === 'mod' ? 'Moderate. Good. Longer is stronger.' : 'Strong password.';
+  }
+  function finishSuccess(msg, first){
+    AUTH.first = first;
+    showAuth('done', null, msg);
+    $('#auth').classList.remove('gone', 'out');
+    setTimeout(() => {
+      authed = true;
+      $('#auth').classList.add('out');
+      setTimeout(() => { $('#auth').classList.add('gone'); if (first) openOnb(null); }, 420);
+    }, 1400);
+  }
+  function refreshReset(){
+    const p = document.getElementById('a_pw').value, p2 = document.getElementById('a_pw2').value;
+    const sc = pwScore(p), lvl = sc <= 1 ? 'weak' : sc === 2 ? 'mod' : 'strong';
+    $('#meter').className = 'meter ' + (p ? lvl : 'weak');
+    $('#meterLbl').textContent = !p ? 'Use 8+ characters with letters and a number.' : lvl === 'weak' ? 'Weak. Add length and a mix of letters and numbers.' : lvl === 'mod' ? 'Moderate. Good.' : 'Strong password.';
+    $('#resetBtn').disabled = !(sc >= 2 && p2 && p2 === p);
+    $('#authErr').textContent = p2 && p2 !== p ? 'Passwords do not match yet.' : '';
+  }
+  $('#auth').addEventListener('click', e => {
+    const a = e.target.closest('[data-a]');
+    if (a) { showAuth(a.dataset.a, a.dataset.dir); return; }
+    if (e.target.closest('[data-pw]')) {
+      const inp = document.getElementById('a_pw'), b = e.target.closest('[data-pw]');
+      const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; return;
+    }
+    if (e.target.closest('[data-resend]')) { toast('New code sent to ' + maskEmail(AUTH.email) + '.'); showAuth('verify', 'fwd'); }
+  });
+  $('#auth').addEventListener('input', e => {
+    if (['a_pw', 'a_pw2', 'a_name', 'a_email', 'a_terms'].includes(e.target.id)) {
+      if (document.getElementById('signupBtn')) refreshSignup();
+      if (document.getElementById('resetBtn')) refreshReset();
+    }
+    if (e.target.classList.contains('otp-in')) {
+      const v = e.target.value.replace(/\D/g, '');
+      e.target.value = v.slice(0, 1);
+      e.target.classList.toggle('filled', !!e.target.value);
+      if (v && e.target.nextElementSibling) e.target.nextElementSibling.focus();
+      const code = [...document.querySelectorAll('.otp-in')].map(i => i.value).join('');
+      $('#verifyBtn').disabled = code.length < 6;
+    }
+  });
+  $('#auth').addEventListener('change', e => { if (e.target.id === 'a_terms' && document.getElementById('signupBtn')) refreshSignup(); });
+  $('#auth').addEventListener('keydown', e => {
+    if (e.target.classList.contains('otp-in') && e.key === 'Backspace' && !e.target.value && e.target.previousElementSibling) e.target.previousElementSibling.focus();
+  });
+  $('#auth').addEventListener('submit', e => {
+    e.preventDefault();
+    const form = e.target, kind = form.dataset.form;
+    if (kind === 'signin') {
+      const em = val('a_email'), pw = document.getElementById('a_pw').value;
+      if (!emailOk(em)) return authErr('Enter a valid email, like name@example.com.', form);
+      if (pw.length < 8) return authErr('Password must be at least 8 characters.', form);
+      if (em.toLowerCase().includes('nobody')) return authErr('No account found for that email. Create an account?', form);
+      AUTH.email = em; authErr('');
+      return finishSuccess('You’re in', false);
+    }
+    if (kind === 'signup') {
+      AUTH.name = val('a_name'); AUTH.email = val('a_email');
+      return showAuth('verify', 'fwd');
+    }
+    if (kind === 'verify') {
+      const code = [...document.querySelectorAll('.otp-in')].map(i => i.value).join('');
+      if (code !== '123456') return authErr('That code is not right. Check it and try again.', form);
+      return finishSuccess('Email verified', true);
+    }
+    if (kind === 'reset') {
+      const p = document.getElementById('a_pw').value;
+      if (pwScore(p) < 2) return authErr('Choose a moderate or stronger password.', form);
+      if (p !== document.getElementById('a_pw2').value) return authErr('Passwords do not match.', form);
+      showAuth('done', null, 'Password updated');
+      setTimeout(() => { showAuth('signin', 'back'); toast('Sign in with your new password.'); }, 1800);
+      return;
+    }
+    if (kind === 'forgot') {
+      const em = val('a_email');
+      if (!emailOk(em)) return authErr('Enter a valid email address.', form);
+      AUTH.email = em;
+      return showAuth('forgotSent', 'fwd');
+    }
+  });
+  function signOut(){
+    authed = false;
+    const au = $('#auth');
+    au.classList.remove('gone', 'out');
+    showAuth('welcome', 'back');
+    toast('Signed out. See you soon.');
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-signout]')) signOut(); });
+
+  renderFeed(); renderExplore(); syncEvents(); renderMessages();
+  $$('.seg').forEach(syncInd);
+  window.addEventListener('resize', () => $$('.seg').forEach(syncInd));
+  showAuth('welcome');
+})();
+</script>
+<script>
+
+</script>
+</body>
+</html>
