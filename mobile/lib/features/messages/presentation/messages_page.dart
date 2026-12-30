@@ -181,6 +181,7 @@ class ChatPage extends StatelessWidget {
                   children: [
                     const Expanded(
                       child: TextField(
+                        textInputAction: TextInputAction.send,
                         decoration: InputDecoration(
                           hintText: 'Write a message',
                           isDense: true,

@@ -196,6 +196,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               label: 'Display name',
               hint: 'Shown to neighbours',
               controller: _name,
+              action: TextInputAction.next,
             ),
             const SizedBox(height: 14),
             NField(
@@ -205,12 +206,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
               maxLines: 3,
             ),
             const SizedBox(height: 14),
-            NField(label: 'City', controller: _city),
+            NField(
+              label: 'City',
+              controller: _city,
+              action: TextInputAction.next,
+            ),
             const SizedBox(height: 14),
             NField(
               label: 'Neighbourhood',
               hint: 'Maple Park',
               controller: _hood,
+              action: TextInputAction.done,
             ),
           ],
         );

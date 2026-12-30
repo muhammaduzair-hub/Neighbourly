@@ -240,6 +240,8 @@ class NField extends StatelessWidget {
     this.obscure = false,
     this.controller,
     this.maxLines = 1,
+    this.action,
+    this.keyboardType,
   });
 
   final String label;
@@ -247,6 +249,11 @@ class NField extends StatelessWidget {
   final bool obscure;
   final TextEditingController? controller;
   final int maxLines;
+
+  /// Keyboard return key: `next` moves focus to the following field,
+  /// `done` dismisses the keyboard on the last field.
+  final TextInputAction? action;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +269,8 @@ class NField extends StatelessWidget {
         TextField(
           controller: controller,
           obscureText: obscure,
+          keyboardType: keyboardType,
+          textInputAction: action,
           maxLines: obscure ? 1 : maxLines,
           decoration: InputDecoration(hintText: hint),
         ),
