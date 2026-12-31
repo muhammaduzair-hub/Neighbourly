@@ -17,7 +17,7 @@ class PostPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => SubPage(
-        title: 'Post',
+        title: context.l10n.postNoun,
         children: [
           NCard(
             child: Column(
@@ -26,7 +26,7 @@ class PostPage extends StatelessWidget {
                 NPersonRow(
                   initials: post.initials,
                   name: post.who,
-                  meta: '${post.when} · ${kmText(post.km)} km away',
+                  meta: '${post.when} · ${context.l10n.kmAway(post.km)}',
                 ),
                 const SizedBox(height: 12),
                 NBody(post.text),
@@ -49,24 +49,24 @@ class PostPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const NName('Comments'),
+                NName(context.l10n.comments),
                 const SizedBox(height: 6),
                 if (post.comments.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 13),
-                    child: NMeta('No comments yet. Be the first to reply.'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    child: NMeta(context.l10n.noCommentsYet),
                   ),
                 for (final x in post.comments)
                   NComment(who: x.who, text: x.text),
                 const SizedBox(height: 10),
                 NInlineInput(
-                  hint: 'Add a comment',
-                  button: 'Post',
+                  hint: context.l10n.addComment,
+                  button: context.l10n.postAction,
                   onSend: (v) {
                     store.update(
                       () => post.comments.add(Comment(store.name, v)),
                     );
-                    toast(context, 'Comment posted.');
+                    toast(context, context.l10n.commentPosted);
                   },
                 ),
               ],

@@ -32,7 +32,7 @@ class HelpPage extends StatelessWidget {
       builder: (context, _) {
         final h = help;
         return SubPage(
-          title: h.mine ? 'Your request' : 'Help request',
+          title: h.mine ? context.l10n.yourRequest : context.l10n.helpRequest,
           footer: _footer(context),
           children: [
             NCard(
@@ -43,9 +43,11 @@ class HelpPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     spacing: 10,
                     children: [
-                      NPill(h.cat),
+                      NPill(context.l10n.categoryName(h.cat)),
                       Flexible(
-                        child: NMeta('${kmText(h.km)} km away · ${h.when}'),
+                        child: NMeta(
+                          '${context.l10n.kmAway(h.km)} · ${h.when}',
+                        ),
                       ),
                     ],
                   ),
@@ -54,7 +56,7 @@ class HelpPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   NBody(h.desc),
                   const SizedBox(height: 12),
-                  NMeta('Preferred: ${h.preferred}'),
+                  NMeta(context.l10n.preferred(h.preferred)),
                 ],
               ),
             ),
@@ -62,21 +64,22 @@ class HelpPage extends StatelessWidget {
               child: NPersonRow(
                 initials: h.initials,
                 name: h.who,
-                meta: '${kmText(h.km)} km away · Member since 2025',
+                meta:
+                    '${context.l10n.kmAway(h.km)} · ${context.l10n.memberSince(2025)}',
                 avatarSize: 34,
               ),
             ),
-            if (h.resolved) const NAlert('Resolved · thanks sent'),
+            if (h.resolved) NAlert(context.l10n.resolvedThanks),
             Padding(
               padding: EdgeInsets.only(top: h.resolved ? 2 : 0, bottom: 8),
               child: NName(
-                h.mine ? 'Responses' : 'Responses (${h.responses.length})',
+                h.mine
+                    ? context.l10n.responses
+                    : context.l10n.responsesTitle(h.responses.length),
               ),
             ),
             if (h.responses.isEmpty)
-              const NEmptyState(
-                message: 'No responses yet. Neighbours nearby will see this.',
-              ),
+              NEmptyState(message: context.l10n.noResponsesYet),
             for (final r in h.responses)
               NCard(
                 child: Column(
@@ -85,11 +88,11 @@ class HelpPage extends StatelessWidget {
                     NPersonRow(
                       initials: r.initials,
                       name: r.who,
-                      meta: r.status,
+                      meta: context.l10n.offerStatus(r.status),
                       avatarSize: 34,
                       trailing: h.mine && !h.resolved && r.status == 'Offered'
                           ? NButton(
-                              label: 'Choose helper',
+                              label: context.l10n.chooseHelper,
                               small: true,
                               onPressed: () => _choose(context, r),
                             )
@@ -100,11 +103,7 @@ class HelpPage extends StatelessWidget {
                   ],
                 ),
               ),
-            if (!h.mine)
-              const NHint(
-                'Your exact address is shared only with the person you choose.',
-                top: 0,
-              ),
+            if (!h.mine) NHint(context.l10n.addressOnlyChosen, top: 0),
           ],
         );
       },
@@ -115,16 +114,19 @@ class HelpPage extends StatelessWidget {
     if (!help.mine) {
       return [
         if (!help.resolved)
-          NButton(label: 'I can help', onPressed: () => _offer(context)),
+          NButton(
+            label: context.l10n.iCanHelp,
+            onPressed: () => _offer(context),
+          ),
       ];
     }
     if (!help.resolved) {
       return [
         NButton(
-          label: 'Mark resolved',
+          label: context.l10n.markResolved,
           onPressed: () {
             store.update(() => help.resolved = true);
-            toast(context, 'Marked resolved. Thank your helper.');
+            toast(context, context.l10n.markedResolved);
           },
         ),
       ];
@@ -134,9 +136,10 @@ class HelpPage extends StatelessWidget {
         .firstOrNull;
     return [
       NButton.ghost(
-        label: 'Thank ${helper?.who.split(' ').first ?? 'helper'}',
-        onPressed: () =>
-            toast(context, 'Thanks sent. You can leave a short review too.'),
+        label: helper == null
+            ? context.l10n.thankHelper
+            : context.l10n.thankName(helper.who.split(' ').first),
+        onPressed: () => toast(context, context.l10n.thanksSent),
       ),
     ];
   }
@@ -145,19 +148,19 @@ class HelpPage extends StatelessWidget {
     var text = '';
     final sent = await showNSheet<String>(
       context,
-      title: 'Offer to help',
+      title: context.l10n.offerToHelp,
       builder: (context, setState) => [
         NField(
-          label: 'Your message',
-          hint: 'When can you help, and what will you bring?',
-          help: 'Your first name is shown with your offer.',
+          label: context.l10n.yourMessage,
+          hint: context.l10n.offerHint,
+          help: context.l10n.offerHelp,
           maxLength: 280,
           showCount: true,
           multiline: true,
           onChanged: (v) => setState(() => text = v.trim()),
         ),
         NButton(
-          label: 'Send offer',
+          label: context.l10n.sendOffer,
           onPressed: text.isEmpty
               ? null
               : () => Navigator.of(context).pop(text),
@@ -171,7 +174,7 @@ class HelpPage extends StatelessWidget {
       ),
     );
     if (context.mounted) {
-      toast(context, 'Offer sent. The author will see it in responses.');
+      toast(context, context.l10n.offerSent);
     }
   }
 
@@ -179,9 +182,9 @@ class HelpPage extends StatelessWidget {
     final first = picked.who.split(' ').first;
     final yes = await confirmSheet(
       context,
-      title: 'Share your address with $first?',
-      note: 'Only $first will see your exact address. Other offers close.',
-      confirm: 'Share and choose',
+      title: context.l10n.shareAddressQuestion(first),
+      note: context.l10n.shareAddressNote(first),
+      confirm: context.l10n.shareAndChoose,
       danger: false,
     );
     if (!yes) return;
@@ -195,7 +198,7 @@ class HelpPage extends StatelessWidget {
       }
     });
     if (context.mounted) {
-      toast(context, '$first chosen. Your address is shared with them only.');
+      toast(context, context.l10n.helperChosen(first));
     }
   }
 }

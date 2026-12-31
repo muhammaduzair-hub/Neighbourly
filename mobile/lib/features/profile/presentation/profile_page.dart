@@ -20,7 +20,7 @@ class ProfilePage extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([appListenable, themeMode]),
       builder: (context, _) => TabScaffold(
-        title: 'Profile',
+        title: context.l10n.profile,
         children: [
           NCard(
             child: Column(
@@ -29,7 +29,7 @@ class ProfilePage extends StatelessWidget {
                 NPersonRow(
                   initials: store.initials,
                   name: store.name,
-                  meta: '${store.hood} · Member since 2025',
+                  meta: '${store.hood} · ${context.l10n.memberSince(2025)}',
                 ),
                 const SizedBox(height: 12),
                 NBody(store.bio),
@@ -39,24 +39,24 @@ class ProfilePage extends StatelessWidget {
                   children: [
                     _Stat(
                       '2',
-                      'Active orders',
+                      context.l10n.activeOrders,
                       onTap: () => open(const OrderPage()),
                     ),
                     _Stat(
                       '${store.listings.length}',
-                      'Listings',
+                      context.l10n.listings,
                       onTap: () => open(const ProviderPage()),
                     ),
                     _Stat(
-                      '${radiusKm.value} km',
-                      'Radius',
+                      context.l10n.km(radiusKm.value),
+                      context.l10n.radius,
                       onTap: () => showRadiusSheet(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 NButton.ghost(
-                  label: 'Edit profile',
+                  label: context.l10n.editProfile,
                   onPressed: () => open(const EditProfilePage()),
                 ),
               ],
@@ -66,25 +66,25 @@ class ProfilePage extends StatelessWidget {
             child: Column(
               children: [
                 NSwitchRow(
-                  label: 'Provider mode',
+                  label: context.l10n.providerMode,
                   value: store.flags['provider'] ?? false,
                   onChanged: (v) {
                     store.toggle('provider');
                     toast(
                       context,
                       v
-                          ? 'Provider mode on. Add your first listing.'
-                          : 'Provider mode off.',
+                          ? context.l10n.providerModeOn
+                          : context.l10n.providerModeOff,
                     );
                   },
                 ),
                 NSwitchRow(
-                  label: 'Notifications for replies',
+                  label: context.l10n.notifyReplies,
                   value: store.flags['replies'] ?? false,
                   onChanged: (_) => store.toggle('replies'),
                 ),
                 NSwitchRow(
-                  label: 'Show my events to neighbours',
+                  label: context.l10n.showMyEvents,
                   value: store.flags['showEvents'] ?? false,
                   divider: false,
                   onChanged: (_) => store.toggle('showEvents'),
@@ -98,43 +98,43 @@ class ProfilePage extends StatelessWidget {
                 for (final (icon, label, meta, onTap) in [
                   (
                     NIcons.receipt,
-                    'My orders',
-                    '2 active',
+                    context.l10n.myOrders,
+                    context.l10n.activeCount(2),
                     () => open(const OrderPage()),
                   ),
                   (
                     NIcons.tools,
-                    'Provider dashboard',
-                    '${store.listings.length} listings',
+                    context.l10n.providerDashboard,
+                    context.l10n.listingsCount(store.listings.length),
                     () => open(const ProviderPage()),
                   ),
                   (
                     NIcons.bell,
-                    'Notification settings',
+                    context.l10n.notificationSettings,
                     null,
                     () => open(const NotificationSettingsPage()),
                   ),
                   (
                     NIcons.pin,
-                    'Discovery radius',
-                    '${radiusKm.value} km',
+                    context.l10n.discoveryRadius,
+                    context.l10n.km(radiusKm.value),
                     () => showRadiusSheet(context),
                   ),
                   (
                     NIcons.block,
-                    'Blocked people',
+                    context.l10n.blockedPeople,
                     null,
                     () => open(const BlockedPage()),
                   ),
                   (
                     NIcons.folder,
-                    'Data and account',
+                    context.l10n.dataAndAccount,
                     null,
                     () => open(const AccountPage()),
                   ),
                   (
                     NIcons.wave,
-                    'Replay welcome tour',
+                    context.l10n.replayTour,
                     null,
                     () => open(const OnboardingPage()),
                   ),
@@ -148,10 +148,10 @@ class ProfilePage extends StatelessWidget {
                   ),
                 NOption(
                   icon: NIcons.out,
-                  label: 'Sign out',
+                  label: context.l10n.signOut,
                   danger: true,
                   last: true,
-                  onTap: () => signOut(context, 'Signed out. See you soon.'),
+                  onTap: () => signOut(context, context.l10n.signedOut),
                 ),
               ],
             ),
@@ -160,10 +160,14 @@ class ProfilePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const NMeta('Appearance'),
+                NMeta(context.l10n.appearance),
                 const SizedBox(height: 8),
                 NSegControl(
-                  options: const ['Light', 'Dark', 'System'],
+                  options: [
+                    context.l10n.light,
+                    context.l10n.dark,
+                    context.l10n.system,
+                  ],
                   selected: _modes.indexOf(themeMode.value),
                   onChanged: (i) => themeMode.value = _modes[i],
                 ),

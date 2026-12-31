@@ -29,13 +29,13 @@ class OrderPage extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final o = store.order;
-        final (note, warn) = _note(o);
+        final (note, warn) = _note(context, o);
         final actions = _actions(context, o);
         return SubPage(
           title: o.title,
           titleSize: 20,
           trailing: NPill(
-            o.status.label,
+            context.l10n.orderStatus(o.status),
             fill: o.status.ended ? const Color(0xFFFEE4E2) : null,
             color: o.status.ended ? _red : null,
           ),
@@ -59,10 +59,7 @@ class OrderPage extends StatelessWidget {
                 child: ButtonRow(actions),
               ),
             const SizedBox(height: 12),
-            const NMeta(
-              'Status changes are recorded with time and who made them.',
-              align: TextAlign.center,
-            ),
+            NMeta(context.l10n.statusRecorded, align: TextAlign.center),
           ],
         );
       },
@@ -71,41 +68,27 @@ class OrderPage extends StatelessWidget {
 
   static const _red = Color(0xFFB42318);
 
-  (String, bool) _note(MockOrder o) => switch (o.status) {
-    OrderStatus.requested => (
-      'Request sent. Waiting for the provider to send a quote.',
-      false,
-    ),
+  (String, bool) _note(BuildContext context, MockOrder o) => switch (o.status) {
+    OrderStatus.requested => (context.l10n.orderRequestedNote, false),
     OrderStatus.quoted => (
-      'Quote: **${pkr(o.amount)} fixed**, parts up to Rs 1,500. Valid 7 days. Review before you accept.',
+      context.l10n.orderQuotedNote(
+        context.l10n.pkr(o.amount),
+        context.l10n.pkr(1500),
+      ),
       false,
     ),
-    OrderStatus.accepted => (
-      'You accepted the quote. Pick a date that suits you.',
-      false,
-    ),
-    OrderStatus.scheduled => (
-      'Booked for ${o.when}. You can cancel free of charge until 24 h before.',
-      false,
-    ),
-    OrderStatus.inProgress => (
-      'The provider is on site. Chat stays open for updates.',
-      false,
-    ),
-    OrderStatus.completed => (
-      'Work done. Confirm completion within 48 h or it confirms automatically.',
-      true,
-    ),
-    OrderStatus.reviewed => (
-      'Thanks for reviewing. Your feedback helps neighbours choose well.',
-      false,
-    ),
+    OrderStatus.accepted => (context.l10n.orderAcceptedNote, false),
+    OrderStatus.scheduled => (context.l10n.orderScheduledNote(o.when), false),
+    OrderStatus.inProgress => (context.l10n.orderInProgressNote, false),
+    OrderStatus.completed => (context.l10n.orderCompletedNote, true),
+    OrderStatus.reviewed => (context.l10n.orderReviewedNote, false),
     OrderStatus.declined => (
-      'You declined this quote. The provider has been told. You can request again.'
-          '${o.declineReason.isEmpty ? '' : ' Your reason: “${o.declineReason}”.'}',
+      o.declineReason.isEmpty
+          ? context.l10n.orderDeclinedNote
+          : context.l10n.orderDeclinedReasonNote(o.declineReason),
       true,
     ),
-    OrderStatus.cancelled => ('Order closed.', true),
+    OrderStatus.cancelled => (context.l10n.orderClosed, true),
   };
 
   List<Widget> _actions(BuildContext context, MockOrder o) {
@@ -117,59 +100,61 @@ class OrderPage extends StatelessWidget {
     return switch (o.status) {
       OrderStatus.requested => [
         NButton.danger(
-          label: 'Cancel request',
+          label: context.l10n.cancelRequest,
           onPressed: () => _cancel(context),
         ),
       ],
       OrderStatus.quoted => [
-        NButton(label: 'Review quote', onPressed: () => _quote(context)),
+        NButton(
+          label: context.l10n.reviewQuote,
+          onPressed: () => _quote(context),
+        ),
         NButton.ghost(
-          label: 'Message',
+          label: context.l10n.messageAction,
           onPressed: () =>
               openPage<void>(context, ChatPage(chat: store.chat('elec'))),
         ),
       ],
       OrderStatus.accepted => [
-        NButton(label: 'Pick a date', onPressed: () => _schedule(context)),
-        NButton.danger(label: 'Cancel', onPressed: () => _cancel(context)),
+        NButton(
+          label: context.l10n.pickDate,
+          onPressed: () => _schedule(context),
+        ),
+        NButton.danger(
+          label: context.l10n.cancel,
+          onPressed: () => _cancel(context),
+        ),
       ],
       OrderStatus.scheduled => [
         NButton(
-          label: 'Provider started work',
-          onPressed: () => move(
-            OrderStatus.inProgress,
-            'Work started. The provider will confirm when done.',
-          ),
+          label: context.l10n.providerStarted,
+          onPressed: () =>
+              move(OrderStatus.inProgress, context.l10n.workStarted),
         ),
         NButton.ghost(
-          label: 'Cancel booking',
+          label: context.l10n.cancelBooking,
           onPressed: () => _cancel(context),
         ),
       ],
       OrderStatus.inProgress => [
         NButton(
-          label: 'Confirm completed',
-          onPressed: () => move(
-            OrderStatus.completed,
-            'Thanks for confirming. Leave a review when you like.',
-          ),
+          label: context.l10n.confirmCompleted,
+          onPressed: () =>
+              move(OrderStatus.completed, context.l10n.thanksConfirming),
         ),
       ],
       OrderStatus.completed => [
         NButton(
-          label: 'Leave a review',
+          label: context.l10n.leaveReview,
           onPressed: () => openPage<void>(context, const ReviewPage()),
         ),
       ],
       OrderStatus.declined => [
         NButton.ghost(
-          label: 'Request again',
+          label: context.l10n.requestAgain,
           onPressed: () {
             o.declineReason = '';
-            move(
-              OrderStatus.requested,
-              'New request sent. The provider will re-quote.',
-            );
+            move(OrderStatus.requested, context.l10n.newRequestSent);
           },
         ),
       ],
@@ -178,24 +163,22 @@ class OrderPage extends StatelessWidget {
   }
 
   Future<void> _quote(BuildContext context) async {
-    final amount = pkr(store.order.amount);
+    final amount = context.l10n.pkr(store.order.amount);
     final accept = await showNSheet<bool>(
       context,
-      title: 'Quotation',
+      title: context.l10n.quotation,
       builder: (context, _) => [
         Text(amount, style: figtree(28, w: 700, color: context.colors.text)),
         const SizedBox(height: 4),
-        const NMeta(
-          'Fixed price · includes diagnosis, labour and parts up to Rs 1,500 · valid 7 days',
-        ),
+        NMeta(context.l10n.quotationTerms(context.l10n.pkr(1500))),
         const SizedBox(height: 12),
         NButton(
-          label: 'Accept $amount',
+          label: context.l10n.acceptAmount(amount),
           onPressed: () => Navigator.of(context).pop(true),
         ),
         const SizedBox(height: 8),
         NButton.ghost(
-          label: 'Decline',
+          label: context.l10n.decline,
           onPressed: () => Navigator.of(context).pop(false),
         ),
       ],
@@ -203,7 +186,7 @@ class OrderPage extends StatelessWidget {
     if (accept == null || !context.mounted) return;
     if (accept) {
       store.setOrder(OrderStatus.accepted);
-      toast(context, 'Quote accepted. Next: pick a date.');
+      toast(context, context.l10n.quoteAccepted);
     } else {
       await _decline(context);
     }
@@ -213,23 +196,23 @@ class OrderPage extends StatelessWidget {
     var reason = '';
     final yes = await showNSheet<bool>(
       context,
-      title: 'Decline this quote?',
+      title: context.l10n.declineQuoteQuestion,
       builder: (context, _) => [
-        const NSheetNote('The provider is told. You can request again later.'),
+        NSheetNote(context.l10n.declineQuoteNote),
         NField(
-          label: 'Reason (optional)',
-          hint: 'e.g. the price is higher than I expected',
+          label: context.l10n.reasonOptional,
+          hint: context.l10n.reasonHint,
           maxLength: 200,
           multiline: true,
           onChanged: (v) => reason = v.trim(),
         ),
         NButton.danger(
-          label: 'Decline quote',
+          label: context.l10n.declineQuote,
           onPressed: () => Navigator.of(context).pop(true),
         ),
         const SizedBox(height: 10),
         NButton.ghost(
-          label: 'Keep quote',
+          label: context.l10n.keepQuote,
           onPressed: () => Navigator.of(context).pop(false),
         ),
       ],
@@ -237,7 +220,7 @@ class OrderPage extends StatelessWidget {
     if (yes != true) return;
     store.order.declineReason = reason;
     store.setOrder(OrderStatus.declined);
-    if (context.mounted) toast(context, 'Quote declined. Provider notified.');
+    if (context.mounted) toast(context, context.l10n.quoteDeclined);
   }
 
   Future<void> _schedule(BuildContext context) async {
@@ -245,13 +228,13 @@ class OrderPage extends StatelessWidget {
     String? time;
     final label = await showNSheet<String>(
       context,
-      title: 'Pick a date',
+      title: context.l10n.pickDate,
       builder: (context, setState) => [
         NFormRow(
-          label: 'Date',
+          label: context.l10n.date,
           child: NPickField(
-            value: day == null ? null : dayText(day!),
-            placeholder: 'dd/mm/yyyy',
+            value: day == null ? null : context.l10n.dayText(day!),
+            placeholder: context.l10n.datePlaceholder,
             icon: NIcons.cal,
             onTap: () async {
               final d = await pickDay(context, initial: day);
@@ -259,7 +242,7 @@ class OrderPage extends StatelessWidget {
             },
           ),
         ),
-        const NLabel('Time'),
+        NLabel(context.l10n.time),
         NChipRow(
           chips: [
             for (final t in const ['08:00', '10:00', '13:00', '16:00'])
@@ -272,10 +255,12 @@ class OrderPage extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         NButton(
-          label: 'Confirm booking',
+          label: context.l10n.confirmBooking,
           onPressed: day == null || time == null
               ? null
-              : () => Navigator.of(context).pop('${dayText(day!)} $time'),
+              : () =>
+                    Navigator.of(context)
+                        .pop('${context.l10n.dayText(day!)} $time'),
         ),
       ],
     );
@@ -283,7 +268,7 @@ class OrderPage extends StatelessWidget {
     store.order.when = label;
     store.setOrder(OrderStatus.scheduled);
     if (context.mounted) {
-      toast(context, 'Booked for $label. Provider notified.');
+      toast(context, context.l10n.bookedToast(label));
     }
   }
 
@@ -292,17 +277,22 @@ class OrderPage extends StatelessWidget {
     final booked = o.status == OrderStatus.scheduled;
     final yes = await confirmSheet(
       context,
-      title: booked ? 'Cancel booking for ${o.when}?' : 'Cancel this request?',
+      title: booked
+          ? context.l10n.cancelBookingQuestion(o.when)
+          : context.l10n.cancelRequestQuestion,
       note: booked
-          ? 'Free of charge until 24 h before the booking. Later cancellations may carry a fee set by the provider.'
-          : 'The provider is told. No money is taken.',
-      confirm: booked ? 'Cancel booking' : 'Cancel request',
-      cancel: booked ? 'Keep booking' : 'Keep request',
+          ? context.l10n.cancelBookingNote
+          : context.l10n.cancelRequestNote,
+      confirm: booked ? context.l10n.cancelBooking : context.l10n.cancelRequest,
+      cancel: booked ? context.l10n.keepBooking : context.l10n.keepRequest,
     );
     if (!yes) return;
     store.setOrder(OrderStatus.cancelled);
     if (context.mounted) {
-      toast(context, '${booked ? 'Booking' : 'Request'} cancelled. No charge.');
+      toast(
+        context,
+        booked ? context.l10n.bookingCancelled : context.l10n.requestCancelled,
+      );
     }
   }
 }
@@ -322,12 +312,12 @@ class _Stepper extends StatelessWidget {
     final steps = [
       for (final (i, s) in OrderPage._flow.indexed)
         (
-          s.label,
+          context.l10n.orderStatus(s),
           switch (i) {
-            0 => 'Tue 15:58 · You',
+            0 => 'Tue 15:58 · ${context.l10n.you}',
             1 when at >= 1 || status.ended =>
-              'Tue 16:40 · ${pkr(order.amount)} fixed',
-            _ => i == at && !finished ? 'Now' : null,
+              'Tue 16:40 · ${context.l10n.amountFixed(context.l10n.pkr(order.amount))}',
+            _ => i == at && !finished ? context.l10n.nowLabel : null,
           },
           status.ended
               ? (i == 0 ? _Mark.done : _Mark.todo)
@@ -338,7 +328,11 @@ class _Stepper extends StatelessWidget {
               : _Mark.todo,
         ),
       if (status.ended)
-        (status.label, 'Closed. No payment taken.', _Mark.ended),
+        (
+          context.l10n.orderStatus(status),
+          context.l10n.closedNoPayment,
+          _Mark.ended,
+        ),
     ];
     return Column(
       children: [

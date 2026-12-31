@@ -28,18 +28,28 @@ class _SearchPageState extends State<SearchPage> {
 
   List<(String, String, String, Widget)> _matches(String q) => [
     for (final s in store.services)
-      ('Service', s.title, s.area, ServicePage(service: s) as Widget),
+      (
+        context.l10n.service,
+        s.title,
+        s.area,
+        ServicePage(service: s) as Widget,
+      ),
     for (final e in store.events)
-      ('Event', e.title, e.where, EventPage(event: e) as Widget),
+      (context.l10n.event, e.title, e.where, EventPage(event: e) as Widget),
     for (final p in samplePeople)
       (
-        'Neighbour',
+        context.l10n.neighbour,
         p.name,
         p.about,
         ChatPage(chat: store.chat(p.chat)) as Widget,
       ),
     for (final h in store.helps)
-      ('Help', h.title, '${kmText(h.km)} km away', HelpPage(help: h) as Widget),
+      (
+        context.l10n.help,
+        h.title,
+        context.l10n.kmAway(h.km),
+        HelpPage(help: h) as Widget,
+      ),
   ].where((x) => '${x.$2} ${x.$3}'.toLowerCase().contains(q)).toList();
 
   @override
@@ -53,7 +63,7 @@ class _SearchPageState extends State<SearchPage> {
     final q = _query.text.trim();
     final found = q.isEmpty ? null : _matches(q.toLowerCase());
     return SubPage(
-      title: 'Search',
+      title: context.l10n.search,
       children: [
         TextField(
           controller: _query,
@@ -62,7 +72,7 @@ class _SearchPageState extends State<SearchPage> {
           style: figtree(15, color: c.text),
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Search services, events and people',
+            hintText: context.l10n.searchHint,
             enabledBorder: border(c.field, 1),
             focusedBorder: border(c.primary, 2),
           ),
@@ -70,27 +80,19 @@ class _SearchPageState extends State<SearchPage> {
         const SizedBox(height: 12),
         NChipRow(
           chips: [
-            for (final t in const [
-              'Electrician',
-              'Tutor',
-              'Walking',
-              'Dinner',
-              'Ladder',
-            ])
+            for (final t in sampleSearches)
               NChip(label: t, onTap: () => setState(() => _query.text = t)),
           ],
         ),
         if (found == null)
-          const Padding(
-            padding: EdgeInsets.only(top: 13),
-            child: NMeta(
-              'Try a service, an event, a neighbour or a help request.',
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 13),
+            child: NMeta(context.l10n.searchTip),
           )
         else if (found.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 13),
-            child: NMeta('No matches for “$q”. Try a broader word.'),
+            child: NMeta(context.l10n.noMatches(q)),
           )
         else
           for (final (kind, title, meta, page) in found)
@@ -123,14 +125,14 @@ class FiltersPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: appListenable,
       builder: (context, _) => SubPage(
-        title: 'Filters',
+        title: context.l10n.filters,
         footer: [
           NButton(
-            label: 'Show ${store.matchingServices().length} results',
+            label: context.l10n.showResults(store.matchingServices().length),
             onPressed: () => Navigator.of(context).pop(),
           ),
           NButton.ghost(
-            label: 'Reset',
+            label: context.l10n.reset,
             onPressed: () => store.update(() {
               store.serviceCats.clear();
               store.servicePrice = 'Any';
@@ -139,9 +141,9 @@ class FiltersPage extends StatelessWidget {
           ),
         ],
         children: [
-          const NMeta('Services'),
+          NMeta(context.l10n.services),
           const SizedBox(height: 13),
-          const NLabel('Category'),
+          NLabel(context.l10n.category),
           NChipRow(
             chips: [
               for (final cat in const [
@@ -152,7 +154,7 @@ class FiltersPage extends StatelessWidget {
                 'Cleaning',
               ])
                 NChip(
-                  label: cat,
+                  label: context.l10n.categoryName(cat),
                   selected: store.serviceCats.contains(cat),
                   onTap: () => store.update(
                     () =>
@@ -163,15 +165,16 @@ class FiltersPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const NLabel('Price'),
+          NLabel(context.l10n.price),
           NSegPick(
             options: const ['Any', 'Fixed price', 'Quote'],
+            labelOf: context.l10n.priceOption,
             selected: store.servicePrice,
             onChanged: (v) => store.update(() => store.servicePrice = v),
           ),
           const SizedBox(height: 12),
           NSwitchRow(
-            label: 'Rated 4 and above',
+            label: context.l10n.ratedFour,
             value: store.ratedOnly,
             onChanged: (v) => store.update(() => store.ratedOnly = v),
           ),

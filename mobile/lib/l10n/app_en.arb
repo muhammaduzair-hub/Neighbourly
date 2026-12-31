@@ -1,0 +1,1334 @@
+{
+  "@@locale": "en",
+  "toggleTheme": "Toggle light and dark theme",
+  "someParticipants": "Some participants",
+  "show": "Show",
+  "hide": "Hide",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "photoPickerSoon": "Photo picker opens here. Photos are cropped and compressed.",
+  "riversidePhoto": "Photo of the riverside path",
+  "passwordHint": "Use 8+ characters with letters and a number.",
+  "passwordWeak": "Weak. Add length and a mix of letters and numbers.",
+  "passwordModerate": "Moderate. Good. Longer is stronger.",
+  "passwordStrong": "Strong password.",
+  "discoveryRadius": "Discovery radius",
+  "radiusExplainer": "You see posts, help requests, services and events within this distance of you. Your exact address is never shown.",
+  "within": "Within",
+  "km": "{km} km",
+  "@km": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "done": "Done",
+  "radiusChanged": "Showing posts within {km} km.",
+  "@radiusChanged": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "share": "Share",
+  "shareWithin": "Share to people within {km} km",
+  "@shareWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "sharedWithin": "Shared to people within {km} km.",
+  "@sharedWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "sendInMessage": "Send in a message",
+  "sentToChats": "Sent to your chats.",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied.",
+  "muteName": "Mute {name}",
+  "@muteName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "muteNote": "You won’t get alerts from them. Messages still arrive in your inbox.",
+  "blockNameQuestion": "Block {name}?",
+  "@blockNameQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockNote": "They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.",
+  "block": "Block",
+  "blockedToast": "{name} blocked. They cannot message you.",
+  "@blockedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reportPost": "Report post",
+  "reportNote": "Why are you reporting this? Reports are reviewed by moderators. The author is not told who reported.",
+  "reportSpam": "Spam or misleading",
+  "reportHarassment": "Harassment",
+  "reportUnsafe": "Unsafe or illegal offer",
+  "reportOther": "Something else",
+  "reportThanks": "Thanks. Report sent to moderators.",
+  "close": "Close",
+  "back": "Back",
+  "yourEmail": "your email",
+  "welcomeLead": "Connect with the people next door, help each other out, and find trusted local services.",
+  "createAccount": "Create account",
+  "haveAccount": "I already have an account",
+  "termsNotice": "By continuing you agree to the Terms and Privacy Policy.",
+  "invalidEmailExample": "Enter a valid email, like name@example.com.",
+  "passwordTooShort": "Password must be at least 8 characters.",
+  "youreIn": "You’re in",
+  "welcomeBack": "Welcome back",
+  "signInLead": "Sign in with the email you used to join.",
+  "email": "Email",
+  "emailHint": "name@example.com",
+  "password": "Password",
+  "passwordMinHint": "At least 8 characters",
+  "forgotPassword": "Forgot password?",
+  "signIn": "Sign in",
+  "newHere": "New here? ",
+  "createAnAccount": "Create an account",
+  "createYourAccount": "Create your account",
+  "signUpLead": "One account works for everything: posts, help, events and services.",
+  "yourName": "Your name",
+  "yourNameHint": "As neighbours know you",
+  "passwordNewHint": "8+ characters",
+  "agreeTerms": "I agree to the Terms and the Community Guidelines.",
+  "wrongCode": "That code is not right. Check it and try again.",
+  "emailVerified": "Email verified",
+  "newCodeSent": "New code sent to {email}.",
+  "@newCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sixDigitCode": "6-digit code",
+  "checkYourEmail": "Check your email",
+  "enterCodeSentTo": "Enter the 6-digit code sent to **{email}**.",
+  "@enterCodeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verify": "Verify",
+  "resendIn": "Resend in {seconds} s",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resendCode": "Resend code",
+  "invalidEmail": "Enter a valid email address.",
+  "resetYourPassword": "Reset your password",
+  "resetLead": "We will email you a link to choose a new password.",
+  "sendResetLink": "Send reset link",
+  "checkYourInbox": "Check your inbox",
+  "resetLinkSent": "If an account exists for **{email}**, a reset link is on its way.",
+  "@resetLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "backToSignIn": "Back to sign in",
+  "chooseNewPassword": "Choose a new password",
+  "chooseNewPasswordLead": "Pick something you have not used on this account before.",
+  "passwordsDiffer": "Passwords do not match yet.",
+  "newPassword": "New password",
+  "confirmNewPassword": "Confirm new password",
+  "typeItAgain": "Type it again",
+  "saveNewPassword": "Save new password",
+  "passwordUpdated": "Password updated",
+  "signInWithNewPassword": "Sign in with your new password.",
+  "takingYouHome": "Taking you to your neighbourhood…",
+  "tourConnectedTitle": "Your neighbourhood, connected.",
+  "tourConnectedText": "Share, help and meet the people who live closest to you. Your address is never shown.",
+  "getStarted": "Get started",
+  "tourProfileTitle": "Tell neighbours who you are.",
+  "tourProfileText": "A first name and a short bio help people trust a helper or an event host.",
+  "continueLabel": "Continue",
+  "tourRadiusTitle": "Set your radius.",
+  "tourRadiusText": "Choose how far you want to see posts, help requests, services and events. You can change it any time in Profile.",
+  "tourNotifyTitle": "Stay in the loop.",
+  "tourNotifyText": "Choose what you want to hear about. You can change this later in Profile.",
+  "finish": "Finish",
+  "welcomeToast": "Welcome to Neighbourly. Your feed is ready.",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skipForNow": "Skip for now",
+  "addPhotoOptional": "Add a photo (optional)",
+  "displayName": "Display name",
+  "displayNameHelp": "Shown to neighbours. Your surname is optional.",
+  "shortBioOptional": "Short bio (optional)",
+  "bioHint": "Dog walker, gardener, weekend cricket",
+  "city": "City",
+  "neighbourhood": "Neighbourhood",
+  "neighbourhoodHint": "e.g. Maple Park",
+  "notifications": "Notifications",
+  "notificationsNote": "Replies, RSVP reminders, booking updates",
+  "approximateArea": "Approximate area",
+  "approximateAreaNote": "Used for nearby discovery only. Never your exact home.",
+  "allowed": "Allowed",
+  "allow": "Allow",
+  "youSaid": "You: {text}",
+  "@youSaid": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "now": "now",
+  "conversation": "Conversation",
+  "muteNotifications": "Mute notifications",
+  "reportConversation": "Report conversation",
+  "blockNeighbour": "Block this neighbour",
+  "reportSent": "Report sent to moderators.",
+  "conversationOptions": "Conversation options",
+  "writeMessage": "Write a message",
+  "send": "Send",
+  "messages": "Messages",
+  "chats": "Chats",
+  "activity": "Activity",
+  "unreadCount": "{count} unread",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markAllRead": "Mark all read",
+  "allCaughtUp": "All caught up.",
+  "create": "Create",
+  "postUpdate": "Post an update",
+  "askForHelp": "Ask for help",
+  "createAnEvent": "Create an event",
+  "listService": "List a service",
+  "needText": "text",
+  "needTitle": "title",
+  "needCategory": "category",
+  "needDescription": "description",
+  "needStartTime": "start time",
+  "needLocation": "location",
+  "needLimit": "limit (2 or more)",
+  "needPrice": "price",
+  "needServiceRadius": "service radius",
+  "needIncluded": "what is included",
+  "discardDraftQuestion": "Discard this draft?",
+  "discardDraftNote": "Your text and choices will be lost.",
+  "keepEditing": "Keep editing",
+  "discardDraft": "Discard draft",
+  "postedWithin": "Posted to people within {km} km.",
+  "@postedWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "anyTime": "Any time",
+  "helpPosted": "Help request posted. Neighbours can respond.",
+  "eventPublished": "Event published. RSVPs are open.",
+  "listingSubmitted": "Listing submitted for review.",
+  "publish": "Publish",
+  "photosOptional": "Photos (optional, up to 4)",
+  "photosHint": "Photos are compressed on your phone before upload.",
+  "addPhoto": "Add photo",
+  "readyToPublish": "Ready to publish.",
+  "toPublishAdd": "To publish, still add: {items}.",
+  "@toPublishAdd": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "category": "Category",
+  "choose": "Choose…",
+  "dateTimePlaceholder": "dd/mm/yyyy, --:--",
+  "visibleTo": "Visible to",
+  "peopleWithin": "People within **{km} km** of you.",
+  "@peopleWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "whatIsHappening": "What is happening?",
+  "whatIsHappeningHint": "Share an update, a tip or a photo",
+  "titleLabel": "Title",
+  "helpTitleHint": "e.g. Borrow a drill this Saturday",
+  "whatDoYouNeed": "What do you need?",
+  "whatDoYouNeedHint": "Describe the task, how long it takes and what you can offer",
+  "preferredTimeOptional": "Preferred time (optional)",
+  "preferredTimeHint": "Helpers see this as a suggestion, not a booking.",
+  "eventTitle": "Event title",
+  "eventTitleHint": "e.g. Sunday walking group",
+  "starts": "Starts",
+  "location": "Location",
+  "locationHint": "Venue or meeting point",
+  "locationHelp": "Non-members see the area only. Exact address is shared with people who RSVP.",
+  "participantLimit": "Participant limit",
+  "limitHint": "e.g. 20",
+  "visibility": "Visibility",
+  "aboutEvent": "About this event",
+  "aboutEventHint": "What happens, what to bring, who it suits",
+  "serviceTitle": "Service title",
+  "serviceTitleHint": "e.g. Fuse board check and minor electrical repairs",
+  "pricing": "Pricing",
+  "pricePkr": "Price (PKR)",
+  "priceHint": "e.g. 2000",
+  "priceHelp": "You can quote each job separately if the price varies.",
+  "serviceRadiusKm": "Service radius (km)",
+  "serviceRadiusHint": "e.g. 5",
+  "serviceRadiusHelp": "Customers within this distance of you can see and request this service.",
+  "whatIsIncluded": "What is included?",
+  "whatIsIncludedHint": "Scope, experience, what you need from the customer",
+  "rsvpCancelled": "RSVP cancelled.",
+  "event": "Event",
+  "shareEvent": "Share event",
+  "eventCancelled": "Event cancelled",
+  "cancelRsvp": "Cancel RSVP",
+  "viewWaitlist": "View waitlist",
+  "joinWaitlist": "Join waitlist",
+  "rsvpGoing": "RSVP · I’m going",
+  "hostedBy": "Hosted by {name}",
+  "@hostedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addressAfterRsvp": "Exact address is shared only with people who RSVP.",
+  "goingCount": "{count} going",
+  "@goingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesFilled": "Places filled",
+  "placesOf": "{taken} of {total}",
+  "@placesOf": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "participantsVisible": "Participant list visible to members",
+  "remindMe": "Remind me 1 hour before",
+  "reminderSet": "Reminder set for 1 hour before.",
+  "reminderOff": "Reminder off.",
+  "discussion": "Discussion",
+  "noQuestionsYet": "No questions yet. Ask the first one.",
+  "askQuestion": "Ask a question",
+  "postAction": "Post",
+  "eventIsCancelled": "This event is cancelled. Attendees have been told.",
+  "organiserTools": "Organiser tools",
+  "when": "When",
+  "placesLimit": "Places limit (not below {count})",
+  "@placesLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveEvent": "Save event",
+  "attendeesCount": "Attendees ({count})",
+  "@attendeesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageAttendees": "Message attendees",
+  "messageAttendeesHint": "e.g. Meet at the café gate, not the main gate.",
+  "sendToAttendees": "Send to attendees",
+  "cancelEvent": "Cancel event",
+  "eventUpdated": "Event updated. Attendees are told about changes.",
+  "writeMessageFirst": "Write a message first.",
+  "sentToAttendees": "{count, plural, =1{Sent to 1 attendee.} other{Sent to {count} attendees.}}",
+  "@sentToAttendees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelEventQuestion": "Cancel this event?",
+  "cancelEventNote": "Attendees are notified. The event stays visible as cancelled.",
+  "keepEvent": "Keep event",
+  "eventCancelledToast": "Event cancelled. Attendees have been told.",
+  "leftWaitlist": "Left the waitlist.",
+  "joinedWaitlist": "You are on the waitlist. We will tell you if a place opens.",
+  "waitlist": "Waitlist",
+  "leaveWaitlist": "Leave waitlist",
+  "placesTaken": "{taken} of {total} places taken",
+  "@placesTaken": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "waitlistPosition": "You are #{position} on the waitlist. We will tell you by notification if a place opens. Nothing is charged.",
+  "@waitlistPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "eventFullNote": "This event is full. Join the waitlist and we will notify you if someone cancels.",
+  "explore": "Explore",
+  "filters": "Filters",
+  "services": "Services",
+  "help": "Help",
+  "events": "Events",
+  "people": "People",
+  "servicesWithin": "{count, plural, =1{1 service within {km} km} other{{count} services within {km} km}}",
+  "@servicesWithin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noServicesMatch": "No services match these filters.",
+  "changeFilters": "Change filters",
+  "requestAction": "Request",
+  "openRequestsCount": "{count, plural, =1{1 open request} other{{count} open requests}}",
+  "@openRequestsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sort": "Sort",
+  "newest": "Newest",
+  "nearest": "Nearest",
+  "noOpenRequestsWithin": "No open requests within {km} km.",
+  "@noOpenRequestsWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "eventsWithin": "{count, plural, =1{1 event within {km} km} other{{count} events within {km} km}}",
+  "@eventsWithin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goingOf": "Going: {going} / {limit}",
+  "@goingOf": {
+    "placeholders": {
+      "going": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "going": "Going",
+  "rsvp": "RSVP",
+  "rsvpConfirmed": "RSVP confirmed. Reminder set for 1 hour before.",
+  "neighboursWithin": "{count, plural, =1{1 neighbour within {km} km} other{{count} neighbours within {km} km}}",
+  "@neighboursWithin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "messageAction": "Message",
+  "searchHint": "Search services, events and people",
+  "statusResolved": "Resolved",
+  "statusOpen": "Open",
+  "yourRequest": "Your request",
+  "helpRequest": "Help request",
+  "preferred": "Preferred: {when}",
+  "@preferred": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resolvedThanks": "Resolved · thanks sent",
+  "responses": "Responses",
+  "responsesTitle": "Responses ({count})",
+  "@responsesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noResponsesYet": "No responses yet. Neighbours nearby will see this.",
+  "chooseHelper": "Choose helper",
+  "addressOnlyChosen": "Your exact address is shared only with the person you choose.",
+  "iCanHelp": "I can help",
+  "markResolved": "Mark resolved",
+  "markedResolved": "Marked resolved. Thank your helper.",
+  "thanksSent": "Thanks sent. You can leave a short review too.",
+  "offerToHelp": "Offer to help",
+  "yourMessage": "Your message",
+  "offerHint": "When can you help, and what will you bring?",
+  "offerHelp": "Your first name is shown with your offer.",
+  "sendOffer": "Send offer",
+  "offerSent": "Offer sent. The author will see it in responses.",
+  "shareAddressQuestion": "Share your address with {name}?",
+  "@shareAddressQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareAddressNote": "Only {name} will see your exact address. Other offers close.",
+  "@shareAddressNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareAndChoose": "Share and choose",
+  "helperChosen": "{name} chosen. Your address is shared with them only.",
+  "@helperChosen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "service": "Service",
+  "neighbour": "Neighbour",
+  "search": "Search",
+  "searchTip": "Try a service, an event, a neighbour or a help request.",
+  "noMatches": "No matches for “{query}”. Try a broader word.",
+  "@noMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "showResults": "{count, plural, =1{Show 1 result} other{Show {count} results}}",
+  "@showResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reset": "Reset",
+  "price": "Price",
+  "ratedFour": "Rated 4 and above",
+  "requestThisService": "Request this service",
+  "reviewsTitle": "Reviews ({count})",
+  "@reviewsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noReviewsYet": "No reviews yet.",
+  "starsCount": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@starsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerReply": "Provider reply",
+  "reply": "Reply",
+  "replyToReview": "Reply to review",
+  "yourReply": "Your reply",
+  "yourReplyHint": "Thank them and say what you will do next.",
+  "postReply": "Post reply",
+  "replyPosted": "Reply posted.",
+  "requestService": "Request service",
+  "sendRequest": "Send request",
+  "preferredDate": "Preferred date",
+  "datePlaceholder": "dd/mm/yyyy",
+  "preferredTime": "Preferred time",
+  "morning": "Morning",
+  "afternoon": "Afternoon",
+  "evening": "Evening",
+  "needOptional": "What do you need? (optional)",
+  "needOptionalHint": "Describe the job, access, and anything to bring.",
+  "needOptionalHelp": "Your area is shared. Exact address only after you accept a quote.",
+  "readyToSend": "Ready to send. The provider replies with a quote.",
+  "chooseDateTime": "Choose a date and a time to send.",
+  "requestSentTo": "Request sent. {name} will reply with a quote.",
+  "@requestSentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quiet": "Quiet",
+  "fewAbout": "A few neighbours about",
+  "neighbourly": "Neighbourly",
+  "lively": "Lively",
+  "kmUnit": "km",
+  "nearbyCount": "{mood}: {count} nearby",
+  "@nearbyCount": {
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dragSun": "Drag the sun to look further",
+  "nothingWithin": "Nothing within {km} km yet.",
+  "@nothingWithin": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "widenRadius": "Widen your radius",
+  "openRequests": "Open requests",
+  "nobodyNeedsHelp": "Nobody needs help now",
+  "closestAway": "Closest is {km} km away",
+  "@closestAway": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nextEvent": "Next event",
+  "none": "None",
+  "tryWiderRadius": "Try a wider radius",
+  "byDistance": "By distance",
+  "helpAndEvents": "Help and events, how far to walk",
+  "like": "Like",
+  "postBy": "Post by {name}",
+  "@postBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savePost": "Save post",
+  "shareWithNeighbours": "Share with neighbours",
+  "blockName": "Block {name}",
+  "@blockName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedToList": "Saved to your list.",
+  "comments": "Comments",
+  "noCommentsYet": "No comments yet. Be the first to reply.",
+  "addComment": "Add a comment",
+  "commentPosted": "Comment posted.",
+  "statusRecorded": "Status changes are recorded with time and who made them.",
+  "orderRequestedNote": "Request sent. Waiting for the provider to send a quote.",
+  "orderQuotedNote": "Quote: **{amount} fixed**, parts up to {parts}. Valid 7 days. Review before you accept.",
+  "@orderQuotedNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "orderAcceptedNote": "You accepted the quote. Pick a date that suits you.",
+  "orderScheduledNote": "Booked for {when}. You can cancel free of charge until 24 h before.",
+  "@orderScheduledNote": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "orderInProgressNote": "The provider is on site. Chat stays open for updates.",
+  "orderCompletedNote": "Work done. Confirm completion within 48 h or it confirms automatically.",
+  "orderReviewedNote": "Thanks for reviewing. Your feedback helps neighbours choose well.",
+  "orderClosed": "Order closed.",
+  "cancelRequest": "Cancel request",
+  "reviewQuote": "Review quote",
+  "pickDate": "Pick a date",
+  "cancel": "Cancel",
+  "providerStarted": "Provider started work",
+  "workStarted": "Work started. The provider will confirm when done.",
+  "cancelBooking": "Cancel booking",
+  "confirmCompleted": "Confirm completed",
+  "thanksConfirming": "Thanks for confirming. Leave a review when you like.",
+  "leaveReview": "Leave a review",
+  "requestAgain": "Request again",
+  "newRequestSent": "New request sent. The provider will re-quote.",
+  "quotation": "Quotation",
+  "quotationTerms": "Fixed price · includes diagnosis, labour and parts up to {parts} · valid 7 days",
+  "@quotationTerms": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptAmount": "Accept {amount}",
+  "@acceptAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "decline": "Decline",
+  "quoteAccepted": "Quote accepted. Next: pick a date.",
+  "declineQuoteQuestion": "Decline this quote?",
+  "declineQuoteNote": "The provider is told. You can request again later.",
+  "reasonOptional": "Reason (optional)",
+  "reasonHint": "e.g. the price is higher than I expected",
+  "declineQuote": "Decline quote",
+  "keepQuote": "Keep quote",
+  "quoteDeclined": "Quote declined. Provider notified.",
+  "date": "Date",
+  "time": "Time",
+  "confirmBooking": "Confirm booking",
+  "bookedToast": "Booked for {when}. Provider notified.",
+  "@bookedToast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelBookingQuestion": "Cancel booking for {when}?",
+  "@cancelBookingQuestion": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelRequestQuestion": "Cancel this request?",
+  "cancelBookingNote": "Free of charge until 24 h before the booking. Later cancellations may carry a fee set by the provider.",
+  "cancelRequestNote": "The provider is told. No money is taken.",
+  "keepBooking": "Keep booking",
+  "keepRequest": "Keep request",
+  "nowLabel": "Now",
+  "closedNoPayment": "Closed. No payment taken.",
+  "needStars": "a star rating",
+  "completedSuffix": "{name} · completed",
+  "@completedSuffix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yourRating": "Your rating",
+  "tapStar": "Tap a star. Ratings are shown on the provider’s profile.",
+  "ratingWord": "{stars} of 5 · {word}",
+  "@ratingWord": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "writtenReview": "Written review",
+  "reviewHint": "What went well? What would help the next neighbour?",
+  "reviewHelp": "At least 20 characters. Be specific and fair.",
+  "hireAgain": "Would you hire again? (optional)",
+  "publishReview": "Publish review",
+  "reviewPublished": "Review published. Thank you for helping neighbours choose well.",
+  "reviewEditNote": "Reviews can be edited for 24 hours after posting. Reports go to moderators.",
+  "provider": "Provider",
+  "newListing": "+ New listing",
+  "homeServices": "{name} · Home services",
+  "@homeServices": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coversAreas": "Covers {first} and {second}",
+  "@coversAreas": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingReviews": "{count, plural, =1{{rating} · 1 review} other{{rating} · {count} reviews}}",
+  "@ratingReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "rating": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "availability": "Availability",
+  "publicPage": "Public page",
+  "listings": "Listings",
+  "requests": "Requests",
+  "requestsTitle": "Requests ({count})",
+  "@requestsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOpenRequestsNow": "No open requests right now.",
+  "listingsTip": "Listings with clear photos and prices get more requests.",
+  "listingActive": "Listing active: {title}",
+  "@listingActive": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "listingVisible": "Listing is visible in Explore.",
+  "listingHidden": "Listing hidden. Existing orders are not affected.",
+  "viewsCount": "{count, plural, =1{1 view} other{{count} views}}",
+  "@viewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestsCount": "{count, plural, =1{1 request} other{{count} requests}}",
+  "@requestsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visibleInExplore": "Visible in Explore",
+  "hiddenFromExplore": "Hidden from Explore",
+  "edit": "Edit",
+  "duplicate": "Duplicate",
+  "copyOf": "{title} (copy)",
+  "@copyOf": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "copyCreated": "Copy created as a hidden draft.",
+  "addressAfterQuote": "Exact address is shared after you accept a quote.",
+  "requestDeclined": "Request declined. The customer is told politely.",
+  "sendQuote": "Send quote",
+  "sendAQuote": "Send a quote",
+  "quoteFor": "Quote for {service}. The customer can accept, ask a question or decline.",
+  "@quoteFor": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedPricePkr": "Fixed price (PKR)",
+  "quoteHint": "e.g. 4500",
+  "includedOptional": "What is included (optional)",
+  "includedHint": "e.g. labour, parts up to {parts}",
+  "@includedHint": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteSent": "Quote of {amount} sent. The customer can accept or decline.",
+  "@quoteSent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAvailability": "Save availability",
+  "availabilitySaved": "Availability saved. Customers see your open days.",
+  "availabilityLead": "Days you take bookings. Customers only see open days.",
+  "closed": "Closed",
+  "coverage": "Coverage",
+  "coverageNote": "Within {km} km of you. Change in Profile, Discovery radius.",
+  "@coverageNote": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profile": "Profile",
+  "activeOrders": "Active orders",
+  "radius": "Radius",
+  "editProfile": "Edit profile",
+  "providerMode": "Provider mode",
+  "providerModeOn": "Provider mode on. Add your first listing.",
+  "providerModeOff": "Provider mode off.",
+  "notifyReplies": "Notifications for replies",
+  "showMyEvents": "Show my events to neighbours",
+  "myOrders": "My orders",
+  "activeCount": "{count} active",
+  "@activeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerDashboard": "Provider dashboard",
+  "listingsCount": "{count, plural, =1{1 listing} other{{count} listings}}",
+  "@listingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationSettings": "Notification settings",
+  "blockedPeople": "Blocked people",
+  "dataAndAccount": "Data and account",
+  "replayTour": "Replay welcome tour",
+  "signOut": "Sign out",
+  "signedOut": "Signed out. See you soon.",
+  "appearance": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "system": "System",
+  "notificationSettingsLead": "Choose how each kind of update reaches you. In-app alerts always stay in Activity.",
+  "quietHours": "Quiet hours 22:00 to 07:00",
+  "profileSaved": "Profile saved.",
+  "saveProfile": "Save profile",
+  "changePhoto": "Change photo",
+  "bio": "Bio",
+  "bioHelp": "Shown on your profile.",
+  "privacy": "Privacy",
+  "showFullName": "Show my full name to non-members",
+  "showFullNameNote": "Off shows first name and initial only",
+  "showRating": "Show my rating on my public profile",
+  "contact": "Contact",
+  "inAppMessages": "In-app messages",
+  "alwaysOn": "Always on",
+  "phone": "Phone",
+  "phoneNote": "Your phone number is never shown publicly.",
+  "unblockQuestion": "Unblock {name}?",
+  "@unblockQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unblockNote": "{name} can message you again, and their posts return to your feed.",
+  "@unblockNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unblock": "Unblock",
+  "unblockedToast": "{name} unblocked.",
+  "@unblockedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nobodyBlocked": "You have not blocked anyone.",
+  "blocked": "Blocked",
+  "exportQuestion": "Request a copy of your data?",
+  "exportNote": "We will email you a download link within 24 hours. The link expires after 7 days.",
+  "requestCopy": "Request copy",
+  "exportRequested": "Export requested. Check your email within 24 hours.",
+  "downloadData": "Download my data",
+  "deleteAccount": "Delete account",
+  "exportFootnote": "Exports include your profile, posts, messages and orders. Download links expire after 7 days.",
+  "deleteMyAccount": "Delete my account",
+  "deletionScheduled": "Account scheduled for deletion. Sign in within 14 days to cancel.",
+  "deletedTitle": "What is deleted",
+  "deletedText": "Your profile, photos, bio, messages and contact details.",
+  "keptTitle": "What is kept",
+  "keptText": "Your reviews stay, shown as “Former neighbour”. Order records are kept anonymised for payment and tax rules.",
+  "closeOrdersFirst": "Close open orders first: {order} ({status}).",
+  "@closeOrdersFirst": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeHeadline": "Your Neighbourhood. Your Community. Your Opportunities.",
+  "@welcomeHeadline": {
+    "description": "Typed out letter by letter on the welcome screen."
+  },
+  "noAccount": "No account found for that email. Create an account?",
+  "muteFor": "{duration, select, h8{8 hours} h24{24 hours} other{Until I turn it back on}}",
+  "@muteFor": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "mutedToast": "{duration, select, h8{Muted {name} for 8 hours.} h24{Muted {name} for 24 hours.} other{Muted {name} until you turn it back on.}}",
+  "@mutedToast": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "home": "Home",
+  "viewOrder": "View order",
+  "newPost": "New post",
+  "createEvent": "Create event",
+  "rsvpJoined": "You are going. We will remind you 1 hour before.",
+  "full": "Full",
+  "@full": {
+    "description": "An event with no places left."
+  },
+  "spotsLeft": "{count, plural, =1{1 spot left} other{{count} spots left}}",
+  "@spotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limitOf": "limit {count}",
+  "@limitOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kmAway": "{km} km away",
+  "@kmAway": {
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "kmNumber": "{km}",
+  "@kmNumber": {
+    "description": "A distance without its unit.",
+    "placeholders": {
+      "km": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "responsesCount": "{count, plural, =1{1 response} other{{count} responses}}",
+  "@responsesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberSince": "Member since {year}",
+  "@memberSince": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "thankHelper": "Thank helper",
+  "thankName": "Thank {name}",
+  "@thankName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsCount": "{count, plural, =1{1 comment} other{{count} comments}}",
+  "@commentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "morePostOptions": "More options for {name}'s post",
+  "@morePostOptions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "postNoun": "Post",
+  "@postNoun": {
+    "description": "A post, as a noun."
+  },
+  "you": "You",
+  "amountFixed": "{amount} fixed",
+  "@amountFixed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "orderDeclinedNote": "You declined this quote. The provider has been told. You can request again.",
+  "orderDeclinedReasonNote": "You declined this quote. The provider has been told. You can request again. Your reason: “{reason}”.",
+  "@orderDeclinedReasonNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingCancelled": "Booking cancelled. No charge.",
+  "requestCancelled": "Request cancelled. No charge.",
+  "ratingPoor": "Poor",
+  "ratingFair": "Fair",
+  "ratingGood": "Good",
+  "ratingVeryGood": "Very good",
+  "ratingExcellent": "Excellent",
+  "needReviewText": "{count, plural, =1{1 more character of review} other{{count} more characters of review}}",
+  "@needReviewText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toPublishOne": "To publish, add {item}.",
+  "@toPublishOne": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "toPublishTwo": "To publish, add {first} and {second}.",
+  "@toPublishTwo": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "yes": "Yes",
+  "no": "No",
+  "typeToConfirm": "Type {word} to confirm",
+  "@typeToConfirm": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWord": "DELETE",
+  "@deleteWord": {
+    "description": "The word typed to confirm deleting the account."
+  },
+  "pkr": "Rs {amount}",
+  "@pkr": {
+    "description": "Money. All prices are in Pakistani rupees.",
+    "placeholders": {
+      "amount": {
+        "type": "num",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 0
+        }
+      }
+    }
+  },
+  "dayText": "{date}",
+  "@dayText": {
+    "description": "Like Sat 3 Jan. Override the format per language.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "EEE d MMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "weekday": "{date}",
+  "@weekday": {
+    "description": "Like Sat.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "EEE",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "eventTimeParts": "{time} {period, select, am{am} other{pm}}",
+  "@eventTimeParts": {
+    "description": "Like Sat 7:05 am. A 24-hour language can use the format EEE H:mm and leave out the period.",
+    "placeholders": {
+      "time": {
+        "type": "DateTime",
+        "format": "EEE h:mm",
+        "isCustomDateFormat": "true"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "catTools": "Tools & DIY",
+  "catMoving": "Moving help",
+  "catPlantsPets": "Plants & pets",
+  "catRecommendations": "Recommendations",
+  "catHousehold": "Household help",
+  "catElectrician": "Electrician",
+  "catPlumber": "Plumber",
+  "catTutor": "Home tutor",
+  "catMechanic": "Mechanic",
+  "catChef": "Home chef",
+  "catCleaning": "Cleaning",
+  "catBeautician": "Beautician",
+  "catFreelancer": "Freelancer / design",
+  "visibilityPublic": "Public",
+  "visibilityMembers": "Members only",
+  "priceAny": "Any",
+  "priceFixed": "Fixed price",
+  "priceQuote": "Quote",
+  "priceOnRequest": "Quote on request",
+  "offerOffered": "Offered",
+  "offerAccepted": "Accepted",
+  "offerClosed": "Closed",
+  "notifReplies": "Replies",
+  "notifRsvp": "RSVP reminders",
+  "notifBookings": "Booking updates",
+  "notifNews": "Nearby news",
+  "notifPush": "Push",
+  "notifInApp": "In app",
+  "orderRequested": "Requested",
+  "orderQuoted": "Quoted",
+  "orderAccepted": "Accepted",
+  "orderScheduled": "Scheduled",
+  "orderInProgress": "In progress",
+  "orderCompleted": "Completed",
+  "orderReviewed": "Reviewed",
+  "orderDeclined": "Declined",
+  "orderCancelled": "Cancelled",
+  "upToDate": "Up to date."
+}

@@ -7,15 +7,7 @@ import '../../../core/widgets/page_shell.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../explore/presentation/service_page.dart';
 
-enum ComposeType {
-  post('New post'),
-  help('Ask for help'),
-  event('Create event'),
-  listing('List a service');
-
-  const ComposeType(this.title);
-  final String title;
-}
+enum ComposeType { post, help, event, listing }
 
 /// One form for posts, help requests, events and service listings. Lists what
 /// is still missing until it can be published.
@@ -91,25 +83,26 @@ class _ComposerPageState extends State<ComposerPage> {
       num.tryParse(t.text.trim()) ?? 0;
 
   List<String> get _missing => switch (widget.type) {
-    ComposeType.post => [if (_empty(_body)) 'text'],
+    ComposeType.post => [if (_empty(_body)) context.l10n.needText],
     ComposeType.help => [
-      if (_empty(_title)) 'title',
-      if (_cat == null) 'category',
-      if (_empty(_body)) 'description',
+      if (_empty(_title)) context.l10n.needTitle,
+      if (_cat == null) context.l10n.needCategory,
+      if (_empty(_body)) context.l10n.needDescription,
     ],
     ComposeType.event => [
-      if (_empty(_title)) 'title',
-      if (_time == null) 'start time',
-      if (_empty(_place)) 'location',
-      if (_number(_limit) < 2) 'limit (2 or more)',
-      if (_empty(_body)) 'description',
+      if (_empty(_title)) context.l10n.needTitle,
+      if (_time == null) context.l10n.needStartTime,
+      if (_empty(_place)) context.l10n.needLocation,
+      if (_number(_limit) < 2) context.l10n.needLimit,
+      if (_empty(_body)) context.l10n.needDescription,
     ],
     ComposeType.listing => [
-      if (_empty(_title)) 'title',
-      if (_cat == null) 'category',
-      if (_pricing == 'Fixed price' && _number(_price) <= 0) 'price',
-      if (_number(_radius) <= 0) 'service radius',
-      if (_empty(_body)) 'what is included',
+      if (_empty(_title)) context.l10n.needTitle,
+      if (_cat == null) context.l10n.needCategory,
+      if (_pricing == 'Fixed price' && _number(_price) <= 0)
+        context.l10n.needPrice,
+      if (_number(_radius) <= 0) context.l10n.needServiceRadius,
+      if (_empty(_body)) context.l10n.needIncluded,
     ],
   };
 
@@ -120,15 +113,15 @@ class _ComposerPageState extends State<ComposerPage> {
     if (_hasDraft) {
       final discard = await showNSheet<bool>(
         context,
-        title: 'Discard this draft?',
+        title: context.l10n.discardDraftQuestion,
         builder: (context, _) => [
-          const NSheetNote('Your text and choices will be lost.'),
+          NSheetNote(context.l10n.discardDraftNote),
           NOption(
-            label: 'Keep editing',
+            label: context.l10n.keepEditing,
             onTap: () => Navigator.of(context).pop(false),
           ),
           NOption(
-            label: 'Discard draft',
+            label: context.l10n.discardDraft,
             danger: true,
             last: true,
             onTap: () => Navigator.of(context).pop(true),
@@ -154,12 +147,12 @@ class _ComposerPageState extends State<ComposerPage> {
               who: store.name,
               initials: store.initials,
               km: 0,
-              when: 'now',
+              when: context.l10n.now,
               text: body,
             ),
           ),
         );
-        done = 'Posted to people within ${radiusKm.value} km.';
+        done = context.l10n.postedWithin(radiusKm.value);
       case ComposeType.help:
         store.update(
           () => store.helps.insert(
@@ -169,24 +162,26 @@ class _ComposerPageState extends State<ComposerPage> {
               title: title,
               cat: _cat!,
               km: 0,
-              when: 'now',
+              when: context.l10n.now,
               who: store.name,
               initials: store.initials,
               desc: body,
-              preferred: _time == null ? 'Any time' : eventTimeText(_time!),
+              preferred: _time == null
+                  ? context.l10n.anyTime
+                  : context.l10n.eventTime(_time!),
               mine: true,
               responses: [],
             ),
           ),
         );
-        done = 'Help request posted. Neighbours can respond.';
+        done = context.l10n.helpPosted;
       case ComposeType.event:
         store.update(
           () => store.events.insert(
             0,
             MockEvent(
               title: title,
-              when: eventTimeText(_time!),
+              when: context.l10n.eventTime(_time!),
               where: _place.text.trim(),
               km: 0,
               host: store.name,
@@ -202,9 +197,9 @@ class _ComposerPageState extends State<ComposerPage> {
             ),
           ),
         );
-        done = 'Event published. RSVPs are open.';
+        done = context.l10n.eventPublished;
       case ComposeType.listing:
-        done = 'Listing submitted for review.';
+        done = context.l10n.listingSubmitted;
     }
     toast(context, done);
     Navigator.of(context).pop();
@@ -219,11 +214,16 @@ class _ComposerPageState extends State<ComposerPage> {
         if (!popped) _close();
       },
       child: SubPage(
-        title: widget.type.title,
+        title: switch (widget.type) {
+          ComposeType.post => context.l10n.newPost,
+          ComposeType.help => context.l10n.askForHelp,
+          ComposeType.event => context.l10n.createEvent,
+          ComposeType.listing => context.l10n.listService,
+        },
         closeIcon: true,
         onBack: _close,
         trailing: NButton(
-          label: 'Publish',
+          label: context.l10n.publish,
           small: true,
           onPressed: missing.isEmpty ? _publish : null,
         ),
@@ -234,15 +234,15 @@ class _ComposerPageState extends State<ComposerPage> {
             ComposeType.event => _event(),
             ComposeType.listing => _listing(),
           },
-          const NFormRow(
-            label: 'Photos (optional, up to 4)',
-            hint: 'Photos are compressed on your phone before upload.',
-            child: NPhotoAdd(label: 'Add photo', icon: NIcons.plus),
+          NFormRow(
+            label: context.l10n.photosOptional,
+            hint: context.l10n.photosHint,
+            child: NPhotoAdd(label: context.l10n.addPhoto, icon: NIcons.plus),
           ),
           NNeed(
             missing.isEmpty
-                ? 'Ready to publish.'
-                : 'To publish, still add: ${missing.join(', ')}.',
+                ? context.l10n.readyToPublish
+                : context.l10n.toPublishAdd(missing.join(', ')),
             ok: missing.isEmpty,
             top: 0,
           ),
@@ -283,13 +283,18 @@ class _ComposerPageState extends State<ComposerPage> {
   );
 
   Widget _category(List<String> options) => NFormRow(
-    label: 'Category',
+    label: context.l10n.category,
     child: NPickField(
-      value: _cat,
-      placeholder: 'Choose…',
+      value: _cat == null ? null : context.l10n.categoryName(_cat!),
+      placeholder: context.l10n.choose,
       icon: NIcons.right,
       onTap: () async {
-        final v = await pickSheet(context, title: 'Category', options: options);
+        final v = await pickSheet(
+          context,
+          title: context.l10n.category,
+          options: options,
+          labelOf: context.l10n.categoryName,
+        );
         if (v != null) setState(() => _cat = v);
       },
     ),
@@ -301,8 +306,8 @@ class _ComposerPageState extends State<ComposerPage> {
     child: NPickField(
       value: _time == null
           ? null
-          : '${dayText(_time!)}, ${TimeOfDay.fromDateTime(_time!).format(context)}',
-      placeholder: 'dd/mm/yyyy, --:--',
+          : '${context.l10n.dayText(_time!)}, ${TimeOfDay.fromDateTime(_time!).format(context)}',
+      placeholder: context.l10n.dateTimePlaceholder,
       icon: NIcons.cal,
       onTap: () async {
         final day = await pickDay(context, initial: _time);
@@ -329,78 +334,71 @@ class _ComposerPageState extends State<ComposerPage> {
 
   List<Widget> _post() => [
     NFormRow(
-      label: 'Visible to',
-      child: NBody('People within **${radiusKm.value} km** of you.'),
+      label: context.l10n.visibleTo,
+      child: NBody(context.l10n.peopleWithin(radiusKm.value)),
     ),
-    _bodyField('What is happening?', 'Share an update, a tip or a photo'),
+    _bodyField(context.l10n.whatIsHappening, context.l10n.whatIsHappeningHint),
   ];
 
   List<Widget> _help() => [
-    _titleField('Title', 'e.g. Borrow a drill this Saturday'),
+    _titleField(context.l10n.titleLabel, context.l10n.helpTitleHint),
     _category(_postCats),
-    _bodyField(
-      'What do you need?',
-      'Describe the task, how long it takes and what you can offer',
-    ),
+    _bodyField(context.l10n.whatDoYouNeed, context.l10n.whatDoYouNeedHint),
     _timeField(
-      'Preferred time (optional)',
-      'Helpers see this as a suggestion, not a booking.',
+      context.l10n.preferredTimeOptional,
+      context.l10n.preferredTimeHint,
     ),
   ];
 
   List<Widget> _event() => [
-    _titleField('Event title', 'e.g. Sunday walking group'),
-    _timeField('Starts'),
+    _titleField(context.l10n.eventTitle, context.l10n.eventTitleHint),
+    _timeField(context.l10n.starts),
     NField(
-      label: 'Location',
-      hint: 'Venue or meeting point',
-      help: 'Non-members see the area only. Exact address is shared with people who RSVP.',
+      label: context.l10n.location,
+      hint: context.l10n.locationHint,
+      help: context.l10n.locationHelp,
       controller: _place,
       maxLength: 120,
       action: TextInputAction.next,
     ),
-    _numberField('Participant limit', 'e.g. 20', _limit),
+    _numberField(context.l10n.participantLimit, context.l10n.limitHint, _limit),
     NFormRow(
-      label: 'Visibility',
+      label: context.l10n.visibility,
       child: NSegPick(
         options: const ['Public', 'Members only'],
+        labelOf: context.l10n.visibilityOption,
         selected: _visibility,
         onChanged: (v) => setState(() => _visibility = v),
       ),
     ),
-    _bodyField('About this event', 'What happens, what to bring, who it suits'),
+    _bodyField(context.l10n.aboutEvent, context.l10n.aboutEventHint),
   ];
 
   List<Widget> _listing() => [
-    _titleField(
-      'Service title',
-      'e.g. Fuse board check and minor electrical repairs',
-    ),
+    _titleField(context.l10n.serviceTitle, context.l10n.serviceTitleHint),
     _category(_serviceCats),
     NFormRow(
-      label: 'Pricing',
+      label: context.l10n.pricing,
       child: NSegPick(
         options: const ['Fixed price', 'Quote on request'],
+        labelOf: context.l10n.priceOption,
         selected: _pricing,
         onChanged: (v) => setState(() => _pricing = v),
       ),
     ),
     if (_pricing == 'Fixed price')
       _numberField(
-        'Price (PKR)',
-        'e.g. 2000',
+        context.l10n.pricePkr,
+        context.l10n.priceHint,
         _price,
-        'You can quote each job separately if the price varies.',
+        context.l10n.priceHelp,
       ),
     _numberField(
-      'Service radius (km)',
-      'e.g. 5',
+      context.l10n.serviceRadiusKm,
+      context.l10n.serviceRadiusHint,
       _radius,
-      'Customers within this distance of you can see and request this service.',
+      context.l10n.serviceRadiusHelp,
     ),
-    _bodyField(
-      'What is included?',
-      'Scope, experience, what you need from the customer',
-    ),
+    _bodyField(context.l10n.whatIsIncluded, context.l10n.whatIsIncludedHint),
   ];
 }

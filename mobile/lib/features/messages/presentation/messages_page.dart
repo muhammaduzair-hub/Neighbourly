@@ -26,10 +26,10 @@ class _MessagesPageState extends State<MessagesPage> {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => TabScaffold(
-        title: 'Messages',
+        title: context.l10n.messages,
         children: [
           NSegControl(
-            options: const ['Chats', 'Activity'],
+            options: [context.l10n.chats, context.l10n.activity],
             selected: _segment,
             onChanged: (i) => setState(() => _segment = i),
           ),
@@ -48,9 +48,9 @@ class _MessagesPageState extends State<MessagesPage> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          NMeta('$unread unread'),
+          NMeta(context.l10n.unreadCount(unread)),
           NLink(
-            'Mark all read',
+            context.l10n.markAllRead,
             muted: true,
             onTap: unread == 0
                 ? null
@@ -60,7 +60,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         n.unread = false;
                       }
                     });
-                    toast(context, 'All caught up.');
+                    toast(context, context.l10n.allCaughtUp);
                   },
           ),
         ],
@@ -142,7 +142,7 @@ class _ChatRow extends StatelessWidget {
                     widthFactor: 1,
                     child: Text(
                       '${chat.unread}',
-                      semanticsLabel: '${chat.unread} unread',
+                      semanticsLabel: context.l10n.unreadCount(chat.unread),
                       style: figtree(12, w: 700, color: c.onPrimary),
                     ),
                   ),

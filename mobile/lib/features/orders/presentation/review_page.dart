@@ -14,7 +14,6 @@ class ReviewPage extends StatefulWidget {
 }
 
 class _ReviewPageState extends State<ReviewPage> {
-  static const _words = ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
   int _stars = 0;
   String _text = '';
   String? _again;
@@ -22,28 +21,36 @@ class _ReviewPageState extends State<ReviewPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final l = context.l10n;
+    final words = [
+      l.ratingPoor,
+      l.ratingFair,
+      l.ratingGood,
+      l.ratingVeryGood,
+      l.ratingExcellent,
+    ];
     final short = 20 - _text.length;
     final missing = [
-      if (_stars == 0) 'a star rating',
-      if (short > 0) '$short more characters of review',
+      if (_stars == 0) context.l10n.needStars,
+      if (short > 0) l.needReviewText(short),
     ];
     return SubPage(
-      title: 'Leave a review',
+      title: context.l10n.leaveReview,
       children: [
         NCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               NName(store.order.title),
-              NMeta('${store.order.who} · completed'),
+              NMeta(context.l10n.completedSuffix(store.order.who)),
             ],
           ),
         ),
         NFormRow(
-          label: 'Your rating',
+          label: context.l10n.yourRating,
           hint: _stars == 0
-              ? 'Tap a star. Ratings are shown on the provider’s profile.'
-              : '$_stars of 5 · ${_words[_stars - 1]}',
+              ? context.l10n.tapStar
+              : context.l10n.ratingWord(_stars, words[_stars - 1]),
           child: Row(
             spacing: 6,
             children: [
@@ -52,7 +59,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   child: Semantics(
                     button: true,
                     selected: i == _stars,
-                    label: '$i star${i == 1 ? '' : 's'}',
+                    label: context.l10n.starsCount(i),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() => _stars = i),
@@ -74,48 +81,44 @@ class _ReviewPageState extends State<ReviewPage> {
           ),
         ),
         NField(
-          label: 'Written review',
-          hint: 'What went well? What would help the next neighbour?',
-          help: 'At least 20 characters. Be specific and fair.',
+          label: context.l10n.writtenReview,
+          hint: context.l10n.reviewHint,
+          help: context.l10n.reviewHelp,
           maxLength: 800,
           showCount: true,
           multiline: true,
           onChanged: (v) => setState(() => _text = v.trim()),
         ),
         NFormRow(
-          label: 'Would you hire again? (optional)',
+          label: context.l10n.hireAgain,
           child: NSegPick(
-            options: const ['Yes', 'No'],
+            options: [l.yes, l.no],
             selected: _again,
             onChanged: (v) => setState(() => _again = v),
           ),
         ),
         NNeed(
           missing.isEmpty
-              ? 'Ready to publish.'
-              : 'To publish, add ${missing.join(' and ')}.',
+              ? context.l10n.readyToPublish
+              : missing.length == 1
+              ? l.toPublishOne(missing.first)
+              : l.toPublishTwo(missing.first, missing.last),
           ok: missing.isEmpty,
           top: 0,
         ),
         const SizedBox(height: 12),
         NButton(
-          label: 'Publish review',
+          label: context.l10n.publishReview,
           onPressed: missing.isNotEmpty
               ? null
               : () {
                   store.setOrder(OrderStatus.reviewed);
-                  toast(
-                    context,
-                    'Review published. Thank you for helping neighbours choose well.',
-                  );
+                  toast(context, context.l10n.reviewPublished);
                   Navigator.of(context).pop();
                 },
         ),
         const SizedBox(height: 12),
-        const NMeta(
-          'Reviews can be edited for 24 hours after posting. Reports go to moderators.',
-          align: TextAlign.center,
-        ),
+        NMeta(context.l10n.reviewEditNote, align: TextAlign.center),
       ],
     );
   }

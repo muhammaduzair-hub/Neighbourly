@@ -19,9 +19,9 @@ bool _emailOk(String s) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(s.trim());
 
 /// First letter, dots, then the domain.
-String _maskEmail(String e) {
+String _maskEmail(BuildContext context, String e) {
   final at = e.indexOf('@');
-  return at < 1 ? 'your email' : '${e[0]}•••${e.substring(at)}';
+  return at < 1 ? context.l10n.yourEmail : '${e[0]}•••${e.substring(at)}';
 }
 
 /// Back to Welcome with nothing left behind it.
@@ -46,8 +46,6 @@ class WelcomePage extends StatefulWidget {
 /// in at 1.4 s. Reduce-motion shows the final state.
 class _WelcomePageState extends State<WelcomePage>
     with TickerProviderStateMixin {
-  static const _headline =
-      'Your Neighbourhood. Your Community. Your Opportunities.';
   static const _typeStep = Duration(milliseconds: 42);
   static const _riseDelay = Duration(milliseconds: 1400);
   static const _spring = Cubic(.34, 1.56, .64, 1);
@@ -67,6 +65,7 @@ class _WelcomePageState extends State<WelcomePage>
   Timer? _typer;
   Timer? _riseTimer;
   int _chars = 0;
+  String get _headline => context.l10n.welcomeHeadline;
   bool _started = false;
 
   @override
@@ -77,14 +76,16 @@ class _WelcomePageState extends State<WelcomePage>
     if (MediaQuery.disableAnimationsOf(context)) {
       _mark.value = 1;
       _rise.value = 1;
-      _chars = _headline.length;
+      _chars = _headline.characters.length;
       return;
     }
     _mark.forward();
     _caret.repeat();
     _typer = Timer.periodic(_typeStep, (timer) {
-      setState(() => _chars = math.min(_chars + 1, _headline.length));
-      if (_chars == _headline.length) timer.cancel();
+      setState(
+        () => _chars = math.min(_chars + 1, _headline.characters.length),
+      );
+      if (_chars == _headline.characters.length) timer.cancel();
     });
     _riseTimer = Timer(_riseDelay, _rise.forward);
   }
@@ -133,7 +134,7 @@ class _WelcomePageState extends State<WelcomePage>
                 builder: (_, _) => Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: _headline.substring(0, _chars)),
+                      TextSpan(text: '${_headline.characters.take(_chars)}'),
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: Container(
@@ -154,7 +155,7 @@ class _WelcomePageState extends State<WelcomePage>
           ),
           const SizedBox(height: 10),
           Text(
-            'Connect with the people next door, help each other out, and find trusted local services.',
+            context.l10n.welcomeLead,
             style: figtree(15, lh: 1.5, color: c.muted),
           ),
           const SizedBox(height: 20),
@@ -179,11 +180,11 @@ class _WelcomePageState extends State<WelcomePage>
               spacing: 10,
               children: [
                 NButton(
-                  label: 'Create account',
+                  label: context.l10n.createAccount,
                   onPressed: () => openPage<void>(context, const SignUpPage()),
                 ),
                 NButton.ghost(
-                  label: 'I already have an account',
+                  label: context.l10n.haveAccount,
                   onPressed: () => openPage<void>(context, const SignInPage()),
                 ),
               ],
@@ -191,7 +192,7 @@ class _WelcomePageState extends State<WelcomePage>
           ),
           const SizedBox(height: 36),
           Text(
-            'By continuing you agree to the Terms and Privacy Policy.',
+            context.l10n.termsNotice,
             textAlign: TextAlign.center,
             style: figtree(14, color: c.muted),
           ),
@@ -321,7 +322,7 @@ class _AuthFormState extends State<_AuthForm>
             alignment: Alignment.centerLeft,
             child: NIconButton(
               icon: NIcons.left,
-              tooltip: 'Back',
+              tooltip: context.l10n.back,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),
@@ -424,9 +425,6 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
-  static const _noAccount =
-      'No account found for that email. Create an account?';
-
   final _form = GlobalKey<_AuthFormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -441,11 +439,11 @@ class _SignInPageState extends State<SignInPage> {
 
   void _submit() {
     final error = !_emailOk(_email.text)
-        ? 'Enter a valid email, like name@example.com.'
+        ? context.l10n.invalidEmailExample
         : _password.text.length < 8
-        ? 'Password must be at least 8 characters.'
+        ? context.l10n.passwordTooShort
         : _email.text.toLowerCase().contains('nobody')
-        ? _noAccount
+        ? context.l10n.noAccount
         : '';
     setState(() => _error = error);
     if (error.isNotEmpty) {
@@ -454,7 +452,8 @@ class _SignInPageState extends State<SignInPage> {
     }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) => const DonePage(message: 'You’re in', next: HomeShell()),
+        builder: (context) =>
+            DonePage(message: context.l10n.youreIn, next: const HomeShell()),
       ),
       (_) => false,
     );
@@ -464,21 +463,21 @@ class _SignInPageState extends State<SignInPage> {
   Widget build(BuildContext context) {
     return _AuthForm(
       key: _form,
-      title: 'Welcome back',
-      lead: 'Sign in with the email you used to join.',
+      title: context.l10n.welcomeBack,
+      lead: context.l10n.signInLead,
       error: _error,
       errorTop: 4,
       fields: [
         NField(
-          label: 'Email',
-          hint: 'name@example.com',
+          label: context.l10n.email,
+          hint: context.l10n.emailHint,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
         NField(
-          label: 'Password',
-          hint: 'At least 8 characters',
+          label: context.l10n.password,
+          hint: context.l10n.passwordMinHint,
           controller: _password,
           obscure: true,
           action: TextInputAction.done,
@@ -492,24 +491,28 @@ class _SignInPageState extends State<SignInPage> {
             minHeight: 44,
             maxHeight: 44,
             child: NLink(
-              'Forgot password?',
+              context.l10n.forgotPassword,
               onTap: () => openPage<void>(context, const ForgotPage()),
             ),
           ),
         ),
       ],
-      action: NButton(label: 'Sign in', onPressed: _submit),
+      action: NButton(label: context.l10n.signIn, onPressed: _submit),
       after: const _Demo(
         'Prototype: any valid email and an 8+ character password signs in. Use an email containing “nobody” to see the error state.',
       ),
       footer: Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 14),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('New here? ', style: figtree(14, color: context.colors.muted)),
+            Text(
+              context.l10n.newHere,
+              style: figtree(14, color: context.colors.muted),
+            ),
             NLink(
-              'Create an account',
+              context.l10n.createAnAccount,
               onTap: () => Navigator.of(context).pushReplacement(
                 MaterialPageRoute<void>(builder: (_) => const SignUpPage()),
               ),
@@ -560,27 +563,26 @@ class _SignUpPageState extends State<SignUpPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     return _AuthForm(
-      title: 'Create your account',
-      lead:
-          'One account works for everything: posts, help, events and services.',
+      title: context.l10n.createYourAccount,
+      lead: context.l10n.signUpLead,
       fields: [
         NField(
-          label: 'Your name',
-          hint: 'As neighbours know you',
+          label: context.l10n.yourName,
+          hint: context.l10n.yourNameHint,
           controller: _name,
           maxLength: 60,
           action: TextInputAction.next,
         ),
         NField(
-          label: 'Email',
-          hint: 'name@example.com',
+          label: context.l10n.email,
+          hint: context.l10n.emailHint,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
         NField(
-          label: 'Password',
-          hint: '8+ characters',
+          label: context.l10n.password,
+          hint: context.l10n.passwordNewHint,
           controller: _password,
           obscure: true,
           action: TextInputAction.done,
@@ -612,7 +614,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 ),
                 Expanded(
                   child: Text(
-                    'I agree to the Terms and the Community Guidelines.',
+                    context.l10n.agreeTerms,
                     style: figtree(14, lh: 1.4, color: c.muted),
                   ),
                 ),
@@ -623,7 +625,7 @@ class _SignUpPageState extends State<SignUpPage> {
         const SizedBox(height: 16),
       ],
       action: NButton(
-        label: 'Create account',
+        label: context.l10n.createAccount,
         onPressed: _ready
             ? () => openPage<void>(context, OtpPage(email: _email.text.trim()))
             : null,
@@ -704,17 +706,17 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
       // Empty boxes, ready for another try.
       _code.clear();
       _node.requestFocus();
-      setState(
-        () => _error = 'That code is not right. Check it and try again.',
-      );
+      setState(() => _error = context.l10n.wrongCode);
       _form.currentState?.shake();
       return;
     }
     _node.unfocus();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            const DonePage(message: 'Email verified', next: OnboardingPage()),
+        builder: (context) => DonePage(
+          message: context.l10n.emailVerified,
+          next: const OnboardingPage(),
+        ),
       ),
       (_) => false,
     );
@@ -725,7 +727,7 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
     _node.requestFocus();
     setState(() => _error = '');
     _startTicker();
-    toast(context, 'New code sent to ${_maskEmail(widget.email)}.');
+    toast(context, context.l10n.newCodeSent(_maskEmail(context, widget.email)));
   }
 
   Widget _box(int i) {
@@ -768,7 +770,7 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
 
   /// Takes the typing, pasting and autofill for all boxes.
   Widget _input() => Semantics(
-    label: '6-digit code',
+    label: context.l10n.sixDigitCode,
     child: TextField(
       controller: _code,
       focusNode: _node,
@@ -800,8 +802,8 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return _AuthForm(
       key: _form,
-      title: 'Check your email',
-      lead: 'Enter the 6-digit code sent to **${_maskEmail(widget.email)}**.',
+      title: context.l10n.checkYourEmail,
+      lead: context.l10n.enterCodeSentTo(_maskEmail(context, widget.email)),
       error: _error,
       errorTop: 6,
       fields: [
@@ -823,7 +825,7 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
         ),
       ],
       action: NButton(
-        label: 'Verify',
+        label: context.l10n.verify,
         onPressed: _code.text.length == _length ? _verify : null,
       ),
       after: Column(
@@ -833,8 +835,8 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
             height: 58,
             child: Center(
               child: _secondsLeft > 0
-                  ? _Lead('Resend in $_secondsLeft s')
-                  : NLink('Resend code', onTap: _resend),
+                  ? _Lead(context.l10n.resendIn(_secondsLeft))
+                  : NLink(context.l10n.resendCode, onTap: _resend),
             ),
           ),
           const _Demo('Prototype code: **$_demoCode**'),
@@ -865,7 +867,7 @@ class _ForgotPageState extends State<ForgotPage> {
 
   void _submit() {
     if (!_emailOk(_email.text)) {
-      setState(() => _error = 'Enter a valid email address.');
+      setState(() => _error = context.l10n.invalidEmail);
       _form.currentState?.shake();
       return;
     }
@@ -876,19 +878,19 @@ class _ForgotPageState extends State<ForgotPage> {
   @override
   Widget build(BuildContext context) => _AuthForm(
     key: _form,
-    title: 'Reset your password',
-    lead: 'We will email you a link to choose a new password.',
+    title: context.l10n.resetYourPassword,
+    lead: context.l10n.resetLead,
     error: _error,
     fields: [
       NField(
-        label: 'Email',
-        hint: 'name@example.com',
+        label: context.l10n.email,
+        hint: context.l10n.emailHint,
         controller: _email,
         keyboardType: TextInputType.emailAddress,
         action: TextInputAction.done,
       ),
     ],
-    action: NButton(label: 'Send reset link', onPressed: _submit),
+    action: NButton(label: context.l10n.sendResetLink, onPressed: _submit),
   );
 }
 
@@ -899,9 +901,8 @@ class ForgotSentPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _DoneFrame(
-    title: 'Check your inbox',
-    lead:
-        'If an account exists for **${_maskEmail(email)}**, a reset link is on its way.',
+    title: context.l10n.checkYourInbox,
+    lead: context.l10n.resetLinkSent(_maskEmail(context, email)),
     actions: [
       const SizedBox(height: 32),
       NButton(
@@ -911,7 +912,7 @@ class ForgotSentPage extends StatelessWidget {
       ),
       const SizedBox(height: 10),
       NButton.ghost(
-        label: 'Back to sign in',
+        label: context.l10n.backToSignIn,
         expand: false,
         onPressed: () => _toSignIn(context),
       ),
@@ -957,37 +958,37 @@ class _ResetPageState extends State<ResetPage> {
     final match = _again.text == _password.text;
     final ready = NPasswordMeter.score(_password.text) >= 2 && match;
     return _AuthForm(
-      title: 'Choose a new password',
-      lead: 'Pick something you have not used on this account before.',
+      title: context.l10n.chooseNewPassword,
+      lead: context.l10n.chooseNewPasswordLead,
       error: _again.text.isNotEmpty && !match
-          ? 'Passwords do not match yet.'
+          ? context.l10n.passwordsDiffer
           : '',
       fields: [
         NField(
-          label: 'New password',
-          hint: '8+ characters',
+          label: context.l10n.newPassword,
+          hint: context.l10n.passwordNewHint,
           controller: _password,
           obscure: true,
           action: TextInputAction.next,
           below: NPasswordMeter(password: _password.text),
         ),
         NField(
-          label: 'Confirm new password',
-          hint: 'Type it again',
+          label: context.l10n.confirmNewPassword,
+          hint: context.l10n.typeItAgain,
           controller: _again,
           obscure: true,
           action: TextInputAction.done,
         ),
       ],
       action: NButton(
-        label: 'Save new password',
+        label: context.l10n.saveNewPassword,
         onPressed: ready
             ? () => Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute<void>(
-                  builder: (_) => const DonePage(
-                    message: 'Password updated',
-                    next: SignInPage(),
-                    toastText: 'Sign in with your new password.',
+                  builder: (context) => DonePage(
+                    message: context.l10n.passwordUpdated,
+                    next: const SignInPage(),
+                    toastText: context.l10n.signInWithNewPassword,
                   ),
                 ),
                 (r) => r.isFirst,
@@ -1045,10 +1046,8 @@ class _DonePageState extends State<DonePage> {
   }
 
   @override
-  Widget build(BuildContext context) => _DoneFrame(
-    title: widget.message,
-    lead: 'Taking you to your neighbourhood…',
-  );
+  Widget build(BuildContext context) =>
+      _DoneFrame(title: widget.message, lead: context.l10n.takingYouHome);
 }
 
 /// Centred ring and tick with a title, a lead and optional buttons.

@@ -45,9 +45,11 @@ class _ChatPageState extends State<ChatPage> {
 
   void _send(String text) {
     store.update(() {
-      _chat.messages.add(MockMessage(MessageKind.outgoing, text, 'now'));
-      _chat.last = 'You: $text';
-      _chat.time = 'now';
+      _chat.messages.add(
+        MockMessage(MessageKind.outgoing, text, context.l10n.now),
+      );
+      _chat.last = context.l10n.youSaid(text);
+      _chat.time = context.l10n.now;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
   }
@@ -55,12 +57,12 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _options() async {
     final picked = await showNSheet<String>(
       context,
-      title: 'Conversation',
+      title: context.l10n.conversation,
       builder: (context, _) => [
-        for (final (icon, label) in const [
-          (NIcons.belloff, 'Mute notifications'),
-          (NIcons.flag, 'Report conversation'),
-          (NIcons.block, 'Block this neighbour'),
+        for (final (icon, label) in [
+          (NIcons.belloff, context.l10n.muteNotifications),
+          (NIcons.flag, context.l10n.reportConversation),
+          (NIcons.block, context.l10n.blockNeighbour),
         ])
           NOption(
             icon: icon,
@@ -76,7 +78,7 @@ class _ChatPageState extends State<ChatPage> {
       case 'belloff':
         await showMuteSheet(context, _chat.name);
       case 'flag':
-        toast(context, 'Report sent to moderators.');
+        toast(context, context.l10n.reportSent);
       case 'block':
         final blocked = await confirmBlock(context, _chat.name, _chat.initials);
         if (blocked && mounted) Navigator.of(context).pop();
@@ -104,7 +106,7 @@ class _ChatPageState extends State<ChatPage> {
         ),
         trailing: NIconButton(
           icon: NIcons.dots,
-          tooltip: 'Conversation options',
+          tooltip: context.l10n.conversationOptions,
           onPressed: _options,
         ),
         bottomBar: ClipRect(
@@ -124,8 +126,8 @@ class _ChatPageState extends State<ChatPage> {
                 border: Border(top: BorderSide(color: c.line)),
               ),
               child: NInlineInput(
-                hint: 'Write a message',
-                button: 'Send',
+                hint: context.l10n.writeMessage,
+                button: context.l10n.send,
                 disableWhenEmpty: true,
                 maxLength: 500,
                 vertical: 12,
@@ -178,7 +180,7 @@ class _OrderChip extends StatelessWidget {
                 NIcon(NIcons.wrench, size: 15.6, color: c.primary),
                 Flexible(
                   child: Text(
-                    '${o.title} · ${o.status.label} · ${pkr(o.amount)} · View order',
+                    '${o.title} · ${context.l10n.orderStatus(o.status)} · ${context.l10n.pkr(o.amount)} · ${context.l10n.viewOrder}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: figtree(12, w: 600, color: c.primary),

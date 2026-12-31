@@ -31,9 +31,9 @@ class _ProviderPageState extends State<ProviderPage> {
       builder: (context, _) {
         final requests = store.requests.length;
         return SubPage(
-          title: 'Provider',
+          title: context.l10n.provider,
           trailing: NButton(
-            label: '+ New listing',
+            label: context.l10n.newListing,
             small: true,
             onPressed: _compose,
           ),
@@ -47,23 +47,28 @@ class _ProviderPageState extends State<ProviderPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        NName('${store.name} · Home services'),
-                        const NMeta('Covers Maple Park and Riverside Society'),
+                        NName(context.l10n.homeServices(store.name)),
+                        NMeta(
+                          context.l10n.coversAreas(
+                            'Maple Park',
+                            'Riverside Society',
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const NPill('4.9 · 38 reviews', star: true),
+                  NPill(context.l10n.ratingReviews(38, 4.9), star: true),
                 ],
               ),
             ),
             ButtonRow([
               NButton.ghost(
-                label: 'Availability',
+                label: context.l10n.availability,
                 onPressed: () =>
                     openPage<void>(context, const AvailabilityPage()),
               ),
               NButton.ghost(
-                label: 'Public page',
+                label: context.l10n.publicPage,
                 onPressed: () => openPage<void>(
                   context,
                   ServicePage(service: store.services.first, own: true),
@@ -73,8 +78,10 @@ class _ProviderPageState extends State<ProviderPage> {
             const SizedBox(height: 12),
             NSegControl(
               options: [
-                'Listings',
-                requests == 0 ? 'Requests' : 'Requests ($requests)',
+                context.l10n.listings,
+                requests == 0
+                    ? context.l10n.requests
+                    : context.l10n.requestsTitle(requests),
               ],
               selected: _segment,
               onChanged: (i) => setState(() => _segment = i),
@@ -83,10 +90,9 @@ class _ProviderPageState extends State<ProviderPage> {
               for (final l in store.listings)
                 _ListingCard(listing: l, onEdit: () => _compose(l))
             else if (requests == 0)
-              const NEmptyState(
-                message: 'No open requests right now.',
-                note:
-                    'Listings with clear photos and prices get more requests.',
+              NEmptyState(
+                message: context.l10n.noOpenRequestsNow,
+                note: context.l10n.listingsTip,
               )
             else
               for (final r in store.requests) _RequestCard(request: r),
@@ -121,21 +127,21 @@ class _ListingCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       NName(l.title),
-                      NMeta('${l.cat} · ${l.price}'),
+                      NMeta('${context.l10n.categoryName(l.cat)} · ${l.price}'),
                       NMeta(l.cover),
                     ],
                   ),
                 ),
                 NToggle(
                   value: l.active,
-                  label: 'Listing active: ${l.title}',
+                  label: context.l10n.listingActive(l.title),
                   onChanged: (v) {
                     store.update(() => l.active = v);
                     toast(
                       context,
                       v
-                          ? 'Listing is visible in Explore.'
-                          : 'Listing hidden. Existing orders are not affected.',
+                          ? context.l10n.listingVisible
+                          : context.l10n.listingHidden,
                     );
                   },
                 ),
@@ -146,31 +152,37 @@ class _ListingCard extends StatelessWidget {
               spacing: 14,
               children: [
                 for (final t in [
-                  '${l.views} views',
-                  '${l.requests} request${l.requests == 1 ? '' : 's'}',
-                  l.active ? 'Visible in Explore' : 'Hidden from Explore',
+                  context.l10n.viewsCount(l.views),
+                  context.l10n.requestsCount(l.requests),
+                  l.active
+                      ? context.l10n.visibleInExplore
+                      : context.l10n.hiddenFromExplore,
                 ])
                   Text(t, style: figtree(12, color: context.colors.muted)),
               ],
             ),
             const SizedBox(height: 12),
             ButtonRow([
-              NButton.ghost(label: 'Edit', dense: true, onPressed: onEdit),
               NButton.ghost(
-                label: 'Duplicate',
+                label: context.l10n.edit,
+                dense: true,
+                onPressed: onEdit,
+              ),
+              NButton.ghost(
+                label: context.l10n.duplicate,
                 dense: true,
                 onPressed: () {
                   store.update(
                     () => store.listings.add(
                       MockListing(
-                        title: '${l.title} (copy)',
+                        title: context.l10n.copyOf(l.title),
                         cat: l.cat,
                         price: l.price,
                         cover: l.cover,
                       ),
                     ),
                   );
-                  toast(context, 'Copy created as a hidden draft.');
+                  toast(context, context.l10n.copyCreated);
                 },
               ),
             ], gap: 8),
@@ -203,27 +215,24 @@ class _RequestCard extends StatelessWidget {
           const SizedBox(height: 10),
           NBody('**${r.service}**'),
           Text(
-            'Preferred: ${r.when}',
+            context.l10n.preferred(r.when),
             style: figtree(13, lh: 21.75 / 13, color: c.muted, tabular: true),
           ),
           const SizedBox(height: 6),
           NBody(r.note),
-          const NHint('Exact address is shared after you accept a quote.'),
+          NHint(context.l10n.addressAfterQuote),
           const SizedBox(height: 12),
           ButtonRow([
             NButton.ghost(
-              label: 'Decline',
+              label: context.l10n.decline,
               dense: true,
               onPressed: () {
                 store.update(() => store.requests.remove(r));
-                toast(
-                  context,
-                  'Request declined. The customer is told politely.',
-                );
+                toast(context, context.l10n.requestDeclined);
               },
             ),
             NButton(
-              label: 'Send quote',
+              label: context.l10n.sendQuote,
               dense: true,
               onPressed: () => _quote(context),
             ),
@@ -237,27 +246,25 @@ class _RequestCard extends StatelessWidget {
     num amount = 0;
     final sent = await showNSheet<num>(
       context,
-      title: 'Send a quote',
+      title: context.l10n.sendAQuote,
       builder: (context, setState) => [
-        NSheetNote(
-          'Quote for ${request.service}. The customer can accept, ask a question or decline.',
-        ),
+        NSheetNote(context.l10n.quoteFor(request.service)),
         NField(
-          label: 'Fixed price (PKR)',
-          hint: 'e.g. 4500',
+          label: context.l10n.fixedPricePkr,
+          hint: context.l10n.quoteHint,
           keyboardType: TextInputType.number,
           action: TextInputAction.next,
           onChanged: (v) =>
               setState(() => amount = num.tryParse(v.trim()) ?? 0),
         ),
-        const NField(
-          label: 'What is included (optional)',
-          hint: 'e.g. labour, parts up to Rs 1,500',
+        NField(
+          label: context.l10n.includedOptional,
+          hint: context.l10n.includedHint(context.l10n.pkr(1500)),
           maxLength: 160,
           action: TextInputAction.done,
         ),
         NButton(
-          label: 'Send quote',
+          label: context.l10n.sendQuote,
           onPressed: amount > 0
               ? () => Navigator.of(context).pop(amount)
               : null,
@@ -266,10 +273,7 @@ class _RequestCard extends StatelessWidget {
     );
     if (sent == null) return;
     if (context.mounted) {
-      toast(
-        context,
-        'Quote of ${pkr(sent)} sent. The customer can accept or decline.',
-      );
+      toast(context, context.l10n.quoteSent(context.l10n.pkr(sent)));
     }
     store.update(() => store.requests.remove(request));
   }
@@ -284,20 +288,17 @@ class AvailabilityPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: appListenable,
       builder: (context, _) => SubPage(
-        title: 'Availability',
+        title: context.l10n.availability,
         footer: [
           NButton(
-            label: 'Save availability',
-            onPressed: () => toast(
-              context,
-              'Availability saved. Customers see your open days.',
-            ),
+            label: context.l10n.saveAvailability,
+            onPressed: () => toast(context, context.l10n.availabilitySaved),
           ),
         ],
         children: [
-          const NMeta('Days you take bookings. Customers only see open days.'),
+          NMeta(context.l10n.availabilityLead),
           const SizedBox(height: 13),
-          for (final d in const [
+          for (final (i, d) in const [
             'Mon',
             'Tue',
             'Wed',
@@ -305,23 +306,22 @@ class AvailabilityPage extends StatelessWidget {
             'Fri',
             'Sat',
             'Sun',
-          ])
+          ].indexed)
             NSwitchRow(
-              label: d,
+              // 1 January 2024 was a Monday.
+              label: context.l10n.weekday(DateTime(2024, 1, 1 + i)),
               bold: true,
               vertical: 12,
               detail: (store.flags['avail.$d'] ?? false)
                   ? '09:00–17:00'
-                  : 'Closed',
+                  : context.l10n.closed,
               value: store.flags['avail.$d'] ?? false,
               onChanged: (_) => store.toggle('avail.$d'),
             ),
           const SizedBox(height: 16),
           NFormRow(
-            label: 'Coverage',
-            child: NBody(
-              'Within ${radiusKm.value} km of you. Change in Profile, Discovery radius.',
-            ),
+            label: context.l10n.coverage,
+            child: NBody(context.l10n.coverageNote(radiusKm.value)),
           ),
         ],
       ),

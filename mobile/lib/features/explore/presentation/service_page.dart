@@ -52,15 +52,15 @@ class ServicePage extends StatelessWidget {
           ),
           if (!own)
             NButton(
-              label: 'Request this service',
+              label: context.l10n.requestThisService,
               onPressed: () =>
                   openPage(context, ServiceRequestPage(service: s)),
             ),
           Padding(
             padding: EdgeInsets.only(top: own ? 2 : 16, bottom: 8),
-            child: NName('Reviews (${s.reviews.length})'),
+            child: NName(context.l10n.reviewsTitle(s.reviews.length)),
           ),
-          if (s.reviews.isEmpty) const NMeta('No reviews yet.'),
+          if (s.reviews.isEmpty) NMeta(context.l10n.noReviewsYet),
           for (final r in s.reviews)
             NCard(
               child: Column(
@@ -71,7 +71,7 @@ class ServicePage extends StatelessWidget {
                     children: [
                       NName(r.who),
                       Semantics(
-                        label: '${r.stars} stars',
+                        label: context.l10n.starsCount(r.stars),
                         child: Row(
                           children: [
                             for (var i = 0; i < r.stars; i++)
@@ -90,9 +90,9 @@ class ServicePage extends StatelessWidget {
                   NBody(r.text),
                   const SizedBox(height: 6),
                   if (r.reply != null)
-                    NComment(who: 'Provider reply', text: r.reply!)
+                    NComment(who: context.l10n.providerReply, text: r.reply!)
                   else if (own)
-                    NLink('Reply', onTap: () => _reply(context, r)),
+                    NLink(context.l10n.reply, onTap: () => _reply(context, r)),
                 ],
               ),
             ),
@@ -105,17 +105,17 @@ class ServicePage extends StatelessWidget {
     var text = '';
     final reply = await showNSheet<String>(
       context,
-      title: 'Reply to review',
+      title: context.l10n.replyToReview,
       builder: (context, setState) => [
         NField(
-          label: 'Your reply',
-          hint: 'Thank them and say what you will do next.',
+          label: context.l10n.yourReply,
+          hint: context.l10n.yourReplyHint,
           maxLength: 300,
           multiline: true,
           onChanged: (v) => setState(() => text = v.trim()),
         ),
         NButton(
-          label: 'Post reply',
+          label: context.l10n.postReply,
           onPressed: text.isEmpty
               ? null
               : () => Navigator.of(context).pop(text),
@@ -124,7 +124,7 @@ class ServicePage extends StatelessWidget {
     );
     if (reply == null) return;
     store.update(() => review.reply = reply);
-    if (context.mounted) toast(context, 'Reply posted.');
+    if (context.mounted) toast(context, context.l10n.replyPosted);
   }
 }
 
@@ -146,8 +146,13 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
   Widget build(BuildContext context) {
     final ready = _date != null && _time != null;
     return SubPage(
-      title: 'Request service',
-      footer: [NButton(label: 'Send request', onPressed: ready ? _send : null)],
+      title: context.l10n.requestService,
+      footer: [
+        NButton(
+          label: context.l10n.sendRequest,
+          onPressed: ready ? _send : null,
+        ),
+      ],
       children: [
         NCard(
           child: Column(
@@ -159,10 +164,10 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
           ),
         ),
         NFormRow(
-          label: 'Preferred date',
+          label: context.l10n.preferredDate,
           child: NPickField(
-            value: _date == null ? null : dayText(_date!),
-            placeholder: 'dd/mm/yyyy',
+            value: _date == null ? null : context.l10n.dayText(_date!),
+            placeholder: context.l10n.datePlaceholder,
             icon: NIcons.cal,
             onTap: () async {
               final d = await pickDay(context, initial: _date);
@@ -170,10 +175,14 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             },
           ),
         ),
-        const NLabel('Preferred time'),
+        NLabel(context.l10n.preferredTime),
         NChipRow(
           chips: [
-            for (final t in const ['Morning', 'Afternoon', 'Evening'])
+            for (final t in [
+              context.l10n.morning,
+              context.l10n.afternoon,
+              context.l10n.evening,
+            ])
               NChip(
                 label: t,
                 selected: t == _time,
@@ -182,18 +191,16 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
           ],
         ),
         const SizedBox(height: 14),
-        const NField(
-          label: 'What do you need? (optional)',
-          hint: 'Describe the job, access, and anything to bring.',
-          help: 'Your area is shared. Exact address only after you accept a quote.',
+        NField(
+          label: context.l10n.needOptional,
+          hint: context.l10n.needOptionalHint,
+          help: context.l10n.needOptionalHelp,
           maxLength: 500,
           showCount: true,
           multiline: true,
         ),
         NNeed(
-          ready
-              ? 'Ready to send. The provider replies with a quote.'
-              : 'Choose a date and a time to send.',
+          ready ? context.l10n.readyToSend : context.l10n.chooseDateTime,
           ok: ready,
           top: 0,
         ),
@@ -203,7 +210,7 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
 
   void _send() {
     final who = widget.service.title.split(' ').first;
-    toast(context, 'Request sent. $who will reply with a quote.');
+    toast(context, context.l10n.requestSentTo(who));
     Navigator.of(context).pop();
   }
 }

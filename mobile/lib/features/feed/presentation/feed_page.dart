@@ -25,7 +25,7 @@ class FeedPage extends StatelessWidget {
             edgeOffset: topInset(context),
             onRefresh: () async {
               await Future<void>.delayed(const Duration(milliseconds: 700));
-              if (context.mounted) toast(context, 'Up to date.');
+              if (context.mounted) toast(context, context.l10n.upToDate);
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -114,10 +114,10 @@ class _SunDialState extends State<_SunDial> {
     // Short phones get a smaller dial so the forecast stays in view.
     final short = MediaQuery.sizeOf(context).height <= 740;
     final word = switch (widget.count) {
-      0 => 'Quiet',
-      < 4 => 'A few neighbours about',
-      < 7 => 'Neighbourly',
-      _ => 'Lively',
+      0 => context.l10n.quiet,
+      < 4 => context.l10n.fewAbout,
+      < 7 => context.l10n.neighbourly,
+      _ => context.l10n.lively,
     };
     final digits = '$km';
     final size = short ? 76.0 : 92.0;
@@ -154,10 +154,10 @@ class _SunDialState extends State<_SunDial> {
                 height: 166,
                 child: Semantics(
                   slider: true,
-                  label: 'Discovery radius',
-                  value: '$km km',
-                  increasedValue: '${math.min(_max, km + 1)} km',
-                  decreasedValue: '${math.max(_min, km - 1)} km',
+                  label: context.l10n.discoveryRadius,
+                  value: context.l10n.km(km),
+                  increasedValue: context.l10n.km(math.min(_max, km + 1)),
+                  decreasedValue: context.l10n.km(math.max(_min, km - 1)),
                   onIncrease: () => radiusKm.value = math.min(_max, km + 1),
                   onDecrease: () => radiusKm.value = math.max(_min, km - 1),
                   child: GestureDetector(
@@ -190,7 +190,7 @@ class _SunDialState extends State<_SunDial> {
                         style: TextStyle(letterSpacing: tight + 4),
                       ),
                       TextSpan(
-                        text: 'km',
+                        text: context.l10n.kmUnit,
                         style: figtree(30, lh: 1, ls: -.6, color: c.text),
                       ),
                     ],
@@ -212,7 +212,7 @@ class _SunDialState extends State<_SunDial> {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    '$word: ${widget.count} nearby',
+                    context.l10n.nearbyCount(word, widget.count),
                     textAlign: TextAlign.center,
                     style: figtree(18, w: 600, color: c.text),
                   ),
@@ -223,7 +223,7 @@ class _SunDialState extends State<_SunDial> {
                 right: 0,
                 top: short ? 276 : 319,
                 child: Text(
-                  'Drag the sun to look further',
+                  context.l10n.dragSun,
                   textAlign: TextAlign.center,
                   style: figtree(15, lh: 1.4, color: c.muted),
                 ),
@@ -347,9 +347,9 @@ class _Forecast extends StatelessWidget {
     if (items.isEmpty) {
       return _Pan(
         child: NEmptyState(
-          message: 'Nothing within ${radiusKm.value} km yet.',
+          message: context.l10n.nothingWithin(radiusKm.value),
           action: NButton(
-            label: 'Widen your radius',
+            label: context.l10n.widenRadius,
             expand: false,
             onPressed: () => showRadiusSheet(context),
           ),
@@ -373,20 +373,20 @@ class _Forecast extends StatelessWidget {
             children: [
               Expanded(
                 child: _Tile(
-                  title: 'Open requests',
+                  title: context.l10n.openRequests,
                   value: '${open.length}',
                   note: open.isEmpty
-                      ? 'Nobody needs help now'
-                      : 'Closest is ${kmText(open.first.km)} km away',
+                      ? context.l10n.nobodyNeedsHelp
+                      : context.l10n.closestAway(open.first.km),
                   onTap: () => _explore(1),
                 ),
               ),
               Expanded(
                 child: _Tile(
-                  title: 'Next event',
-                  value: when?.first ?? 'None',
+                  title: context.l10n.nextEvent,
+                  value: when?.first ?? context.l10n.none,
                   note: next == null
-                      ? 'Try a wider radius'
+                      ? context.l10n.tryWiderRadius
                       : '${next.title}, ${when!.skip(1).join(' ')}',
                   onTap: () => _explore(2),
                 ),
@@ -423,7 +423,7 @@ class _DistanceStrip extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 16, bottom: 10),
             child: Text(
-              'By distance',
+              context.l10n.byDistance,
               style: figtree(15, w: 600, color: c.muted),
             ),
           ),
@@ -436,7 +436,7 @@ class _DistanceStrip extends StatelessWidget {
                 for (final x in items)
                   Semantics(
                     button: true,
-                    label: '${x.title}, ${kmText(x.km)} km',
+                    label: '${x.title}, ${context.l10n.km(x.km)}',
                     excludeSemantics: true,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
@@ -448,11 +448,14 @@ class _DistanceStrip extends StatelessWidget {
                           spacing: 9,
                           children: [
                             Text(
-                              kmText(x.km),
+                              context.l10n.kmNumber(x.km),
                               style: figtree(15, w: 600, color: c.text),
                             ),
                             NIcon(nearbyIcon(x), size: 28),
-                            Text(x.kind, style: figtree(14, color: c.muted)),
+                            Text(
+                              context.l10n.nearbyKind(x),
+                              style: figtree(14, color: c.muted),
+                            ),
                           ],
                         ),
                       ),
@@ -477,7 +480,7 @@ class _RangeList extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return _Pan(
-      title: 'Help and events, how far to walk',
+      title: context.l10n.helpAndEvents,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
       child: Column(
         children: [
@@ -530,7 +533,7 @@ class _RangeList extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${kmText(x.km)} km',
+                              context.l10n.km(x.km),
                               style: figtree(14, color: c.muted, tabular: true),
                             ),
                           ],
@@ -662,7 +665,7 @@ class _PostPan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Pan(
-      title: '${post.who}, ${kmText(post.km)} km, ${post.when}',
+      title: '${post.who}, ${context.l10n.km(post.km)}, ${post.when}',
       onTap: () => openPage(context, PostPage(post: post)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -709,7 +712,7 @@ class _PostActions extends StatelessWidget {
                   filled: post.liked,
                   color: post.liked ? c.primary : c.muted,
                   text: '${post.likes}',
-                  label: 'Like',
+                  label: context.l10n.like,
                   onTap: () => store.update(() {
                     post.liked = !post.liked;
                     post.likes += post.liked ? 1 : -1;
@@ -719,22 +722,20 @@ class _PostActions extends StatelessWidget {
                   icon: NIcons.chat,
                   color: c.muted,
                   text: '${post.comments.length}',
-                  label: post.comments.length == 1
-                      ? '1 comment'
-                      : '${post.comments.length} comments',
+                  label: context.l10n.commentsCount(post.comments.length),
                   onTap: () => openPage(context, PostPage(post: post)),
                 ),
                 _Action(
                   icon: NIcons.share,
                   color: c.muted,
-                  label: 'Share',
+                  label: context.l10n.share,
                   onTap: () => showShareSheet(context),
                 ),
                 const Spacer(),
                 _Action(
                   icon: NIcons.dots,
                   color: c.muted,
-                  label: 'More options for ${post.who}\'s post',
+                  label: context.l10n.morePostOptions(post.who),
                   onTap: () => _menu(context),
                 ),
               ],
@@ -749,14 +750,14 @@ class _PostActions extends StatelessWidget {
     final first = post.who.split(' ').first;
     final picked = await showNSheet<String>(
       context,
-      title: 'Post by ${post.who}',
+      title: context.l10n.postBy(post.who),
       builder: (context, _) => [
         for (final (icon, label, id) in [
-          (NIcons.save, 'Save post', 'save'),
-          (NIcons.share, 'Share with neighbours', 'share'),
-          (NIcons.flag, 'Report post', 'report'),
-          (NIcons.belloff, 'Mute $first', 'mute'),
-          (NIcons.block, 'Block $first', 'block'),
+          (NIcons.save, context.l10n.savePost, 'save'),
+          (NIcons.share, context.l10n.shareWithNeighbours, 'share'),
+          (NIcons.flag, context.l10n.reportPost, 'report'),
+          (NIcons.belloff, context.l10n.muteName(first), 'mute'),
+          (NIcons.block, context.l10n.blockName(first), 'block'),
         ])
           NOption(
             icon: icon,
@@ -770,7 +771,7 @@ class _PostActions extends StatelessWidget {
     if (!context.mounted) return;
     switch (picked) {
       case 'save':
-        toast(context, 'Saved to your list.');
+        toast(context, context.l10n.savedToList);
       case 'share':
         await showShareSheet(context);
       case 'report':

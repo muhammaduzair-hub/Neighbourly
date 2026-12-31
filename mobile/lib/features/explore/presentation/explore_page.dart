@@ -31,23 +31,28 @@ class ExplorePage extends StatelessWidget {
           _ => _people(context, km),
         };
         return TabScaffold(
-          title: 'Explore',
+          title: context.l10n.explore,
           children: [
             const _SearchPill(),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                NMeta(count),
+                Flexible(child: NMeta(count)),
                 if (segment == 0 || segment == 2)
                   NLink(
-                    'Filters',
+                    context.l10n.filters,
                     onTap: () => openPage(context, const FiltersPage()),
                   ),
               ],
             ),
             const SizedBox(height: 10),
             NSegControl(
-              options: const ['Services', 'Help', 'Events', 'People'],
+              options: [
+                context.l10n.services,
+                context.l10n.help,
+                context.l10n.events,
+                context.l10n.people,
+              ],
               selected: segment,
               onChanged: (i) => exploreSegment.value = i,
             ),
@@ -61,13 +66,13 @@ class ExplorePage extends StatelessWidget {
   (String, List<Widget>) _services(BuildContext context, int km) {
     final list = store.matchingServices();
     return (
-      '${list.length} services within $km km',
+      context.l10n.servicesWithin(list.length, km),
       [
         if (list.isEmpty)
           NEmptyState(
-            message: 'No services match these filters.',
+            message: context.l10n.noServicesMatch,
             action: NButton.ghost(
-              label: 'Change filters',
+              label: context.l10n.changeFilters,
               onPressed: () => openPage(context, const FiltersPage()),
             ),
           )
@@ -77,10 +82,10 @@ class ExplorePage extends StatelessWidget {
               _Row(
                 tile: NIcon(categoryIcon(s.cat), size: 30),
                 title: s.title,
-                meta: '${s.area} · ${kmText(s.km)} km',
+                meta: '${s.area} · ${context.l10n.km(s.km)}',
                 pill: s.rating,
                 price: s.price,
-                action: 'Request',
+                action: context.l10n.requestAction,
                 onAction: () =>
                     openPage(context, ServiceRequestPage(service: s)),
                 onTap: () => openPage(context, ServicePage(service: s)),
@@ -93,13 +98,13 @@ class ExplorePage extends StatelessWidget {
   (String, List<Widget>) _help(BuildContext context, int km) {
     final list = store.matchingHelps();
     return (
-      '${list.length} open requests',
+      context.l10n.openRequestsCount(list.length),
       [
         NChipRow(
           chips: [
             for (final cat in helpCategories)
               NChip(
-                label: cat,
+                label: context.l10n.categoryName(cat),
                 selected: store.helpCats.contains(cat),
                 onTap: () => store.update(
                   () => store.helpCats.remove(cat) || store.helpCats.add(cat),
@@ -112,9 +117,11 @@ class ExplorePage extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const NMeta('Sort'),
+              NMeta(context.l10n.sort),
               NLink(
-                store.helpNewestFirst ? 'Newest' : 'Nearest',
+                store.helpNewestFirst
+                    ? context.l10n.newest
+                    : context.l10n.nearest,
                 onTap: () => store.update(
                   () => store.helpNewestFirst = !store.helpNewestFirst,
                 ),
@@ -124,9 +131,9 @@ class ExplorePage extends StatelessWidget {
         ),
         if (list.isEmpty)
           NEmptyState(
-            message: 'No open requests within $km km.',
+            message: context.l10n.noOpenRequestsWithin(km),
             action: NButton(
-              label: 'Ask for help',
+              label: context.l10n.askForHelp,
               onPressed: () =>
                   openPage(context, const ComposerPage(type: ComposeType.help)),
             ),
@@ -146,7 +153,7 @@ class ExplorePage extends StatelessWidget {
   (String, List<Widget>) _events(BuildContext context, int km) {
     final list = store.nearbyEvents();
     return (
-      '${list.length} events within $km km',
+      context.l10n.eventsWithin(list.length, km),
       [
         if (list.isNotEmpty)
           _Panel([
@@ -154,15 +161,12 @@ class ExplorePage extends StatelessWidget {
               _Row(
                 tile: _DateTile(e.when),
                 title: e.title,
-                meta: '${e.where} · ${kmText(e.km)} km',
-                pill: e.visibility,
-                price: 'Going: ${e.going} / ${e.limit}',
-                action: e.rsvp ? 'Going' : 'RSVP',
-                onAction: () => toggleRsvp(
-                  context,
-                  e,
-                  joined: 'RSVP confirmed. Reminder set for 1 hour before.',
-                ),
+                meta: '${e.where} · ${context.l10n.km(e.km)}',
+                pill: context.l10n.visibilityOption(e.visibility),
+                price: context.l10n.goingOf(e.going, e.limit),
+                action: e.rsvp ? context.l10n.going : context.l10n.rsvp,
+                onAction: () =>
+                    toggleRsvp(context, e, joined: context.l10n.rsvpConfirmed),
                 onTap: () => openPage(context, EventPage(event: e)),
               ),
           ]),
@@ -176,7 +180,7 @@ class ExplorePage extends StatelessWidget {
         if (p.km <= km) p,
     ];
     return (
-      '${list.length} neighbours within $km km',
+      context.l10n.neighboursWithin(list.length, km),
       [
         if (list.isNotEmpty)
           _Panel([
@@ -184,10 +188,10 @@ class ExplorePage extends StatelessWidget {
               _Row(
                 tile: _TileText(p.name.split(' ').map((w) => w[0]).join()),
                 title: p.name,
-                meta: '${p.about} · ${kmText(p.km)} km',
+                meta: '${p.about} · ${context.l10n.km(p.km)}',
                 pill: p.role,
                 price: p.summary,
-                action: 'Message',
+                action: context.l10n.messageAction,
                 onAction: () =>
                     openPage(context, ChatPage(chat: store.chat(p.chat))),
               ),
@@ -221,7 +225,7 @@ class _SearchPill extends StatelessWidget {
                 NIcon(NIcons.search, size: 19.5, color: c.muted),
                 Expanded(
                   child: Text(
-                    'Search services, events and people',
+                    context.l10n.searchHint,
                     style: figtree(15, color: c.muted),
                   ),
                 ),
@@ -378,17 +382,26 @@ class _HelpRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              NPill(help.cat),
-              NPill(help.resolved ? 'Resolved' : 'Open'),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                NPill(context.l10n.categoryName(help.cat)),
+                NPill(
+                  help.resolved
+                      ? context.l10n.statusResolved
+                      : context.l10n.statusOpen,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           NName(help.title),
           NMeta(
-            '${kmText(help.km)} km away · ${help.when} · $n response${n == 1 ? '' : 's'}',
+            '${context.l10n.kmAway(help.km)} · ${help.when} · ${context.l10n.responsesCount(n)}',
           ),
         ],
       ),

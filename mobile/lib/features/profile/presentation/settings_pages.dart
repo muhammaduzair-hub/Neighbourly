@@ -49,11 +49,9 @@ class NotificationSettingsPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => SubPage(
-        title: 'Notification settings',
+        title: context.l10n.notificationSettings,
         children: [
-          const NMeta(
-            'Choose how each kind of update reaches you. In-app alerts always stay in Activity.',
-          ),
+          NMeta(context.l10n.notificationSettingsLead),
           const SizedBox(height: 13),
           for (final kind in const [
             'Replies',
@@ -65,20 +63,18 @@ class NotificationSettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  NName(kind),
+                  NName(context.l10n.notifLabel(kind)),
                   const SizedBox(height: 4),
                   for (final channel in const ['Push', 'Email', 'In app'])
                     _Flag(
                       'notif.$kind.$channel',
-                      channel,
+                      context.l10n.notifLabel(channel),
                       last: channel == 'In app',
                     ),
                 ],
               ),
             ),
-          const NCard(
-            child: _Flag('quiet', 'Quiet hours 22:00 to 07:00', last: true),
-          ),
+          NCard(child: _Flag('quiet', context.l10n.quietHours, last: true)),
         ],
       ),
     );
@@ -114,7 +110,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       store.bio = _bio.text.trim();
       store.city = _city.text.trim();
     });
-    toast(context, 'Profile saved.');
+    toast(context, context.l10n.profileSaved);
   }
 
   @override
@@ -122,20 +118,20 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => SubPage(
-        title: 'Edit profile',
-        footer: [NButton(label: 'Save profile', onPressed: _save)],
+        title: context.l10n.editProfile,
+        footer: [NButton(label: context.l10n.saveProfile, onPressed: _save)],
         children: [
-          const NPhotoAdd(label: 'Change photo'),
+          NPhotoAdd(label: context.l10n.changePhoto),
           const SizedBox(height: 14),
           NField(
-            label: 'Display name',
+            label: context.l10n.displayName,
             controller: _name,
             maxLength: 40,
             action: TextInputAction.next,
           ),
           NField(
-            label: 'Bio',
-            help: 'Shown on your profile.',
+            label: context.l10n.bio,
+            help: context.l10n.bioHelp,
             controller: _bio,
             maxLength: 500,
             showCount: true,
@@ -147,14 +143,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
             children: [
               Expanded(
                 child: NField(
-                  label: 'City',
+                  label: context.l10n.city,
                   controller: _city,
                   action: TextInputAction.next,
                 ),
               ),
               Expanded(
                 child: NField(
-                  label: 'Neighbourhood',
+                  label: context.l10n.neighbourhood,
                   controller: _hood,
                   action: TextInputAction.done,
                 ),
@@ -162,42 +158,38 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ],
           ),
           const SizedBox(height: 6),
-          const NLabel('Privacy'),
-          const NCard(
+          NLabel(context.l10n.privacy),
+          NCard(
             child: Column(
               children: [
-                _Flag('showEvents', 'Show my events to neighbours'),
+                _Flag('showEvents', context.l10n.showMyEvents),
                 _Flag(
                   'fullName',
-                  'Show my full name to non-members',
-                  note: 'Off shows first name and initial only',
+                  context.l10n.showFullName,
+                  note: context.l10n.showFullNameNote,
                 ),
-                _Flag(
-                  'showRating',
-                  'Show my rating on my public profile',
-                  last: true,
-                ),
+                _Flag('showRating', context.l10n.showRating, last: true),
               ],
             ),
           ),
-          const NLabel('Contact'),
-          const NCard(
+          NLabel(context.l10n.contact),
+          NCard(
             child: Column(
               children: [
                 NSwitchRow(
-                  label: 'In-app messages',
-                  note: 'Always on',
+                  label: context.l10n.inAppMessages,
+                  note: context.l10n.alwaysOn,
                   size: 16,
                   vertical: 12,
                   value: true,
                   onChanged: null,
                 ),
-                _Flag('contactPhone', 'Phone'),
-                _Flag('contactEmail', 'Email', last: true),
+                _Flag('contactPhone', context.l10n.phone),
+                _Flag('contactEmail', context.l10n.email, last: true),
               ],
             ),
           ),
-          const _Mini('Your phone number is never shown publicly.'),
+          _Mini(context.l10n.phoneNote),
         ],
       ),
     );
@@ -210,14 +202,13 @@ class BlockedPage extends StatelessWidget {
   Future<void> _unblock(BuildContext context, String name) async {
     final yes = await confirmSheet(
       context,
-      title: 'Unblock $name?',
-      note:
-          '${name.split(' ').first} can message you again, and their posts return to your feed.',
-      confirm: 'Unblock',
+      title: context.l10n.unblockQuestion(name),
+      note: context.l10n.unblockNote(name.split(' ').first),
+      confirm: context.l10n.unblock,
       danger: false,
     );
     if (!yes) return;
-    if (context.mounted) toast(context, '$name unblocked.');
+    if (context.mounted) toast(context, context.l10n.unblockedToast(name));
     store.update(() => store.blocked.remove(name));
   }
 
@@ -226,20 +217,20 @@ class BlockedPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => SubPage(
-        title: 'Blocked people',
+        title: context.l10n.blockedPeople,
         children: [
           if (store.blocked.isEmpty)
-            const NEmptyState(message: 'You have not blocked anyone.'),
+            NEmptyState(message: context.l10n.nobodyBlocked),
           for (final MapEntry(key: name, value: initials)
               in store.blocked.entries)
             NCard(
               child: NPersonRow(
                 initials: initials,
                 name: name,
-                meta: 'Blocked',
+                meta: context.l10n.blocked,
                 avatarSize: 34,
                 trailing: NButton.ghost(
-                  label: 'Unblock',
+                  label: context.l10n.unblock,
                   small: true,
                   onPressed: () => _unblock(context, name),
                 ),
@@ -257,32 +248,32 @@ class AccountPage extends StatelessWidget {
   Future<void> _export(BuildContext context) async {
     final yes = await confirmSheet(
       context,
-      title: 'Request a copy of your data?',
-      note: 'We will email you a download link within 24 hours. The link expires after 7 days.',
-      confirm: 'Request copy',
+      title: context.l10n.exportQuestion,
+      note: context.l10n.exportNote,
+      confirm: context.l10n.requestCopy,
       danger: false,
     );
     if (yes && context.mounted) {
-      toast(context, 'Export requested. Check your email within 24 hours.');
+      toast(context, context.l10n.exportRequested);
     }
   }
 
   @override
   Widget build(BuildContext context) => SubPage(
-    title: 'Data and account',
+    title: context.l10n.dataAndAccount,
     children: [
       NCard(
         child: Column(
           children: [
             NOption(
               icon: NIcons.down,
-              label: 'Download my data',
+              label: context.l10n.downloadData,
               solidLine: true,
               onTap: () => _export(context),
             ),
             NOption(
               icon: NIcons.trash,
-              label: 'Delete account',
+              label: context.l10n.deleteAccount,
               danger: true,
               last: true,
               onTap: () => openPage<void>(context, const DeleteAccountPage()),
@@ -290,9 +281,7 @@ class AccountPage extends StatelessWidget {
           ],
         ),
       ),
-      const _Mini(
-        'Exports include your profile, posts, messages and orders. Download links expire after 7 days.',
-      ),
+      _Mini(context.l10n.exportFootnote),
     ],
   );
 }
@@ -313,28 +302,19 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final o = store.order;
     final open = !o.status.ended && o.status != OrderStatus.reviewed;
     return SubPage(
-      title: 'Delete account',
+      title: context.l10n.deleteAccount,
       footer: [
         NButton.danger(
-          label: 'Delete my account',
+          label: context.l10n.deleteMyAccount,
           onPressed: open || !_typed
               ? null
-              : () => signOut(
-                  context,
-                  'Account scheduled for deletion. Sign in within 14 days to cancel.',
-                ),
+              : () => signOut(context, context.l10n.deletionScheduled),
         ),
       ],
       children: [
-        for (final (title, text) in const [
-          (
-            'What is deleted',
-            'Your profile, photos, bio, messages and contact details.',
-          ),
-          (
-            'What is kept',
-            'Your reviews stay, shown as “Former neighbour”. Order records are kept anonymised for payment and tax rules.',
-          ),
+        for (final (title, text) in [
+          (context.l10n.deletedTitle, context.l10n.deletedText),
+          (context.l10n.keptTitle, context.l10n.keptText),
         ])
           NCard(
             child: Column(
@@ -345,13 +325,17 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           ),
         if (open)
           NAlert(
-            'Close open orders first: ${o.title} (${o.status.label}).',
+            context.l10n.closeOrdersFirst(
+              o.title,
+              context.l10n.orderStatus(o.status),
+            ),
             warn: true,
           ),
         NField(
-          label: 'Type DELETE to confirm',
+          label: context.l10n.typeToConfirm(context.l10n.deleteWord),
           enabled: !open,
-          onChanged: (v) => setState(() => _typed = v == 'DELETE'),
+          onChanged: (v) =>
+              setState(() => _typed = v == context.l10n.deleteWord),
         ),
       ],
     );

@@ -8,16 +8,15 @@ import '../../../core/widgets/scenes.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Joins or leaves [event]; a full event leads to its waitlist.
-void toggleRsvp(
-  BuildContext context,
-  MockEvent event, {
-  String joined = 'You are going. We will remind you 1 hour before.',
-}) {
+void toggleRsvp(BuildContext context, MockEvent event, {String? joined}) {
   if (!store.toggleRsvp(event)) {
     openPage<void>(context, WaitlistPage(event: event));
     return;
   }
-  toast(context, event.rsvp ? joined : 'RSVP cancelled.');
+  toast(
+    context,
+    event.rsvp ? joined ?? context.l10n.rsvpJoined : context.l10n.rsvpCancelled,
+  );
 }
 
 class EventPage extends StatelessWidget {
@@ -34,29 +33,31 @@ class EventPage extends StatelessWidget {
         final c = context.colors;
         final spots = e.limit - e.going;
         return SubPage(
-          title: 'Event',
+          title: context.l10n.event,
           titleSize: 18,
           trailing: NIconButton(
             icon: NIcons.share,
-            tooltip: 'Share event',
+            tooltip: context.l10n.shareEvent,
             onPressed: () => showShareSheet(context),
           ),
           footer: [
             if (e.cancelled)
-              const NButton.ghost(label: 'Event cancelled', onPressed: null)
+              NButton.ghost(label: context.l10n.eventCancelled, onPressed: null)
             else if (e.rsvp)
               NButton.danger(
-                label: 'Cancel RSVP',
+                label: context.l10n.cancelRsvp,
                 onPressed: () => toggleRsvp(context, e),
               )
             else if (e.full)
               NButton.ghost(
-                label: e.waitlisted ? 'View waitlist' : 'Join waitlist',
+                label: e.waitlisted
+                    ? context.l10n.viewWaitlist
+                    : context.l10n.joinWaitlist,
                 onPressed: () => toggleRsvp(context, e),
               )
             else
               NButton(
-                label: 'RSVP · I’m going',
+                label: context.l10n.rsvpGoing,
                 onPressed: () => toggleRsvp(context, e),
               ),
           ],
@@ -71,11 +72,8 @@ class EventPage extends StatelessWidget {
                   const SizedBox(height: 4),
                   NIconLine(NIcons.pin, e.where),
                   const SizedBox(height: 4),
-                  NMeta('Hosted by ${e.host}'),
-                  const NHint(
-                    'Exact address is shared only with people who RSVP.',
-                    top: 8,
-                  ),
+                  NMeta(context.l10n.hostedBy(e.host)),
+                  NHint(context.l10n.addressAfterRsvp, top: 8),
                 ],
               ),
             ),
@@ -88,16 +86,18 @@ class EventPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      NName('${e.going} going'),
-                      NMeta(
-                        '${e.full ? 'Full' : '$spots spots left'} · limit ${e.limit}',
+                      NName(context.l10n.goingCount(e.going)),
+                      Flexible(
+                        child: NMeta(
+                          '${e.full ? context.l10n.full : context.l10n.spotsLeft(spots)} · ${context.l10n.limitOf(e.limit)}',
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Semantics(
-                    label: 'Places filled',
-                    value: '${e.going} of ${e.limit}',
+                    label: context.l10n.placesFilled,
+                    value: context.l10n.placesOf(e.going, e.limit),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: ColoredBox(
@@ -131,9 +131,7 @@ class EventPage extends StatelessWidget {
                     spacing: 10,
                     children: [
                       NAvatarStack(e.people),
-                      const Flexible(
-                        child: NMeta('Participant list visible to members'),
-                      ),
+                      Flexible(child: NMeta(context.l10n.participantsVisible)),
                     ],
                   ),
                 ],
@@ -142,7 +140,7 @@ class EventPage extends StatelessWidget {
             NCard(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: NSwitchRow(
-                label: 'Remind me 1 hour before',
+                label: context.l10n.remindMe,
                 value: e.reminder,
                 divider: false,
                 vertical: 0,
@@ -150,7 +148,7 @@ class EventPage extends StatelessWidget {
                   store.update(() => e.reminder = v);
                   toast(
                     context,
-                    v ? 'Reminder set for 1 hour before.' : 'Reminder off.',
+                    v ? context.l10n.reminderSet : context.l10n.reminderOff,
                   );
                 },
               ),
@@ -159,19 +157,19 @@ class EventPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const NName('Discussion'),
+                  NName(context.l10n.discussion),
                   const SizedBox(height: 6),
                   if (e.comments.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 13),
-                      child: NMeta('No questions yet. Ask the first one.'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      child: NMeta(context.l10n.noQuestionsYet),
                     ),
                   for (final x in e.comments)
                     NComment(who: x.who, text: x.text),
                   const SizedBox(height: 10),
                   NInlineInput(
-                    hint: 'Ask a question',
-                    button: 'Post',
+                    hint: context.l10n.askQuestion,
+                    button: context.l10n.postAction,
                     maxLength: 200,
                     onSend: (v) => store.update(
                       () => e.comments.add(Comment(store.name, v)),
@@ -180,14 +178,10 @@ class EventPage extends StatelessWidget {
                 ],
               ),
             ),
-            if (e.cancelled)
-              const NAlert(
-                'This event is cancelled. Attendees have been told.',
-                warn: true,
-              ),
+            if (e.cancelled) NAlert(context.l10n.eventIsCancelled, warn: true),
             if (e.mine)
               NButton.ghost(
-                label: 'Organiser tools',
+                label: context.l10n.organiserTools,
                 onPressed: () => openPage(context, OrganiserPage(event: e)),
               ),
           ],
@@ -225,7 +219,7 @@ class _Cover extends StatelessWidget {
           spacing: 8,
           children: [
             NPill(
-              event.visibility,
+              context.l10n.visibilityOption(event.visibility),
               fill: const Color.fromRGBO(255, 255, 255, .92),
               color: const Color(0xFF111111),
             ),
@@ -270,27 +264,33 @@ class _OrganiserPageState extends State<OrganiserPage> {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => SubPage(
-        title: 'Organiser tools',
+        title: context.l10n.organiserTools,
         children: [
           NCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 NName(_e.title),
-                NMeta('${_e.going} going · limit ${_e.limit} · ${_e.when}'),
+                NMeta(
+                  '${context.l10n.goingCount(_e.going)} · ${context.l10n.limitOf(_e.limit)} · ${_e.when}',
+                ),
               ],
             ),
           ),
-          NField(label: 'Event title', controller: _title, maxLength: 80),
-          NField(label: 'When', controller: _when, maxLength: 40),
           NField(
-            label: 'Places limit (not below ${_e.going})',
+            label: context.l10n.eventTitle,
+            controller: _title,
+            maxLength: 80,
+          ),
+          NField(label: context.l10n.when, controller: _when, maxLength: 40),
+          NField(
+            label: context.l10n.placesLimit(_e.going),
             controller: _limit,
             keyboardType: TextInputType.number,
           ),
-          NButton(label: 'Save event', onPressed: _save),
+          NButton(label: context.l10n.saveEvent, onPressed: _save),
           const SizedBox(height: 26),
-          NName('Attendees (${_e.going})'),
+          NName(context.l10n.attendeesCount(_e.going)),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
@@ -298,16 +298,16 @@ class _OrganiserPageState extends State<OrganiserPage> {
           ),
           const SizedBox(height: 14),
           NField(
-            label: 'Message attendees',
-            hint: 'e.g. Meet at the café gate, not the main gate.',
+            label: context.l10n.messageAttendees,
+            hint: context.l10n.messageAttendeesHint,
             controller: _message,
             maxLength: 300,
             multiline: true,
           ),
-          NButton.ghost(label: 'Send to attendees', onPressed: _send),
+          NButton.ghost(label: context.l10n.sendToAttendees, onPressed: _send),
           const SizedBox(height: 14),
           NButton.danger(
-            label: 'Cancel event',
+            label: context.l10n.cancelEvent,
             onPressed: _e.cancelled ? null : _cancel,
           ),
         ],
@@ -325,29 +325,29 @@ class _OrganiserPageState extends State<OrganiserPage> {
       _e.limit = limit < _e.going ? _e.going : limit;
       _limit.text = '${_e.limit}';
     });
-    toast(context, 'Event updated. Attendees are told about changes.');
+    toast(context, context.l10n.eventUpdated);
   }
 
   void _send() {
     if (_message.text.trim().isEmpty) {
-      toast(context, 'Write a message first.');
+      toast(context, context.l10n.writeMessageFirst);
       return;
     }
     _message.clear();
-    toast(context, 'Sent to ${_e.going} attendees.');
+    toast(context, context.l10n.sentToAttendees(_e.going));
   }
 
   Future<void> _cancel() async {
     final yes = await confirmSheet(
       context,
-      title: 'Cancel this event?',
-      note: 'Attendees are notified. The event stays visible as cancelled.',
-      confirm: 'Cancel event',
-      cancel: 'Keep event',
+      title: context.l10n.cancelEventQuestion,
+      note: context.l10n.cancelEventNote,
+      confirm: context.l10n.cancelEvent,
+      cancel: context.l10n.keepEvent,
     );
     if (!yes) return;
     store.update(() => _e.cancelled = true);
-    if (mounted) toast(context, 'Event cancelled. Attendees have been told.');
+    if (mounted) toast(context, context.l10n.eventCancelledToast);
   }
 }
 
@@ -367,18 +367,19 @@ class WaitlistPage extends StatelessWidget {
           store.update(() => event.waitlisted = !on);
           toast(
             context,
-            on
-                ? 'Left the waitlist.'
-                : 'You are on the waitlist. We will tell you if a place opens.',
+            on ? context.l10n.leftWaitlist : context.l10n.joinedWaitlist,
           );
         }
 
         return SubPage(
-          title: 'Waitlist',
+          title: context.l10n.waitlist,
           footer: [
             on
-                ? NButton.ghost(label: 'Leave waitlist', onPressed: toggle)
-                : NButton(label: 'Join waitlist', onPressed: toggle),
+                ? NButton.ghost(
+                    label: context.l10n.leaveWaitlist,
+                    onPressed: toggle,
+                  )
+                : NButton(label: context.l10n.joinWaitlist, onPressed: toggle),
           ],
           children: [
             NCard(
@@ -386,18 +387,14 @@ class WaitlistPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   NName(event.title),
-                  NMeta('${event.limit} of ${event.limit} places taken'),
+                  NMeta(context.l10n.placesTaken(event.limit, event.limit)),
                 ],
               ),
             ),
             if (on)
-              const NAlert(
-                'You are #3 on the waitlist. We will tell you by notification if a place opens. Nothing is charged.',
-              )
+              NAlert(context.l10n.waitlistPosition(3))
             else
-              const NBody(
-                'This event is full. Join the waitlist and we will notify you if someone cancels.',
-              ),
+              NBody(context.l10n.eventFullNote),
           ],
         );
       },

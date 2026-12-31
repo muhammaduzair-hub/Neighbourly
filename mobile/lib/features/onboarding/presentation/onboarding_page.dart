@@ -17,39 +17,43 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  static const _steps = [
-    (
-      NScenes.homes,
-      'Your neighbourhood, connected.',
-      'Share, help and meet the people who live closest to you. Your address is never shown.',
-      'Get started',
-    ),
-    (
-      NScenes.people,
-      'Tell neighbours who you are.',
-      'A first name and a short bio help people trust a helper or an event host.',
-      'Continue',
-    ),
-    (
-      NScenes.rings,
-      'Set your radius.',
-      'Choose how far you want to see posts, help requests, services and events. You can change it any time in Profile.',
-      'Continue',
-    ),
-    (
-      NScenes.dinner,
-      'Stay in the loop.',
-      'Choose what you want to hear about. You can change this later in Profile.',
-      'Finish',
-    ),
+  static const _scenes = [
+    NScenes.homes,
+    NScenes.people,
+    NScenes.rings,
+    NScenes.dinner,
   ];
+
+  /// Title, text and button of the current step.
+  (String, String, String) get _step => switch (_index) {
+    0 => (
+      context.l10n.tourConnectedTitle,
+      context.l10n.tourConnectedText,
+      context.l10n.getStarted,
+    ),
+    1 => (
+      context.l10n.tourProfileTitle,
+      context.l10n.tourProfileText,
+      context.l10n.continueLabel,
+    ),
+    2 => (
+      context.l10n.tourRadiusTitle,
+      context.l10n.tourRadiusText,
+      context.l10n.continueLabel,
+    ),
+    _ => (
+      context.l10n.tourNotifyTitle,
+      context.l10n.tourNotifyText,
+      context.l10n.finish,
+    ),
+  };
 
   late int _index = widget.step;
   final _name = TextEditingController(text: 'Amina');
   final _bio = TextEditingController();
   final _city = TextEditingController(text: 'Lahore');
   final _hood = TextEditingController();
-  final _allowed = <String>{};
+  final _allowed = <NIcons>{};
 
   @override
   void dispose() {
@@ -60,7 +64,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   void _finish() {
-    toast(context, 'Welcome to Neighbourly. Your feed is ready.');
+    toast(context, context.l10n.welcomeToast);
     final nav = Navigator.of(context);
     nav.canPop()
         ? nav.pop()
@@ -70,12 +74,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   void _next() =>
-      _index == _steps.length - 1 ? _finish() : setState(() => _index++);
+      _index == _scenes.length - 1 ? _finish() : setState(() => _index++);
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final (scene, title, text, action) = _steps[_index];
+    final (title, text, action) = _step;
     return SkyBackground(
       child: Scaffold(
         body: Padding(
@@ -89,11 +93,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Semantics(
-                label: 'Step ${_index + 1} of ${_steps.length}',
+                label: context.l10n.stepOf(_index + 1, _scenes.length),
                 child: Row(
                   spacing: 6,
                   children: [
-                    for (var i = 0; i < _steps.length; i++)
+                    for (var i = 0; i < _scenes.length; i++)
                       Expanded(
                         child: Container(
                           height: 4,
@@ -126,7 +130,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ExcludeSemantics(
-                          child: NPicture(scene: scene, height: 236),
+                          child: NPicture(scene: _scenes[_index], height: 236),
                         ),
                         const SizedBox(height: 22),
                         Semantics(
@@ -154,7 +158,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               NButton(label: action, onPressed: _next),
               if (_index > 0) ...[
                 const SizedBox(height: 10),
-                NLink('Skip for now', muted: true, onTap: _finish),
+                NLink(context.l10n.skipForNow, muted: true, onTap: _finish),
               ],
             ],
           ),
@@ -164,17 +168,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   List<Widget> _profile() => [
-    const NPhotoAdd(label: 'Add a photo (optional)'),
+    NPhotoAdd(label: context.l10n.addPhotoOptional),
     const SizedBox(height: 14),
     NField(
-      label: 'Display name',
-      help: 'Shown to neighbours. Your surname is optional.',
+      label: context.l10n.displayName,
+      help: context.l10n.displayNameHelp,
       controller: _name,
       action: TextInputAction.next,
     ),
     NField(
-      label: 'Short bio (optional)',
-      hint: 'Dog walker, gardener, weekend cricket',
+      label: context.l10n.shortBioOptional,
+      hint: context.l10n.bioHint,
       controller: _bio,
       maxLength: 160,
       multiline: true,
@@ -185,15 +189,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
       children: [
         Expanded(
           child: NField(
-            label: 'City',
+            label: context.l10n.city,
             controller: _city,
             action: TextInputAction.next,
           ),
         ),
         Expanded(
           child: NField(
-            label: 'Neighbourhood',
-            hint: 'e.g. Maple Park',
+            label: context.l10n.neighbourhood,
+            hint: context.l10n.neighbourhoodHint,
             controller: _hood,
             action: TextInputAction.done,
           ),
@@ -210,7 +214,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       children: [
         for (final k in const [1, 2, 5, 10, 20])
           NChip(
-            label: '$k km',
+            label: context.l10n.km(k),
             selected: k == km,
             onTap: () => radiusKm.value = k,
           ),
@@ -219,16 +223,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   );
 
   List<Widget> _permissions() => [
-    for (final (icon, title, note) in const [
-      (
-        NIcons.bell,
-        'Notifications',
-        'Replies, RSVP reminders, booking updates',
-      ),
+    for (final (icon, title, note) in [
+      (NIcons.bell, context.l10n.notifications, context.l10n.notificationsNote),
       (
         NIcons.pin,
-        'Approximate area',
-        'Used for nearby discovery only. Never your exact home.',
+        context.l10n.approximateArea,
+        context.l10n.approximateAreaNote,
       ),
     ])
       Glass(
@@ -256,9 +256,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ),
             ),
             NChip(
-              label: _allowed.contains(title) ? 'Allowed' : 'Allow',
-              selected: _allowed.contains(title),
-              onTap: () => setState(() => _allowed.add(title)),
+              label: _allowed.contains(icon)
+                  ? context.l10n.allowed
+                  : context.l10n.allow,
+              selected: _allowed.contains(icon),
+              onTap: () => setState(() => _allowed.add(icon)),
             ),
           ],
         ),

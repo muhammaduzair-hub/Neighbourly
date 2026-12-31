@@ -9,13 +9,13 @@ import 'composer_page.dart';
 Future<void> showCreateSheet(BuildContext context) async {
   final type = await showNSheet<ComposeType>(
     context,
-    title: 'Create',
+    title: context.l10n.create,
     builder: (context, _) => [
-      for (final (icon, label, type) in const [
-        (NIcons.pen, 'Post an update', ComposeType.post),
-        (NIcons.hands, 'Ask for help', ComposeType.help),
-        (NIcons.cal, 'Create an event', ComposeType.event),
-        (NIcons.tools, 'List a service', ComposeType.listing),
+      for (final (icon, label, type) in [
+        (NIcons.pen, context.l10n.postUpdate, ComposeType.post),
+        (NIcons.hands, context.l10n.askForHelp, ComposeType.help),
+        (NIcons.cal, context.l10n.createAnEvent, ComposeType.event),
+        (NIcons.tools, context.l10n.listService, ComposeType.listing),
       ])
         NOption(
           icon: icon,

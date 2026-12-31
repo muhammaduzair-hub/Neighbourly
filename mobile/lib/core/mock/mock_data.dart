@@ -195,18 +195,15 @@ class MockChat {
 }
 
 enum OrderStatus {
-  requested('Requested'),
-  quoted('Quoted'),
-  accepted('Accepted'),
-  scheduled('Scheduled'),
-  inProgress('In progress'),
-  completed('Completed'),
-  reviewed('Reviewed'),
-  declined('Declined'),
-  cancelled('Cancelled');
-
-  const OrderStatus(this.label);
-  final String label;
+  requested,
+  quoted,
+  accepted,
+  scheduled,
+  inProgress,
+  completed,
+  reviewed,
+  declined,
+  cancelled;
 
   bool get ended => this == declined || this == cancelled;
 }
@@ -466,6 +463,9 @@ List<MockService> sampleServices() => [
     fixed: true,
   ),
 ];
+
+/// Quick searches that match the sample content.
+const sampleSearches = ['Electrician', 'Tutor', 'Walking', 'Dinner', 'Ladder'];
 
 const samplePeople = [
   MockPerson(

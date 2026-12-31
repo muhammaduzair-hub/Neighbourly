@@ -150,7 +150,7 @@ class SubPage extends StatelessWidget {
                 children: [
                   NIconButton(
                     icon: closeIcon ? NIcons.x : NIcons.left,
-                    tooltip: closeIcon ? 'Close' : 'Back',
+                    tooltip: closeIcon ? context.l10n.close : context.l10n.back,
                     onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 10),

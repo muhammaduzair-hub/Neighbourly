@@ -170,7 +170,7 @@ Future<bool> confirmSheet(
   required String title,
   required String note,
   required String confirm,
-  String cancel = 'Cancel',
+  String? cancel,
   bool danger = true,
 }) async {
   final yes = await showNSheet<bool>(
@@ -185,7 +185,7 @@ Future<bool> confirmSheet(
       ),
       const SizedBox(height: 10),
       NButton.ghost(
-        label: cancel,
+        label: cancel ?? context.l10n.cancel,
         onPressed: () => Navigator.of(context).pop(false),
       ),
     ],
@@ -193,11 +193,13 @@ Future<bool> confirmSheet(
   return yes ?? false;
 }
 
-/// Sheet of plain choices; resolves to the picked label.
+/// Sheet of plain choices; resolves to the picked option. [labelOf] gives the
+/// text shown for an option, otherwise the option itself is shown.
 Future<String?> pickSheet(
   BuildContext context, {
   required String title,
   required List<String> options,
+  String Function(String option)? labelOf,
   String? note,
 }) => showNSheet<String>(
   context,
@@ -206,7 +208,7 @@ Future<String?> pickSheet(
     if (note != null) NSheetNote(note),
     for (final o in options)
       NOption(
-        label: o,
+        label: labelOf?.call(o) ?? o,
         last: o == options.last,
         onTap: () => Navigator.of(context).pop(o),
       ),
@@ -217,11 +219,9 @@ Future<String?> pickSheet(
 Future<void> showRadiusSheet(BuildContext context) async {
   await showNSheet<void>(
     context,
-    title: 'Discovery radius',
+    title: context.l10n.discoveryRadius,
     builder: (context, _) => [
-      const NMeta(
-        'You see posts, help requests, services and events within this distance of you. Your exact address is never shown.',
-      ),
+      NMeta(context.l10n.radiusExplainer),
       const SizedBox(height: 13),
       ValueListenableBuilder<int>(
         valueListenable: radiusKm,
@@ -233,9 +233,9 @@ Future<void> showRadiusSheet(BuildContext context) async {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                const NName('Within'),
+                NName(context.l10n.within),
                 Text(
-                  '$km km',
+                  context.l10n.km(km),
                   style: figtree(
                     16,
                     w: 700,
@@ -251,9 +251,9 @@ Future<void> showRadiusSheet(BuildContext context) async {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (final t in ['1 km', '20 km'])
+                for (final k in const [1, 20])
                   Text(
-                    t,
+                    context.l10n.km(k),
                     style: figtree(
                       12,
                       color: context.colors.muted,
@@ -267,7 +267,7 @@ Future<void> showRadiusSheet(BuildContext context) async {
               chips: [
                 for (final k in const [1, 2, 5, 10, 20])
                   NChip(
-                    label: '$k km',
+                    label: context.l10n.km(k),
                     selected: k == km,
                     onTap: () => radiusKm.value = k,
                   ),
@@ -277,12 +277,15 @@ Future<void> showRadiusSheet(BuildContext context) async {
         ),
       ),
       const SizedBox(height: 14),
-      NButton(label: 'Done', onPressed: () => Navigator.of(context).pop()),
+      NButton(
+        label: context.l10n.done,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
       const SizedBox(height: 4),
     ],
   );
   if (context.mounted) {
-    toast(context, 'Showing posts within ${radiusKm.value} km.');
+    toast(context, context.l10n.radiusChanged(radiusKm.value));
   }
 }
 
@@ -376,7 +379,7 @@ class _RadiusSlider extends StatelessWidget {
           max: 20,
           divisions: 19,
           value: math.max(1, km).toDouble(),
-          semanticFormatterCallback: (v) => '${v.round()} km',
+          semanticFormatterCallback: (v) => context.l10n.km(v.round()),
           onChanged: (v) => radiusKm.value = v.round(),
         ),
       ),
@@ -389,16 +392,16 @@ Future<void> showShareSheet(BuildContext context) async {
   final km = radiusKm.value;
   final picked = await showNSheet<String>(
     context,
-    title: 'Share',
+    title: context.l10n.share,
     builder: (context, _) => [
       for (final (icon, label, done) in [
         (
           NIcons.pin,
-          'Share to people within $km km',
-          'Shared to people within $km km.',
+          context.l10n.shareWithin(km),
+          context.l10n.sharedWithin(km),
         ),
-        (NIcons.chat, 'Send in a message', 'Sent to your chats.'),
-        (NIcons.link, 'Copy link', 'Link copied.'),
+        (NIcons.chat, context.l10n.sendInMessage, context.l10n.sentToChats),
+        (NIcons.link, context.l10n.copyLink, context.l10n.linkCopied),
       ])
         NOption(
           icon: icon,
@@ -414,13 +417,13 @@ Future<void> showShareSheet(BuildContext context) async {
 Future<void> showMuteSheet(BuildContext context, String name) async {
   final picked = await pickSheet(
     context,
-    title: 'Mute $name',
-    note:
-        'You won’t get alerts from them. Messages still arrive in your inbox.',
-    options: const ['8 hours', '24 hours', 'Until I turn it back on'],
+    title: context.l10n.muteName(name),
+    note: context.l10n.muteNote,
+    options: const ['h8', 'h24', 'forever'],
+    labelOf: context.l10n.muteFor,
   );
   if (picked != null && context.mounted) {
-    toast(context, 'Muted $name: ${picked.toLowerCase()}.');
+    toast(context, context.l10n.mutedToast(picked, name));
   }
 }
 
@@ -432,14 +435,14 @@ Future<bool> confirmBlock(
 ) async {
   final yes = await confirmSheet(
     context,
-    title: 'Block $name?',
-    note: 'They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.',
-    confirm: 'Block',
+    title: context.l10n.blockNameQuestion(name),
+    note: context.l10n.blockNote,
+    confirm: context.l10n.block,
   );
   if (!yes) return false;
   store.update(() => store.blocked[name] = initials);
   if (context.mounted) {
-    toast(context, '$name blocked. They cannot message you.');
+    toast(context, context.l10n.blockedToast(name));
   }
   return true;
 }
@@ -447,16 +450,16 @@ Future<bool> confirmBlock(
 Future<void> showReportSheet(BuildContext context) async {
   final picked = await pickSheet(
     context,
-    title: 'Report post',
-    note: 'Why are you reporting this? Reports are reviewed by moderators. The author is not told who reported.',
-    options: const [
-      'Spam or misleading',
-      'Harassment',
-      'Unsafe or illegal offer',
-      'Something else',
+    title: context.l10n.reportPost,
+    note: context.l10n.reportNote,
+    options: [
+      context.l10n.reportSpam,
+      context.l10n.reportHarassment,
+      context.l10n.reportUnsafe,
+      context.l10n.reportOther,
     ],
   );
   if (picked != null && context.mounted) {
-    toast(context, 'Thanks. Report sent to moderators.');
+    toast(context, context.l10n.reportThanks);
   }
 }

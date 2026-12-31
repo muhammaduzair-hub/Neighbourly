@@ -63,17 +63,17 @@ class _TabBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
 
-  static const _tabs = [
-    (NTabIcons.home, 'Home'),
-    (NTabIcons.explore, 'Explore'),
-    (NTabIcons.create, 'Create'),
-    (NTabIcons.messages, 'Messages'),
-    (NTabIcons.profile, 'Profile'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final l = context.l10n;
+    final tabs = [
+      (NTabIcons.home, l.home),
+      (NTabIcons.explore, l.explore),
+      (NTabIcons.create, l.create),
+      (NTabIcons.messages, l.messages),
+      (NTabIcons.profile, l.profile),
+    ];
     return ClipRect(
       child: BackdropFilter(
         filter: frost(22, 1.7),
@@ -86,7 +86,7 @@ class _TabBar extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, box) {
-              final w = box.maxWidth / _tabs.length;
+              final w = box.maxWidth / tabs.length;
               return Stack(
                 children: [
                   AnimatedPositioned(
@@ -116,7 +116,7 @@ class _TabBar extends StatelessWidget {
                     height: 51,
                     child: Row(
                       children: [
-                        for (final (i, (icon, label)) in _tabs.indexed)
+                        for (final (i, (icon, label)) in tabs.indexed)
                           Expanded(
                             child: Semantics(
                               selected: i == index,

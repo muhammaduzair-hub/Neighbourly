@@ -151,34 +151,4 @@ class NearbyItem {
 
   double get km => post?.km ?? help?.km ?? event!.km;
   String get title => post?.text ?? help?.title ?? event!.title;
-  String get kind => post != null
-      ? 'Post'
-      : help != null
-      ? 'Help'
-      : 'Event';
 }
-
-/// `0.4`, `3.2`, `5`: no trailing `.0`.
-String kmText(num km) =>
-    km == km.roundToDouble() ? '${km.round()}' : km.toString();
-
-/// `Rs 4,500`: all money is in PKR.
-String pkr(num n) =>
-    'Rs ${n.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',')}';
-
-/// `Sat 3 Jan`.
-String dayText(DateTime d) =>
-    '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
-
-/// `Sat 7:05 am`, the way event times are written.
-String eventTimeText(DateTime d) {
-  final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  final minute = d.minute.toString().padLeft(2, '0');
-  return '${_days[d.weekday - 1]} $hour:$minute ${d.hour < 12 ? 'am' : 'pm'}';
-}
-
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];

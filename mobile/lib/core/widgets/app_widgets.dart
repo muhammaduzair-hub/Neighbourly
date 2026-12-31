@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -9,6 +10,7 @@ import 'app_icons.dart';
 import 'glass.dart';
 import 'scenes.dart';
 
+export '../../l10n/l10n.dart';
 export '../theme/app_colors.dart' show AppColors, AppColorsX;
 export '../theme/app_theme.dart' show figtree;
 export 'app_icons.dart' show NIcon, NIcons;
@@ -60,7 +62,7 @@ class NThemeToggle extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return NIconButton(
       icon: NIcons.theme,
-      tooltip: 'Toggle light and dark theme',
+      tooltip: context.l10n.toggleTheme,
       onPressed: () =>
           _revealTheme(context, dark ? ThemeMode.light : ThemeMode.dark),
     );
@@ -326,7 +328,7 @@ class NAvatarStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Some participants',
+    label: context.l10n.someParticipants,
     child: SizedBox(
       width: people.isEmpty ? 0 : 32 + (32 - overlap) * (people.length - 1),
       height: 32,
@@ -886,8 +888,10 @@ class _NFieldState extends State<NField> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   alignment: Alignment.center,
                   child: Text(
-                    _hidden ? 'Show' : 'Hide',
-                    semanticsLabel: _hidden ? 'Show password' : 'Hide password',
+                    _hidden ? context.l10n.show : context.l10n.hide,
+                    semanticsLabel: _hidden
+                        ? context.l10n.showPassword
+                        : context.l10n.hidePassword,
                     style: figtree(13, w: 600, color: c.primary),
                   ),
                 ),
@@ -994,10 +998,7 @@ class NPhotoAdd extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Press(
-      onTap: () => toast(
-        context,
-        'Photo picker opens here. Photos are cropped and compressed.',
-      ),
+      onTap: () => toast(context, context.l10n.photoPickerSoon),
       radius: 12,
       child: Glass(
         radius: 12,
@@ -1026,10 +1027,14 @@ class NSegPick extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
+    this.labelOf,
   });
 
   final List<String> options;
   final String? selected;
+
+  /// Text shown for an option; the option itself when null.
+  final String Function(String option)? labelOf;
   final ValueChanged<String> onChanged;
 
   @override
@@ -1071,7 +1076,7 @@ class NSegPick extends StatelessWidget {
                       child: Center(
                         heightFactor: 1,
                         child: Text(
-                          options[i],
+                          labelOf?.call(options[i]) ?? options[i],
                           style: figtree(
                             14,
                             w: 600,
@@ -1416,7 +1421,7 @@ class NMedia extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
-    label: 'Photo of the riverside path',
+    label: context.l10n.riversidePhoto,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: const SizedBox(height: 190, child: NScene(NScenes.river)),
@@ -1528,18 +1533,10 @@ class NPasswordMeter extends StatelessWidget {
     final (filled, color, label) = switch (password.isEmpty
         ? -1
         : score(password)) {
-      -1 => (
-        1,
-        AppColors.meterWeak,
-        'Use 8+ characters with letters and a number.',
-      ),
-      <= 1 => (
-        1,
-        AppColors.meterWeak,
-        'Weak. Add length and a mix of letters and numbers.',
-      ),
-      2 => (2, AppColors.star, 'Moderate. Good. Longer is stronger.'),
-      _ => (3, AppColors.meterStrong, 'Strong password.'),
+      -1 => (1, AppColors.meterWeak, context.l10n.passwordHint),
+      <= 1 => (1, AppColors.meterWeak, context.l10n.passwordWeak),
+      2 => (2, AppColors.star, context.l10n.passwordModerate),
+      _ => (3, AppColors.meterStrong, context.l10n.passwordStrong),
     };
     return Padding(
       padding: const EdgeInsets.only(top: 10),
