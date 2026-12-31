@@ -1,290 +1,227 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/mock/mock_data.dart';
+import '../../../core/state/app_state.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/page_shell.dart';
+import '../../events/presentation/event_page.dart';
+import '../../orders/presentation/order_page.dart';
+import 'chat_page.dart';
 
-/// Inbox (prototype `messages`): Chats and Activity segments.
+/// Chats and activity.
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key});
+  const MessagesPage({super.key, this.activity = false});
+
+  final bool activity;
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  int _seg = 0;
+  late int _segment = widget.activity ? 1 : 0;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: NTitle('Messages')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => TabScaffold(
+        title: 'Messages',
         children: [
           NSegControl(
             options: const ['Chats', 'Activity'],
-            selected: _seg,
-            onChanged: (i) => setState(() => _seg = i),
+            selected: _segment,
+            onChanged: (i) => setState(() => _segment = i),
           ),
-          if (_seg == 0) ..._chats(context) else ..._activity(context),
+          if (_segment == 0)
+            for (final c in store.chats)
+              if (!store.isBlocked(c.name)) _ChatRow(chat: c),
+          if (_segment == 1) ..._activity(),
         ],
       ),
     );
   }
 
-  List<Widget> _chats(BuildContext context) {
-    final t = Theme.of(context);
+  List<Widget> _activity() {
+    final unread = store.notifs.where((n) => n.unread).length;
     return [
-      for (final c in mockChats)
-        InkWell(
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => ChatPage(name: c.name))),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.dividerColor)),
-            ),
-            child: Row(
-              children: [
-                NAvatar(initials: c.initials, size: 44),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(c.name, style: t.textTheme.labelLarge),
-                          ),
-                          Text(c.time, style: t.textTheme.bodySmall),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        c.preview,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.textTheme.bodySmall?.copyWith(fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-                if (c.unread > 0) ...[
-                  const SizedBox(width: 8),
-                  NBadge(label: '${c.unread}', solid: true),
-                ],
-              ],
-            ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          NMeta('$unread unread'),
+          NLink(
+            'Mark all read',
+            muted: true,
+            onTap: unread == 0
+                ? null
+                : () {
+                    store.update(() {
+                      for (final n in store.notifs) {
+                        n.unread = false;
+                      }
+                    });
+                    toast(context, 'All caught up.');
+                  },
           ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      for (final n in store.notifs)
+        _NotifRow(
+          notif: n,
+          onTap: () {
+            store.update(() => n.unread = false);
+            switch (n.target) {
+              case NotifTarget.order:
+                openPage<void>(context, const OrderPage());
+              case NotifTarget.chat:
+                openPage<void>(context, ChatPage(chat: store.chat('ravi')));
+              case NotifTarget.event:
+                openPage<void>(
+                  context,
+                  EventPage(event: store.events.firstWhere((e) => !e.mine)),
+                );
+              case NotifTarget.home:
+                homeTab.value = 0;
+            }
+          },
         ),
     ];
   }
+}
 
-  List<Widget> _activity(BuildContext context) {
-    final t = Theme.of(context);
-    return [
-      for (final n in mockNotifs)
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({required this.chat});
+
+  final MockChat chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Press(
+        onTap: () => openPage<void>(context, ChatPage(chat: chat)),
+        child: Glass(
+          edge: AppColors.cardEdge,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: t.colorScheme.surface,
-            borderRadius: BorderRadius.circular(2),
-            border: Border.all(
-              color: n.unread ? t.colorScheme.primary : t.dividerColor,
-            ),
-          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: t.colorScheme.primaryContainer,
-                ),
-                child: Icon(
-                  Icons.notifications_none,
-                  size: 18,
-                  color: t.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
+              NAvatar(initials: chat.initials),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      n.text,
-                      style: t.textTheme.bodyMedium?.copyWith(
-                        fontWeight: n.unread
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
+                    Row(
+                      spacing: 10,
+                      children: [
+                        Expanded(child: NName(chat.name)),
+                        NMeta(chat.time),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(n.time.toUpperCase(), style: t.textTheme.labelSmall),
+                    Text(
+                      chat.last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: figtree(14, color: c.muted),
+                    ),
                   ],
                 ),
               ),
-              if (n.unread)
+              if (chat.unread > 0)
                 Container(
-                  width: 9,
-                  height: 9,
-                  margin: const EdgeInsets.only(top: 6),
+                  constraints: const BoxConstraints(minWidth: 22),
+                  height: 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: t.colorScheme.secondary,
+                    color: c.primary,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      '${chat.unread}',
+                      semanticsLabel: '${chat.unread} unread',
+                      style: figtree(12, w: 700, color: c.onPrimary),
+                    ),
                   ),
                 ),
             ],
           ),
         ),
-    ];
-  }
-}
-
-/// Chat thread (prototype `chat`): bubbles and a pinned composer.
-class ChatPage extends StatelessWidget {
-  const ChatPage({super.key, required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(name)),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                for (final m in mockThreads[name] ?? const <MockMessage>[])
-                  _Bubble(message: m),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: t.colorScheme.surface,
-              border: Border(top: BorderSide(color: t.dividerColor)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: TextField(
-                        textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(
-                          hintText: 'Write a message',
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 11,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(999),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(999),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(999),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () {},
-                      style: FilledButton.styleFrom(
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
-                      child: const Text(
-                        'Send',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+class _NotifRow extends StatelessWidget {
+  const _NotifRow({required this.notif, required this.onTap});
 
-  final MockMessage message;
+  final MockNotif notif;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final mine = message.fromMe;
-    final maxWidth = MediaQuery.sizeOf(context).width * 0.78;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
-          decoration: BoxDecoration(
-            color: mine ? t.colorScheme.primary : t.colorScheme.surface,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(18),
-              topRight: const Radius.circular(18),
-              bottomLeft: Radius.circular(mine ? 18 : 6),
-              bottomRight: Radius.circular(mine ? 6 : 18),
+    final c = context.colors;
+    return NCard(
+      padding: const EdgeInsets.all(14),
+      gap: 10,
+      border: notif.unread ? c.primary : null,
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              shape: BoxShape.circle,
             ),
-            border: mine ? null : Border.all(color: t.dividerColor),
+            child: NIcon(
+              NIcons.values.byName(notif.icon),
+              size: 20.8,
+              filled: notif.icon == 'heart' || notif.icon == 'star',
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                message.text,
-                style: t.textTheme.bodyMedium?.copyWith(
-                  color: mine
-                      ? t.colorScheme.onPrimary
-                      : t.colorScheme.onSurface,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  notif.text,
+                  style: figtree(
+                    15,
+                    w: notif.unread ? 600 : 400,
+                    lh: 1.4,
+                    color: c.text,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                message.time,
-                style: t.textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  color: mine
-                      ? t.colorScheme.onPrimary.withValues(alpha: 0.7)
-                      : t.textTheme.bodySmall?.color,
+                SizedBox(
+                  height: 19,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: NMeta(notif.when),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          if (notif.unread)
+            Container(
+              width: 9,
+              height: 9,
+              margin: const EdgeInsets.only(top: 8),
+              decoration: BoxDecoration(
+                color: c.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
       ),
     );
   }

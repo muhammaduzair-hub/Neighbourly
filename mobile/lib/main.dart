@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/state/app_state.dart';
 import 'core/theme/app_theme.dart';
@@ -9,7 +10,9 @@ void main() {
 }
 
 class NeighbourlyApp extends StatelessWidget {
-  const NeighbourlyApp({super.key});
+  const NeighbourlyApp({super.key, this.home = const WelcomePage()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +24,14 @@ class NeighbourlyApp extends StatelessWidget {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: mode,
-        home: const WelcomePage(),
+        // No app bar sets the status bar style, so match it to the sky here.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: child!,
+        ),
+        home: home,
       ),
     );
   }

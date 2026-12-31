@@ -1,0 +1,462 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../state/app_state.dart';
+import 'app_widgets.dart';
+import 'page_shell.dart';
+
+/// Frosted bottom sheet with a handle and a title. [builder] gets a `setState`
+/// for controls inside the sheet; pop the context to close it.
+Future<T?> showNSheet<T>(
+  BuildContext context, {
+  required String title,
+  required List<Widget> Function(BuildContext context, StateSetter setState)
+  builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    elevation: 0,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.scrim,
+    constraints: const BoxConstraints(maxWidth: 640),
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 380),
+      curve: Cubic(.2, .8, .2, 1),
+    ),
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) {
+        final c = context.colors;
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            child: BackdropFilter(
+              filter: frost(34, 1.6),
+              child: CustomPaint(
+                foregroundPainter: _SheetEdge(c.line),
+                child: ColoredBox(
+                  color: c.solid.withValues(alpha: .8),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      11,
+                      20,
+                      bottomInset(context, 20),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: c.field,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(title, style: figtree(18, w: 700, color: c.text)),
+                        const SizedBox(height: 10),
+                        ...builder(context, setState),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// 1 px lit rim that follows the rounded top edge and fades down the corners,
+/// the way a browser draws a top-only border on rounded corners.
+class _SheetEdge extends CustomPainter {
+  const _SheetEdge(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = Radius.circular(30);
+    final outer = RRect.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: r,
+      topRight: r,
+    );
+    final inner = RRect.fromRectAndCorners(
+      Rect.fromLTRB(0, 1, size.width, size.height),
+      topLeft: const Radius.elliptical(30, 29),
+      topRight: const Radius.elliptical(30, 29),
+    );
+    canvas.drawDRRect(outer, inner, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SheetEdge old) => old.color != color;
+}
+
+/// Row in a sheet or on Profile: icon, label, optional trailing text.
+class NOption extends StatelessWidget {
+  const NOption({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.meta,
+    this.danger = false,
+    this.last = false,
+    this.solidLine = false,
+  });
+
+  final NIcons? icon;
+  final String label;
+  final String? meta;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool last;
+
+  /// Profile rows use a 1 px glass line instead of the hairline.
+  final bool solidLine;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = danger ? c.danger : c.text;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+        decoration: last
+            ? null
+            : hairlineBelow(solidLine ? c.line : c.field, solidLine ? 1 : .5),
+        child: Row(
+          spacing: 12,
+          children: [
+            if (icon != null) NIcon(icon!, size: 22, color: color),
+            Expanded(
+              child: Text(label, style: figtree(16, color: color)),
+            ),
+            if (meta != null) NMeta(meta!),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Muted paragraph under a sheet title.
+class NSheetNote extends StatelessWidget {
+  const NSheetNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.only(bottom: 13), child: NMeta(text));
+}
+
+/// Yes/no sheet. Resolves to true only when [confirm] is pressed.
+Future<bool> confirmSheet(
+  BuildContext context, {
+  required String title,
+  required String note,
+  required String confirm,
+  String cancel = 'Cancel',
+  bool danger = true,
+}) async {
+  final yes = await showNSheet<bool>(
+    context,
+    title: title,
+    builder: (context, _) => [
+      NSheetNote(note),
+      NButton(
+        kind: danger ? NButtonKind.danger : NButtonKind.primary,
+        label: confirm,
+        onPressed: () => Navigator.of(context).pop(true),
+      ),
+      const SizedBox(height: 10),
+      NButton.ghost(
+        label: cancel,
+        onPressed: () => Navigator.of(context).pop(false),
+      ),
+    ],
+  );
+  return yes ?? false;
+}
+
+/// Sheet of plain choices; resolves to the picked label.
+Future<String?> pickSheet(
+  BuildContext context, {
+  required String title,
+  required List<String> options,
+  String? note,
+}) => showNSheet<String>(
+  context,
+  title: title,
+  builder: (context, _) => [
+    if (note != null) NSheetNote(note),
+    for (final o in options)
+      NOption(
+        label: o,
+        last: o == options.last,
+        onTap: () => Navigator.of(context).pop(o),
+      ),
+  ],
+);
+
+/// Discovery radius picker: slider plus quick choices.
+Future<void> showRadiusSheet(BuildContext context) async {
+  await showNSheet<void>(
+    context,
+    title: 'Discovery radius',
+    builder: (context, _) => [
+      const NMeta(
+        'You see posts, help requests, services and events within this distance of you. Your exact address is never shown.',
+      ),
+      const SizedBox(height: 13),
+      ValueListenableBuilder<int>(
+        valueListenable: radiusKm,
+        builder: (context, km, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                const NName('Within'),
+                Text(
+                  '$km km',
+                  style: figtree(
+                    16,
+                    w: 700,
+                    color: context.colors.text,
+                    tabular: true,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _RadiusSlider(km: km),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final t in ['1 km', '20 km'])
+                  Text(
+                    t,
+                    style: figtree(
+                      12,
+                      color: context.colors.muted,
+                      tabular: true,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            NChipRow(
+              chips: [
+                for (final k in const [1, 2, 5, 10, 20])
+                  NChip(
+                    label: '$k km',
+                    selected: k == km,
+                    onTap: () => radiusKm.value = k,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      NButton(label: 'Done', onPressed: () => Navigator.of(context).pop()),
+      const SizedBox(height: 4),
+    ],
+  );
+  if (context.mounted) {
+    toast(context, 'Showing posts within ${radiusKm.value} km.');
+  }
+}
+
+/// The design's track: runs to the thumb's outer edge, with a thin outline.
+class _TrackShape extends RoundedRectSliderTrackShape {
+  const _TrackShape();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) {
+    final rect = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+    );
+    final track = RRect.fromLTRBR(
+      rect.left - 8,
+      rect.top,
+      rect.right + 8,
+      rect.bottom,
+      const Radius.circular(4),
+    );
+    final rtl = textDirection == TextDirection.rtl;
+    context.canvas
+      ..drawRRect(track, Paint()..color = sliderTheme.inactiveTrackColor!)
+      ..drawRRect(
+        track.deflate(.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = const Color(0xFFB2B2B2),
+      )
+      ..save()
+      ..clipRect(
+        rtl
+            ? Rect.fromLTRB(
+                thumbCenter.dx,
+                track.top,
+                track.right,
+                track.bottom,
+              )
+            : Rect.fromLTRB(
+                track.left,
+                track.top,
+                thumbCenter.dx,
+                track.bottom,
+              ),
+      )
+      ..drawRRect(track, Paint()..color = sliderTheme.activeTrackColor!)
+      ..restore();
+  }
+}
+
+class _RadiusSlider extends StatelessWidget {
+  const _RadiusSlider({required this.km});
+
+  final int km;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SizedBox(
+      height: 16,
+      child: SliderTheme(
+        data: SliderThemeData(
+          trackHeight: 8,
+          activeTrackColor: c.primary,
+          inactiveTrackColor: const Color(0xFFEFEFEF),
+          thumbColor: c.primary,
+          overlayShape: SliderComponentShape.noOverlay,
+          thumbShape: const RoundSliderThumbShape(
+            enabledThumbRadius: 8,
+            elevation: 0,
+            pressedElevation: 0,
+          ),
+          tickMarkShape: SliderTickMarkShape.noTickMark,
+          trackShape: const _TrackShape(),
+        ),
+        child: Slider(
+          min: 1,
+          max: 20,
+          divisions: 19,
+          value: math.max(1, km).toDouble(),
+          semanticFormatterCallback: (v) => '${v.round()} km',
+          onChanged: (v) => radiusKm.value = v.round(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Share options for a post or event.
+Future<void> showShareSheet(BuildContext context) async {
+  final km = radiusKm.value;
+  final picked = await showNSheet<String>(
+    context,
+    title: 'Share',
+    builder: (context, _) => [
+      for (final (icon, label, done) in [
+        (
+          NIcons.pin,
+          'Share to people within $km km',
+          'Shared to people within $km km.',
+        ),
+        (NIcons.chat, 'Send in a message', 'Sent to your chats.'),
+        (NIcons.link, 'Copy link', 'Link copied.'),
+      ])
+        NOption(
+          icon: icon,
+          label: label,
+          last: icon == NIcons.link,
+          onTap: () => Navigator.of(context).pop(done),
+        ),
+    ],
+  );
+  if (picked != null && context.mounted) toast(context, picked);
+}
+
+Future<void> showMuteSheet(BuildContext context, String name) async {
+  final picked = await pickSheet(
+    context,
+    title: 'Mute $name',
+    note:
+        'You won’t get alerts from them. Messages still arrive in your inbox.',
+    options: const ['8 hours', '24 hours', 'Until I turn it back on'],
+  );
+  if (picked != null && context.mounted) {
+    toast(context, 'Muted $name: ${picked.toLowerCase()}.');
+  }
+}
+
+/// Asks, then hides the neighbour everywhere. Resolves to true when blocked.
+Future<bool> confirmBlock(
+  BuildContext context,
+  String name,
+  String initials,
+) async {
+  final yes = await confirmSheet(
+    context,
+    title: 'Block $name?',
+    note: 'They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.',
+    confirm: 'Block',
+  );
+  if (!yes) return false;
+  store.update(() => store.blocked[name] = initials);
+  if (context.mounted) {
+    toast(context, '$name blocked. They cannot message you.');
+  }
+  return true;
+}
+
+Future<void> showReportSheet(BuildContext context) async {
+  final picked = await pickSheet(
+    context,
+    title: 'Report post',
+    note: 'Why are you reporting this? Reports are reviewed by moderators. The author is not told who reported.',
+    options: const [
+      'Spam or misleading',
+      'Harassment',
+      'Unsafe or illegal offer',
+      'Something else',
+    ],
+  );
+  if (picked != null && context.mounted) {
+    toast(context, 'Thanks. Report sent to moderators.');
+  }
+}

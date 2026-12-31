@@ -4,11 +4,35 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/state/app_state.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/page_shell.dart';
 import '../../onboarding/presentation/onboarding_page.dart';
 import '../../shell/presentation/home_shell.dart';
 
-/// Welcome, sign in and sign up (prototype `welcome`, `signin`, `signup`). UI only: no auth call yet.
+/// Welcome, sign in, sign up, email code and password reset. UI only: no auth
+/// call yet, so any valid email and an 8+ character password signs in.
+
+const _easeOut = Cubic(.2, .8, .2, 1);
+
+bool _emailOk(String s) =>
+    RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(s.trim());
+
+/// First letter, dots, then the domain.
+String _maskEmail(String e) {
+  final at = e.indexOf('@');
+  return at < 1 ? 'your email' : '${e[0]}•••${e.substring(at)}';
+}
+
+/// Back to Welcome with nothing left behind it.
+void signOut(BuildContext context, String message) {
+  homeTab.value = 0;
+  toast(context, message);
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => const WelcomePage()),
+    (_) => false,
+  );
+}
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -17,17 +41,16 @@ class WelcomePage extends StatefulWidget {
   State<WelcomePage> createState() => _WelcomePageState();
 }
 
-/// Plays the prototype's welcome sequence (design/prototype/variants/luxury-noir.html):
-/// the N mark springs in, the headline types out (42 ms per character, blinking
-/// caret), then the two buttons rise in at 1.4 s. Reduce-motion shows the final state.
+/// Plays the prototype's welcome sequence: the N mark springs in, the headline
+/// types out (42 ms per character, blinking caret), then the two buttons rise
+/// in at 1.4 s. Reduce-motion shows the final state.
 class _WelcomePageState extends State<WelcomePage>
     with TickerProviderStateMixin {
   static const _headline =
       'Your Neighbourhood. Your Community. Your Opportunities.';
   static const _typeStep = Duration(milliseconds: 42);
   static const _riseDelay = Duration(milliseconds: 1400);
-  static const _spring = Cubic(0.34, 1.56, 0.64, 1);
-  static const _easeOut = Cubic(0.2, 0.8, 0.2, 1);
+  static const _spring = Cubic(.34, 1.56, .64, 1);
 
   late final AnimationController _mark = AnimationController(
     vsync: this,
@@ -44,7 +67,6 @@ class _WelcomePageState extends State<WelcomePage>
   Timer? _typer;
   Timer? _riseTimer;
   int _chars = 0;
-  bool _reduced = false;
   bool _started = false;
 
   @override
@@ -52,8 +74,7 @@ class _WelcomePageState extends State<WelcomePage>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _reduced = MediaQuery.disableAnimationsOf(context);
-    if (_reduced) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _mark.value = 1;
       _rise.value = 1;
       _chars = _headline.length;
@@ -62,13 +83,10 @@ class _WelcomePageState extends State<WelcomePage>
     _mark.forward();
     _caret.repeat();
     _typer = Timer.periodic(_typeStep, (timer) {
-      if (!mounted) return;
       setState(() => _chars = math.min(_chars + 1, _headline.length));
       if (_chars == _headline.length) timer.cancel();
     });
-    _riseTimer = Timer(_riseDelay, () {
-      if (mounted) _rise.forward();
-    });
+    _riseTimer = Timer(_riseDelay, _rise.forward);
   }
 
   @override
@@ -83,189 +101,420 @@ class _WelcomePageState extends State<WelcomePage>
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final muted = t.textTheme.bodySmall?.color;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 40),
-              AnimatedBuilder(
-                animation: _mark,
-                child: const _Mark(),
-                builder: (_, child) {
-                  final c = _spring.transform(_mark.value);
-                  return Transform.rotate(
-                    angle: -12 * math.pi / 180 * (1 - c),
-                    child: Transform.scale(
-                      scale: 0.4 + 0.6 * c,
-                      child: Opacity(
-                        opacity: _mark.value.clamp(0.0, 1.0),
-                        child: child,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 22),
-              AnimatedBuilder(
-                animation: _caret,
-                builder: (_, _) {
-                  final caretOn = !_reduced && _caret.value < 0.5;
-                  return Text.rich(
-                    TextSpan(
-                      style: t.textTheme.displaySmall,
-                      children: [
-                        TextSpan(text: _headline.substring(0, _chars)),
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Opacity(
-                            opacity: caretOn ? 1 : 0,
-                            child: Container(
-                              width: 2,
-                              height: 30,
-                              margin: const EdgeInsets.only(left: 3),
-                              color: t.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Connect with the people next door, help each other out, and find trusted local services.',
-                style: t.textTheme.bodyMedium?.copyWith(color: muted),
-              ),
-              const Spacer(),
-              AnimatedBuilder(
-                animation: _rise,
-                builder: (_, child) {
-                  final c = _easeOut.transform(_rise.value);
-                  return Opacity(
-                    opacity: c,
-                    child: Transform.translate(
-                      offset: Offset(0, 14 * (1 - c)),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    NButton(
-                      label: 'Create account',
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SignUpPage()),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    NButton(
-                      label: 'I already have an account',
-                      ghost: true,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SignInPage()),
-                      ),
-                    ),
-                  ],
+    final c = context.colors;
+    final headline = figtree(28, w: 600, lh: 1.2, ls: -.8, color: c.text);
+    return _AuthFrame(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedBuilder(
+            animation: _mark,
+            child: const _Mark(),
+            builder: (_, child) {
+              final v = _spring.transform(_mark.value);
+              return Transform.rotate(
+                angle: -12 * math.pi / 180 * (1 - v),
+                child: Transform.scale(
+                  scale: .4 + .6 * v,
+                  child: Opacity(opacity: _mark.value, child: child),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Center(
-                child: Text(
-                  'By continuing you agree to the Terms and Privacy Policy.',
-                  textAlign: TextAlign.center,
-                  style: t.textTheme.bodySmall,
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
+              );
+            },
           ),
-        ),
+          const SizedBox(height: 22),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 100.8),
+            child: Semantics(
+              header: true,
+              label: _headline,
+              excludeSemantics: true,
+              child: AnimatedBuilder(
+                animation: _caret,
+                builder: (_, _) => Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: _headline.substring(0, _chars)),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Container(
+                          width: 2,
+                          height: 28,
+                          margin: const EdgeInsets.only(left: 3),
+                          color: _caret.value < .5
+                              ? c.primary
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: headline,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Connect with the people next door, help each other out, and find trusted local services.',
+            style: figtree(15, lh: 1.5, color: c.muted),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+      bottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedBuilder(
+            animation: _rise,
+            builder: (_, child) {
+              final v = _easeOut.transform(_rise.value);
+              return Opacity(
+                opacity: v,
+                child: Transform.translate(
+                  offset: Offset(0, 14 * (1 - v)),
+                  child: child,
+                ),
+              );
+            },
+            child: Column(
+              spacing: 10,
+              children: [
+                NButton(
+                  label: 'Create account',
+                  onPressed: () => openPage<void>(context, const SignUpPage()),
+                ),
+                NButton.ghost(
+                  label: 'I already have an account',
+                  onPressed: () => openPage<void>(context, const SignInPage()),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 36),
+          Text(
+            'By continuing you agree to the Terms and Privacy Policy.',
+            textAlign: TextAlign.center,
+            style: figtree(14, color: c.muted),
+          ),
+          const SizedBox(height: 14),
+        ],
       ),
     );
   }
 }
 
-/// Square 72 px "N" mark with the Noir gradient.
+/// Glass square with the letter N.
 class _Mark extends StatelessWidget {
   const _Mark();
 
   @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Container(
-      width: 72,
-      height: 72,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [s.primary, s.secondary],
+  Widget build(BuildContext context) => Glass(
+    radius: 22,
+    raised: true,
+    child: SizedBox.square(
+      dimension: 70,
+      child: Center(
+        child: Text(
+          'N',
+          style: figtree(34, w: 700, color: context.colors.primary),
         ),
       ),
-      child: Text(
-        'N',
-        style: TextStyle(
-          fontFamily: 'Georgia',
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          color: s.onPrimary,
+    ),
+  );
+}
+
+/// Sky, page padding, and content that fills the screen but scrolls when the
+/// keyboard is up. [bottom] sits at the end of the page.
+class _AuthFrame extends StatelessWidget {
+  const _AuthFrame({required this.top, this.bottom});
+
+  final Widget top;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = EdgeInsets.fromLTRB(
+      24,
+      topInset(context, 58),
+      24,
+      bottomInset(context, 28),
+    );
+    return SkyBackground(
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: padding,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(0, box.maxHeight - padding.vertical),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [top, ?bottom],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class SignInPage extends StatelessWidget {
-  const SignInPage({super.key});
+/// Back button, heading, lead and a form with an error line above its action.
+class _AuthForm extends StatefulWidget {
+  const _AuthForm({
+    super.key,
+    required this.title,
+    required this.lead,
+    required this.fields,
+    required this.action,
+    this.error = '',
+    this.errorTop = 0,
+    this.after,
+    this.footer,
+  });
+
+  final String title;
+
+  /// `**bold**` parts are emphasised.
+  final String lead;
+  final List<Widget> fields;
+  final Widget action;
+  final String error;
+
+  /// Extra space above the error line.
+  final double errorTop;
+  final Widget? after;
+  final Widget? footer;
+
+  @override
+  State<_AuthForm> createState() => _AuthFormState();
+}
+
+class _AuthFormState extends State<_AuthForm>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+
+  /// Draws attention to a rejected form.
+  void shake() {
+    if (!MediaQuery.disableAnimationsOf(context)) _shake.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return _AuthScaffold(
+    final c = context.colors;
+    return _AuthFrame(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: NIconButton(
+              icon: NIcons.left,
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          const SizedBox(height: 22),
+          _Heading(widget.title),
+          const SizedBox(height: 10),
+          _Lead(widget.lead),
+          // 20 px in the design, less what whole-pixel line heights add above.
+          const SizedBox(height: 19),
+          AnimatedBuilder(
+            animation: _shake,
+            builder: (_, child) {
+              final t = _shake.value;
+              return Transform.translate(
+                offset: Offset(math.sin(t * math.pi * 4) * 7 * (1 - t), 0),
+                child: child,
+              );
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...widget.fields,
+                Container(
+                  constraints: const BoxConstraints(minHeight: 20),
+                  margin: EdgeInsets.only(top: widget.errorTop, bottom: 10),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      widget.error,
+                      style: figtree(14, color: c.danger),
+                    ),
+                  ),
+                ),
+                widget.action,
+              ],
+            ),
+          ),
+          ?widget.after,
+        ],
+      ),
+      bottom: widget.footer,
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.align});
+
+  final String text;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      textAlign: align,
+      style: figtree(28, w: 600, lh: 1.2, ls: -.8, color: context.colors.text),
+    ),
+  );
+}
+
+class _Lead extends StatelessWidget {
+  const _Lead(this.text, {this.align});
+
+  final String text;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    boldParts(text),
+    textAlign: align,
+    style: figtree(15, lh: 1.5, color: context.colors.muted),
+  );
+}
+
+/// Note that explains the mock sign-in. Remove once auth is wired in.
+class _Demo extends StatelessWidget {
+  const _Demo(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+    radius: 12,
+    margin: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    child: Text.rich(
+      boldParts(text),
+      style: figtree(12, lh: 1.4, color: context.colors.muted),
+    ),
+  );
+}
+
+class SignInPage extends StatefulWidget {
+  const SignInPage({super.key});
+
+  @override
+  State<SignInPage> createState() => _SignInPageState();
+}
+
+class _SignInPageState extends State<SignInPage> {
+  static const _noAccount =
+      'No account found for that email. Create an account?';
+
+  final _form = GlobalKey<_AuthFormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  String _error = '';
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final error = !_emailOk(_email.text)
+        ? 'Enter a valid email, like name@example.com.'
+        : _password.text.length < 8
+        ? 'Password must be at least 8 characters.'
+        : _email.text.toLowerCase().contains('nobody')
+        ? _noAccount
+        : '';
+    setState(() => _error = error);
+    if (error.isNotEmpty) {
+      _form.currentState?.shake();
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => const DonePage(message: 'You’re in', next: HomeShell()),
+      ),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthForm(
+      key: _form,
       title: 'Welcome back',
       lead: 'Sign in with the email you used to join.',
-      children: [
-        const NField(
+      error: _error,
+      errorTop: 4,
+      fields: [
+        NField(
           label: 'Email',
           hint: 'name@example.com',
+          controller: _email,
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
-        const SizedBox(height: 16),
-        const NField(
+        NField(
           label: 'Password',
           hint: 'At least 8 characters',
+          controller: _password,
           obscure: true,
           action: TextInputAction.done,
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () {},
-            child: const Text('Forgot password?'),
+        // Tucked 6 px up under the password field.
+        SizedBox(
+          height: 38,
+          child: OverflowBox(
+            alignment: Alignment.bottomRight,
+            minWidth: 0,
+            minHeight: 44,
+            maxHeight: 44,
+            child: NLink(
+              'Forgot password?',
+              onTap: () => openPage<void>(context, const ForgotPage()),
+            ),
           ),
         ),
       ],
-      action: NButton(
-        label: 'Sign in',
-        onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const HomeShell()),
-          (_) => false,
-        ),
+      action: NButton(label: 'Sign in', onPressed: _submit),
+      after: const _Demo(
+        'Prototype: any valid email and an 8+ character password signs in. Use an email containing “nobody” to see the error state.',
       ),
-      footer: _FooterLink(
-        prefix: 'New here? ',
-        action: 'Create an account',
-        onTap: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const SignUpPage()),
+      footer: Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('New here? ', style: figtree(14, color: context.colors.muted)),
+            NLink(
+              'Create an account',
+              onTap: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(builder: (_) => const SignUpPage()),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -280,35 +529,48 @@ class SignUpPage extends StatefulWidget {
 }
 
 class _SignUpPageState extends State<SignUpPage> {
+  final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _terms = false;
 
   @override
   void initState() {
     super.initState();
-    _password.addListener(() => setState(() {}));
+    for (final t in [_name, _email, _password]) {
+      t.addListener(() => setState(() {}));
+    }
   }
 
   @override
   void dispose() {
-    _email.dispose();
-    _password.dispose();
+    for (final t in [_name, _email, _password]) {
+      t.dispose();
+    }
     super.dispose();
   }
 
+  bool get _ready =>
+      _name.text.trim().isNotEmpty &&
+      _emailOk(_email.text) &&
+      NPasswordMeter.score(_password.text) >= 2 &&
+      _terms;
+
   @override
   Widget build(BuildContext context) {
-    return _AuthScaffold(
+    final c = context.colors;
+    return _AuthForm(
       title: 'Create your account',
       lead:
           'One account works for everything: posts, help, events and services.',
-      children: [
-        const NField(
+      fields: [
+        NField(
           label: 'Your name',
           hint: 'As neighbours know you',
+          controller: _name,
+          maxLength: 60,
           action: TextInputAction.next,
         ),
-        const SizedBox(height: 16),
         NField(
           label: 'Email',
           hint: 'name@example.com',
@@ -316,127 +578,65 @@ class _SignUpPageState extends State<SignUpPage> {
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
-        const SizedBox(height: 16),
         NField(
           label: 'Password',
-          hint: 'At least 8 characters',
-          obscure: true,
+          hint: '8+ characters',
           controller: _password,
+          obscure: true,
           action: TextInputAction.done,
+          below: NPasswordMeter(password: _password.text),
         ),
-        NPasswordMeter(password: _password.text),
+        Semantics(
+          checked: _terms,
+          enabled: true,
+          child: InkWell(
+            onTap: () => setState(() => _terms = !_terms),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                Container(
+                  width: 18,
+                  height: 18,
+                  margin: const EdgeInsets.fromLTRB(4, 2, 3, 0),
+                  decoration: BoxDecoration(
+                    color: _terms ? c.primary : Colors.white,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: _terms ? c.primary : const Color(0xFF767676),
+                    ),
+                  ),
+                  child: _terms
+                      ? NIcon(NIcons.check, size: 16, color: c.onPrimary)
+                      : null,
+                ),
+                Expanded(
+                  child: Text(
+                    'I agree to the Terms and the Community Guidelines.',
+                    style: figtree(14, lh: 1.4, color: c.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
       ],
       action: NButton(
-        label: 'Continue',
-        onPressed: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => OtpPage(email: _email.text))),
-      ),
-      footer: _FooterLink(
-        prefix: 'Already a member? ',
-        action: 'Sign in',
-        onTap: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const SignInPage()),
-        ),
+        label: 'Create account',
+        onPressed: _ready
+            ? () => openPage<void>(context, OtpPage(email: _email.text.trim()))
+            : null,
       ),
     );
   }
 }
 
-class _AuthScaffold extends StatelessWidget {
-  const _AuthScaffold({
-    required this.title,
-    required this.lead,
-    required this.children,
-    required this.action,
-    required this.footer,
-  });
-
-  final String title;
-  final String lead;
-  final List<Widget> children;
-  final Widget action;
-  final Widget footer;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    // Fields scroll; the action and footer stay pinned above the keyboard.
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: NIconButton(
-                      icon: Icons.chevron_left,
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(title, style: t.textTheme.displaySmall),
-                  const SizedBox(height: 10),
-                  Text(
-                    lead,
-                    style: t.textTheme.bodyMedium?.copyWith(
-                      color: t.textTheme.bodySmall?.color,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ...children,
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [action, const SizedBox(height: 16), footer],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FooterLink extends StatelessWidget {
-  const _FooterLink({
-    required this.prefix,
-    required this.action,
-    required this.onTap,
-  });
-
-  final String prefix;
-  final String action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Center(
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(prefix, style: t.textTheme.bodySmall),
-          TextButton(onPressed: onTap, child: Text(action)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Email verification (prototype `verify`): six digit boxes, auto-advance,
-/// backspace moves back, shake and error on a wrong code, resend after 30 s.
+/// Email verification: checks itself on the last digit, shake and error on a
+/// wrong code, resend after 30 s.
+///
+/// The six boxes are drawn over one invisible field. A field per box would lose
+/// digits typed quickly, while the keyboard moves from one to the next.
 class OtpPage extends StatefulWidget {
   const OtpPage({super.key, required this.email});
 
@@ -446,44 +646,42 @@ class OtpPage extends StatefulWidget {
   State<OtpPage> createState() => _OtpPageState();
 }
 
-class _OtpPageState extends State<OtpPage> with TickerProviderStateMixin {
+class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
   static const _length = 6;
   // Prototype code. Replace with a server check once auth is wired in.
   static const _demoCode = '123456';
   static const _resendSeconds = 30;
 
-  final _controllers = List.generate(_length, (_) => TextEditingController());
-  final _nodes = List.generate(_length, (_) => FocusNode());
-  late final AnimationController _shake = AnimationController(
+  final _form = GlobalKey<_AuthFormState>();
+  final _code = TextEditingController();
+  final _node = FocusNode();
+  late final AnimationController _caret = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(seconds: 1),
   );
   Timer? _ticker;
   int _secondsLeft = _resendSeconds;
-  String? _error;
-
-  String get _code => _controllers.map((c) => c.text).join();
-  bool get _complete => _code.length == _length;
+  String _error = '';
 
   @override
   void initState() {
     super.initState();
-    for (final n in _nodes) {
-      n.addListener(() => setState(() {}));
-    }
+    _node.addListener(() => setState(() {}));
     _startTicker();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    MediaQuery.disableAnimationsOf(context) ? _caret.reset() : _caret.repeat();
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    for (final n in _nodes) {
-      n.dispose();
-    }
-    _shake.dispose();
+    _caret.dispose();
+    _code.dispose();
+    _node.dispose();
     super.dispose();
   }
 
@@ -491,278 +689,454 @@ class _OtpPageState extends State<OtpPage> with TickerProviderStateMixin {
     _ticker?.cancel();
     _secondsLeft = _resendSeconds;
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
       setState(() => _secondsLeft--);
       if (_secondsLeft <= 0) t.cancel();
     });
   }
 
-  void _onChanged(int i, String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
-    if (digits.length > 1) {
-      // Paste or autofill: spread the code across the boxes.
-      for (var k = 0; k < _length; k++) {
-        _controllers[k].text = k < digits.length ? digits[k] : '';
-      }
-      final last = math.min(digits.length, _length) - 1;
-      if (last < _length - 1) {
-        _nodes[last + 1].requestFocus();
-      } else {
-        FocusScope.of(context).unfocus();
-      }
-    } else if (digits.isEmpty) {
-      _controllers[i].text = '';
-      if (i > 0) _nodes[i - 1].requestFocus();
-    } else {
-      _controllers[i].text = digits;
-      if (i < _length - 1) {
-        _nodes[i + 1].requestFocus();
-      } else {
-        FocusScope.of(context).unfocus();
-      }
-    }
-    setState(() => _error = null);
+  void _onChanged(String code) {
+    setState(() => _error = '');
+    if (code.length == _length) _verify();
   }
 
   void _verify() {
-    if (_code == _demoCode) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const VerifiedPage()),
-        (_) => false,
+    if (_code.text != _demoCode) {
+      // Empty boxes, ready for another try.
+      _code.clear();
+      _node.requestFocus();
+      setState(
+        () => _error = 'That code is not right. Check it and try again.',
       );
+      _form.currentState?.shake();
       return;
     }
-    setState(() => _error = 'That code is not right. Check it and try again.');
-    _shake.forward(from: 0);
+    _node.unfocus();
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            const DonePage(message: 'Email verified', next: OnboardingPage()),
+      ),
+      (_) => false,
+    );
   }
 
   void _resend() {
-    for (final c in _controllers) {
-      c.clear();
-    }
-    _nodes.first.requestFocus();
-    setState(() => _error = null);
+    _code.clear();
+    _node.requestFocus();
+    setState(() => _error = '');
     _startTicker();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('New code sent.')));
+    toast(context, 'New code sent to ${_maskEmail(widget.email)}.');
   }
-
-  /// Prototype mask: first letter, dots, then the domain.
-  String _maskEmail(String e) {
-    if (e.isEmpty) return 'your email address';
-    final at = e.indexOf('@');
-    if (at < 1) return e;
-    return '${e[0]}•••${e.substring(at)}';
-  }
-
-  /// Damped shake, same shape as the prototype's `shake` keyframes.
-  double _shakeOffset(double t) => math.sin(t * math.pi * 4) * 7 * (1 - t);
 
   Widget _box(int i) {
-    final t = Theme.of(context);
-    final focused = _nodes[i].hasFocus;
-    // Prototype `.otp input:focus`: lift 2 px and strengthen the outline.
+    final c = context.colors;
+    final code = _code.text;
+    final active = _node.hasFocus && i == math.min(code.length, _length - 1);
+    final filled = i < code.length;
+    // The active box lifts 2 px.
     return AnimatedSlide(
-      offset: Offset(0, focused ? -0.035 : 0),
+      offset: Offset(0, active ? -2 / 58 : 0),
       duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      child: SizedBox(
+      curve: _easeOut,
+      child: Container(
         width: 46,
         height: 58,
-        child: TextField(
-          controller: _controllers[i],
-          focusNode: _nodes[i],
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          autofillHints: i == 0 ? const [AutofillHints.oneTimeCode] : null,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: t.textTheme.titleMedium?.copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: active || filled ? c.primary : c.field,
+            width: active ? 2 : 1,
           ),
-          decoration: InputDecoration(
-            counterText: '',
-            contentPadding: EdgeInsets.zero,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: focused ? t.colorScheme.primary : t.colorScheme.outline,
-                width: focused ? 2 : 1,
-              ),
-            ),
-          ),
-          onChanged: (v) => _onChanged(i, v),
         ),
+        child: filled
+            ? Text(code[i], style: figtree(22, w: 700, color: c.text))
+            : active
+            ? AnimatedBuilder(
+                animation: _caret,
+                builder: (_, _) => Container(
+                  width: 2,
+                  height: 28,
+                  color: _caret.value < .5 ? c.primary : Colors.transparent,
+                ),
+              )
+            : null,
       ),
     );
+  }
+
+  /// Takes the typing, pasting and autofill for all boxes.
+  Widget _input() => Semantics(
+    label: '6-digit code',
+    child: TextField(
+      controller: _code,
+      focusNode: _node,
+      autofocus: true,
+      expands: true,
+      maxLines: null,
+      showCursor: false,
+      keyboardType: TextInputType.number,
+      autofillHints: const [AutofillHints.oneTimeCode],
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(_length),
+      ],
+      style: figtree(22, color: Colors.transparent),
+      decoration: const InputDecoration(
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      ),
+      // Typing always continues after the last digit.
+      onTap: () =>
+          _code.selection = TextSelection.collapsed(offset: _code.text.length),
+      onChanged: _onChanged,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthForm(
+      key: _form,
+      title: 'Check your email',
+      lead: 'Enter the 6-digit code sent to **${_maskEmail(widget.email)}**.',
+      error: _error,
+      errorTop: 6,
+      fields: [
+        const SizedBox(height: 14),
+        Stack(
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  // Boxes narrow on small phones.
+                  for (var i = 0; i < _length; i++) Flexible(child: _box(i)),
+                ],
+              ),
+            ),
+            Positioned.fill(child: _input()),
+          ],
+        ),
+      ],
+      action: NButton(
+        label: 'Verify',
+        onPressed: _code.text.length == _length ? _verify : null,
+      ),
+      after: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 58,
+            child: Center(
+              child: _secondsLeft > 0
+                  ? _Lead('Resend in $_secondsLeft s')
+                  : NLink('Resend code', onTap: _resend),
+            ),
+          ),
+          const _Demo('Prototype code: **$_demoCode**'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks for the email that gets a reset link.
+class ForgotPage extends StatefulWidget {
+  const ForgotPage({super.key});
+
+  @override
+  State<ForgotPage> createState() => _ForgotPageState();
+}
+
+class _ForgotPageState extends State<ForgotPage> {
+  final _form = GlobalKey<_AuthFormState>();
+  final _email = TextEditingController();
+  String _error = '';
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_emailOk(_email.text)) {
+      setState(() => _error = 'Enter a valid email address.');
+      _form.currentState?.shake();
+      return;
+    }
+    setState(() => _error = '');
+    openPage<void>(context, ForgotSentPage(email: _email.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthForm(
+    key: _form,
+    title: 'Reset your password',
+    lead: 'We will email you a link to choose a new password.',
+    error: _error,
+    fields: [
+      NField(
+        label: 'Email',
+        hint: 'name@example.com',
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        action: TextInputAction.done,
+      ),
+    ],
+    action: NButton(label: 'Send reset link', onPressed: _submit),
+  );
+}
+
+class ForgotSentPage extends StatelessWidget {
+  const ForgotSentPage({super.key, required this.email});
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context) => _DoneFrame(
+    title: 'Check your inbox',
+    lead:
+        'If an account exists for **${_maskEmail(email)}**, a reset link is on its way.',
+    actions: [
+      const SizedBox(height: 32),
+      NButton(
+        label: 'Open reset link (demo)',
+        expand: false,
+        onPressed: () => openPage<void>(context, const ResetPage()),
+      ),
+      const SizedBox(height: 10),
+      NButton.ghost(
+        label: 'Back to sign in',
+        expand: false,
+        onPressed: () => _toSignIn(context),
+      ),
+    ],
+  );
+}
+
+/// Sign in on top of Welcome, whatever was open before.
+void _toSignIn(BuildContext context) => Navigator.of(context)
+    .pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const SignInPage()),
+      (r) => r.isFirst,
+    );
+
+/// New password, typed twice.
+class ResetPage extends StatefulWidget {
+  const ResetPage({super.key});
+
+  @override
+  State<ResetPage> createState() => _ResetPageState();
+}
+
+class _ResetPageState extends State<ResetPage> {
+  final _password = TextEditingController();
+  final _again = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _password.addListener(() => setState(() {}));
+    _again.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _again.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final muted = t.textTheme.bodySmall?.color;
-    return _AuthScaffold(
-      title: 'Check your email',
-      lead: 'Enter the 6-digit code sent to ${_maskEmail(widget.email)}.',
-      children: [
-        AnimatedBuilder(
-          animation: _shake,
-          builder: (_, child) => Transform.translate(
-            offset: Offset(_shakeOffset(_shake.value), 0),
-            child: child,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < _length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _box(i),
-              ],
-            ],
-          ),
+    final match = _again.text == _password.text;
+    final ready = NPasswordMeter.score(_password.text) >= 2 && match;
+    return _AuthForm(
+      title: 'Choose a new password',
+      lead: 'Pick something you have not used on this account before.',
+      error: _again.text.isNotEmpty && !match
+          ? 'Passwords do not match yet.'
+          : '',
+      fields: [
+        NField(
+          label: 'New password',
+          hint: '8+ characters',
+          controller: _password,
+          obscure: true,
+          action: TextInputAction.next,
+          below: NPasswordMeter(password: _password.text),
         ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFB42318), fontSize: 14),
-            ),
-          ),
+        NField(
+          label: 'Confirm new password',
+          hint: 'Type it again',
+          controller: _again,
+          obscure: true,
+          action: TextInputAction.done,
+        ),
       ],
-      action: NButton(label: 'Verify', onPressed: _complete ? _verify : null),
-      footer: Center(
-        child: _secondsLeft > 0
-            ? Text(
-                'Resend in $_secondsLeft s',
-                style: t.textTheme.bodySmall?.copyWith(color: muted),
+      action: NButton(
+        label: 'Save new password',
+        onPressed: ready
+            ? () => Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DonePage(
+                    message: 'Password updated',
+                    next: SignInPage(),
+                    toastText: 'Sign in with your new password.',
+                  ),
+                ),
+                (r) => r.isFirst,
               )
-            : TextButton(onPressed: _resend, child: const Text('Resend code')),
+            : null,
+      ),
+      after: const _Demo(
+        'Prototype: this screen opens from the reset link. Passwords must match and be moderate or stronger.',
       ),
     );
   }
 }
 
-/// Success step (prototype `done`): the ring draws, the tick draws after it,
-/// the title and lead rise in, then the screen fades into onboarding.
-class VerifiedPage extends StatefulWidget {
-  const VerifiedPage({super.key, this.message = 'Email verified'});
+/// Success step: the ring draws, the tick draws after it, then the screen
+/// fades into [next] after 1.4 s.
+class DonePage extends StatefulWidget {
+  const DonePage({
+    super.key,
+    required this.message,
+    required this.next,
+    this.toastText,
+  });
 
   final String message;
+  final Widget next;
+  final String? toastText;
 
   @override
-  State<VerifiedPage> createState() => _VerifiedPageState();
+  State<DonePage> createState() => _DonePageState();
 }
 
-class _VerifiedPageState extends State<VerifiedPage>
-    with TickerProviderStateMixin {
-  static const _ease = Cubic(0.2, 0.8, 0.2, 1);
-  late final AnimationController _ring = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
+class _DonePageState extends State<DonePage> {
+  late final Timer _next = Timer(const Duration(milliseconds: 1400), () {
+    if (widget.toastText != null) toast(context, widget.toastText!);
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (_, _, _) => widget.next,
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _next; // starts the countdown
+  }
+
+  @override
+  void dispose() {
+    _next.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _DoneFrame(
+    title: widget.message,
+    lead: 'Taking you to your neighbourhood…',
   );
-  late final AnimationController _check = AnimationController(
+}
+
+/// Centred ring and tick with a title, a lead and optional buttons.
+class _DoneFrame extends StatefulWidget {
+  const _DoneFrame({
+    required this.title,
+    required this.lead,
+    this.actions = const [],
+  });
+
+  final String title;
+  final String lead;
+  final List<Widget> actions;
+
+  @override
+  State<_DoneFrame> createState() => _DoneFrameState();
+}
+
+class _DoneFrameState extends State<_DoneFrame>
+    with SingleTickerProviderStateMixin {
+  // One second: ring 0-700 ms, tick 600-1000 ms, text rises 0-380 ms.
+  late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 400),
+    duration: const Duration(seconds: 1),
   );
-  late final AnimationController _text = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 380),
-  );
-  Timer? _tick;
-  Timer? _next;
   bool _started = false;
+
+  Animation<double> _part(double from, double to) => CurvedAnimation(
+    parent: _c,
+    curve: Interval(from, to, curve: _easeOut),
+  );
+  late final _ring = _part(0, .7);
+  late final _tick = _part(.6, 1);
+  late final _text = _part(0, .38);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _ring.value = 1;
-      _check.value = 1;
-      _text.value = 1;
-    } else {
-      _ring.forward();
-      _text.forward();
-      // Prototype: the tick starts 600 ms in.
-      _tick = Timer(const Duration(milliseconds: 600), _check.forward);
-    }
-    // Prototype: 1.4 s on the done screen, then the auth layer fades out.
-    _next = Timer(const Duration(milliseconds: 1400), _goOnboarding);
-  }
-
-  void _goOnboarding() {
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 420),
-        pageBuilder: (_, _, _) => const OnboardingPage(),
-        transitionsBuilder: (_, a, _, child) =>
-            FadeTransition(opacity: a, child: child),
-      ),
-      (_) => false,
-    );
+    MediaQuery.disableAnimationsOf(context) ? _c.value = 1 : _c.forward();
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
-    _next?.cancel();
-    _ring.dispose();
-    _check.dispose();
-    _text.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final muted = t.textTheme.bodySmall?.color;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+    return SkyBackground(
+      child: Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              topInset(context, 58) + 36,
+              24,
+              bottomInset(context, 28),
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 CustomPaint(
-                  size: const Size(96, 96),
+                  size: const Size.square(96),
                   painter: _RingPainter(
-                    ring: CurvedAnimation(parent: _ring, curve: _ease),
-                    check: CurvedAnimation(parent: _check, curve: _ease),
-                    color: t.colorScheme.primary,
+                    ring: _ring,
+                    check: _tick,
+                    color: context.colors.primary,
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 6),
                 AnimatedBuilder(
                   animation: _text,
-                  builder: (_, child) {
-                    final v = _ease.transform(_text.value);
-                    return Opacity(
-                      opacity: v,
-                      child: Transform.translate(
-                        offset: Offset(0, 14 * (1 - v)),
-                        child: child,
-                      ),
-                    );
-                  },
+                  builder: (_, child) => Opacity(
+                    opacity: _text.value,
+                    child: Transform.translate(
+                      offset: Offset(0, 14 * (1 - _text.value)),
+                      child: child,
+                    ),
+                  ),
                   child: Column(
                     children: [
-                      Text(
-                        widget.message,
-                        textAlign: TextAlign.center,
-                        style: t.textTheme.displaySmall,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Taking you to your neighbourhood…',
-                        textAlign: TextAlign.center,
-                        style: t.textTheme.bodyMedium?.copyWith(color: muted),
-                      ),
+                      _Heading(widget.title, align: TextAlign.center),
+                      const SizedBox(height: 10),
+                      _Lead(widget.lead, align: TextAlign.center),
+                      if (widget.actions.isEmpty) const SizedBox(height: 20),
+                      ...widget.actions,
                     ],
                   ),
                 ),
@@ -793,30 +1167,18 @@ class _RingPainter extends CustomPainter {
       ..moveTo(30, 50)
       ..lineTo(43, 62)
       ..lineTo(66, 38);
-    _trace(
-      canvas,
-      circle,
-      ring.value,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..color = color,
-    );
-    _trace(
-      canvas,
-      tick,
-      check.value,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = color,
-    );
+    _trace(canvas, circle, ring.value, 4);
+    _trace(canvas, tick, check.value, 5);
   }
 
-  void _trace(Canvas canvas, Path path, double t, Paint paint) {
+  void _trace(Canvas canvas, Path path, double t, double width) {
     if (t <= 0) return;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = width == 5 ? StrokeCap.round : StrokeCap.butt
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
     for (final m in path.computeMetrics()) {
       canvas.drawPath(m.extractPath(0, m.length * t), paint);
     }

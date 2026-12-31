@@ -3,32 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'app_icons.dart';
+import 'glass.dart';
+import 'scenes.dart';
 
-/// Shared presentation widgets in the Luxury: Noir style. Colours come from the theme.
+export '../theme/app_colors.dart' show AppColors, AppColorsX;
+export '../theme/app_theme.dart' show figtree;
+export 'app_icons.dart' show NIcon, NIcons;
+export 'glass.dart';
 
-/// Screen title with a gold dot, as in the prototype header ("Home ·").
-class NTitle extends StatelessWidget {
-  const NTitle(this.title, {super.key});
+/// Shared controls of the Glass Sky design. Colours come from the theme.
 
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: title),
-          TextSpan(
-            text: ' ·',
-            style: TextStyle(color: Theme.of(context).colorScheme.primary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Round 40 px icon button with hairline border (header buttons, back).
+/// Round 44 px glass button (header actions, back).
 class NIconButton extends StatelessWidget {
   const NIconButton({
     super.key,
@@ -37,27 +25,26 @@ class NIconButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final NIcons icon;
   final String tooltip;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        customBorder: const CircleBorder(),
+      child: Press(
         onTap: onPressed,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: t.colorScheme.surface,
-            border: Border.all(color: t.dividerColor),
+        scale: .94,
+        radius: 22,
+        child: Glass(
+          radius: 22,
+          raised: true,
+          blur: 18,
+          child: SizedBox.square(
+            dimension: 42,
+            child: Center(child: NIcon(icon)),
           ),
-          child: Icon(icon, size: 20, color: t.colorScheme.onSurface),
         ),
       ),
     );
@@ -72,7 +59,7 @@ class NThemeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return NIconButton(
-      icon: Icons.contrast,
+      icon: NIcons.theme,
       tooltip: 'Toggle light and dark theme',
       onPressed: () =>
           _revealTheme(context, dark ? ThemeMode.light : ThemeMode.dark),
@@ -185,7 +172,44 @@ class _CirclePainter extends CustomPainter {
       old.center != center || old.radius != radius || old.color != color;
 }
 
-/// Square chip with uppercase tracked label. Selected = inverted (ink fill).
+/// Frosted card, the base surface of every list and form group.
+class NCard extends StatelessWidget {
+  const NCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.gap = 14,
+    this.blur = 18,
+    this.border,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+
+  /// Space below the card.
+  final double gap;
+  final double blur;
+  final Color? border;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Glass(
+      padding: padding,
+      edge: AppColors.cardEdge,
+      blur: blur,
+      border: border,
+      child: SizedBox(width: double.infinity, child: child),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: onTap == null ? card : Press(onTap: onTap, child: card),
+    );
+  }
+}
+
+/// Glass chip; [selected] fills it with the primary colour.
 class NChip extends StatelessWidget {
   const NChip({
     super.key,
@@ -200,26 +224,31 @@ class NChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final fill = selected ? t.colorScheme.onSurface : Colors.transparent;
-    final fg = selected ? t.scaffoldBackgroundColor : t.colorScheme.onSurface;
-    final border = selected ? t.colorScheme.onSurface : t.dividerColor;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 36),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: fill,
-          border: Border.all(color: border),
-        ),
-        child: Text(
-          label.toUpperCase(),
-          style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w600,
-            color: fg,
+    final c = context.colors;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Press(
+        onTap: onTap,
+        scale: .97,
+        radius: 20,
+        child: Glass(
+          radius: 999,
+          raised: true,
+          blur: selected ? 0 : 18,
+          fill: selected ? c.primary : null,
+          border: selected ? Colors.transparent : null,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 22),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                label,
+                style: figtree(14, color: selected ? c.onPrimary : c.text),
+              ),
+            ),
           ),
         ),
       ),
@@ -227,190 +256,772 @@ class NChip extends StatelessWidget {
   }
 }
 
-/// Circle avatar with gold-to-ink gradient and initials.
+/// Chips on one line that scrolls sideways.
+class NChipRow extends StatelessWidget {
+  const NChipRow({super.key, required this.chips});
+
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(spacing: 8, children: chips),
+  );
+}
+
+/// Glass circle with initials.
 class NAvatar extends StatelessWidget {
-  const NAvatar({super.key, required this.initials, this.size = 38});
+  const NAvatar({
+    super.key,
+    required this.initials,
+    this.size = 38,
+    this.stacked = false,
+  });
 
   final String initials;
   final double size;
 
+  /// Overlapping participant avatars have a thicker, softer rim.
+  final bool stacked;
+
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [s.primary, s.secondary],
-        ),
-      ),
-      child: Text(
-        initials,
-        style: TextStyle(
-          color: s.onPrimary,
-          fontWeight: FontWeight.w700,
-          fontSize: size * 0.37,
+    final c = context.colors;
+    final rim = stacked ? 2.0 : 1.0;
+    return Glass(
+      radius: size / 2,
+      gradient: c.avatar,
+      border: stacked ? c.surface : c.line,
+      borderWidth: rim,
+      child: SizedBox.square(
+        dimension: size - rim * 2,
+        child: Center(
+          child: Text(
+            initials,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            style: figtree(
+              size >= 38
+                  ? 14
+                  : size >= 34
+                  ? 12
+                  : 11,
+              w: 700,
+              color: c.text,
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Small uppercase pill (post type, labels). [solid] gives the accent fill, used for unread counts.
-class NBadge extends StatelessWidget {
-  const NBadge({super.key, required this.label, this.solid = false});
+/// Overlapping 32 px participant avatars.
+class NAvatarStack extends StatelessWidget {
+  const NAvatarStack(this.people, {super.key, this.overlap = 8});
+
+  final List<String> people;
+  final double overlap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Some participants',
+    child: SizedBox(
+      width: people.isEmpty ? 0 : 32 + (32 - overlap) * (people.length - 1),
+      height: 32,
+      child: Stack(
+        children: [
+          for (final (i, p) in people.indexed)
+            Positioned(
+              left: (32 - overlap) * i,
+              child: NAvatar(initials: p, size: 32, stacked: true),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Small label pill (rating, status, category).
+class NPill extends StatelessWidget {
+  const NPill(
+    this.label, {
+    super.key,
+    this.fill,
+    this.color,
+    this.star = false,
+  });
 
   final String label;
-  final bool solid;
+  final Color? fill;
+  final Color? color;
+  final bool star;
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
+    final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: solid ? s.secondary : s.primaryContainer,
+        color: fill ?? c.primarySoft,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label.toUpperCase(),
-        style: TextStyle(
-          fontSize: 10.5,
-          letterSpacing: 1.4,
-          fontWeight: FontWeight.w600,
-          color: solid ? s.onSecondary : s.primary,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (star) ...[
+            const NIcon(NIcons.star, size: 15.6, filled: true),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            label,
+            softWrap: false,
+            style: figtree(12, w: 600, color: color ?? c.text),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Full-width 54 px button, uppercase. [ghost] = outlined, otherwise solid ink (gold in dark).
+enum NButtonKind { primary, ghost, danger }
+
+/// Pill button. Full width unless [expand] is off; [small] is the 44 px variant.
 class NButton extends StatelessWidget {
   const NButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.ghost = false,
+    this.kind = NButtonKind.primary,
+    this.small = false,
+    this.dense = false,
+    this.expand = true,
   });
+
+  const NButton.ghost({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.small = false,
+    this.dense = false,
+    this.expand = true,
+  }) : kind = NButtonKind.ghost;
+
+  const NButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  }) : kind = NButtonKind.danger,
+       small = false,
+       dense = false,
+       expand = true;
 
   final String label;
   final VoidCallback? onPressed;
-  final bool ghost;
+  final NButtonKind kind;
+  final bool small;
+
+  /// 14 px label at full height, for button pairs inside cards.
+  final bool dense;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
-    const size = Size.fromHeight(54);
+    final c = context.colors;
+    final primary = kind == NButtonKind.primary;
+    final rim = primary ? 0.0 : 1.0;
     final text = Text(
-      label.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 14,
-        letterSpacing: 2,
-        fontWeight: FontWeight.w600,
+      label,
+      textAlign: TextAlign.center,
+      style: figtree(
+        small || dense ? 14 : 15,
+        w: 600,
+        color: switch (kind) {
+          NButtonKind.primary => c.onPrimary,
+          NButtonKind.ghost => c.text,
+          NButtonKind.danger => c.danger,
+        },
       ),
     );
-    return SizedBox(
-      width: double.infinity,
-      child: ghost
-          ? OutlinedButton(
-              onPressed: onPressed,
-              style: OutlinedButton.styleFrom(
-                minimumSize: size,
-                shape: shape,
-                foregroundColor: s.onSurface,
-                side: BorderSide(color: s.onSurface),
-              ),
-              child: text,
-            )
-          : FilledButton(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(minimumSize: size, shape: shape),
-              child: text,
+    return Opacity(
+      opacity: onPressed == null ? .45 : 1,
+      child: Semantics(
+        button: true,
+        enabled: onPressed != null,
+        child: Press(
+          onTap: onPressed,
+          scale: .97,
+          radius: 26,
+          child: Glass(
+            radius: 99,
+            fill: primary ? c.primary : null,
+            borderWidth: rim,
+            raised: !primary,
+            edge: const Color(0x59FFFFFF),
+            shadow: const BoxShadow(
+              color: Color.fromRGBO(11, 60, 76, .2),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
+            padding: EdgeInsets.symmetric(
+              horizontal: small ? 16 : (expand ? 18 : 22),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (small ? 44 : 52) - rim * 2,
+              ),
+              child: Center(
+                widthFactor: expand && !small ? null : 1,
+                heightFactor: 1,
+                child: text,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Uppercase label above a text field.
+/// Text-only action in the primary colour, 44 px tall.
+class NLink extends StatelessWidget {
+  const NLink(this.label, {super.key, required this.onTap, this.muted = false});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  /// Secondary actions: regular weight, muted colour.
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: figtree(
+                14,
+                w: muted ? 400 : 600,
+                color: muted ? c.muted : c.primary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// On/off switch, 48x28.
+class NToggle extends StatelessWidget {
+  const NToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      toggled: value,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: still ? 0 : 200),
+          width: 48,
+          height: 28,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: value ? c.primary : c.field,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: AnimatedAlign(
+            duration: Duration(milliseconds: still ? 0 : 250),
+            curve: const Cubic(.2, .8, .2, 1),
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox.square(dimension: 22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Label on the left, [NToggle] on the right, hairline below.
+class NSwitchRow extends StatelessWidget {
+  const NSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.note,
+    this.detail,
+    this.divider = true,
+    this.vertical = 14,
+    this.bold = false,
+    this.size = 15,
+  });
+
+  final String label;
+
+  /// Small second line.
+  final String? note;
+
+  /// Small text before the toggle.
+  final String? detail;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final bool divider;
+  final double vertical;
+  final bool bold;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final mini = figtree(12, color: c.muted, tabular: true);
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: vertical),
+      decoration: divider ? hairlineBelow(c.field) : null,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: figtree(size, w: bold ? 600 : 400, color: c.text),
+                ),
+                if (note != null)
+                  Text(note!, style: mini.copyWith(height: 19 / 12)),
+              ],
+            ),
+          ),
+          if (detail != null) Text(detail!, style: mini),
+          NToggle(value: value, onChanged: onChanged, label: label),
+        ],
+      ),
+    );
+  }
+}
+
+/// `border-bottom: .5px`: one device pixel on high-density screens.
+BoxDecoration hairlineBelow(Color color, [double width = .5]) => BoxDecoration(
+  border: Border(
+    bottom: BorderSide(color: color, width: width),
+  ),
+);
+
+/// Segmented control with a pill that slides under the selected option.
+class NSegControl extends StatelessWidget {
+  const NSegControl({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.gap = 14,
+  });
+
+  final List<String> options;
+  final int selected;
+  final ValueChanged<int> onChanged;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final n = options.length;
+    return Glass(
+      margin: EdgeInsets.only(bottom: gap),
+      padding: const EdgeInsets.all(4),
+      radius: 99,
+      raised: true,
+      child: SizedBox(
+        height: 40,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedAlign(
+              duration: Duration(
+                milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 420,
+              ),
+              curve: const Cubic(.34, 1.56, .64, 1),
+              alignment: Alignment(n == 1 ? 0 : selected / (n - 1) * 2 - 1, 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / n,
+                child: Glass(
+                  radius: 99,
+                  borderWidth: 0,
+                  fill: c.segIndicator,
+                  shadow: const BoxShadow(
+                    color: Color.fromRGBO(0, 0, 0, .12),
+                    blurRadius: 3,
+                    offset: Offset(0, 1),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: Semantics(
+                      selected: i == selected,
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => onChanged(i),
+                        child: Center(
+                          child: Text(
+                            options[i],
+                            style: figtree(
+                              14,
+                              w: 600,
+                              color: i == selected ? c.text : c.muted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small bold label above a form control.
+class NLabel extends StatelessWidget {
+  const NLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(text, style: figtree(13, w: 600, color: context.colors.muted)),
+  );
+}
+
+/// Small explanatory line; [count] is right-aligned on the same line.
+class NHint extends StatelessWidget {
+  const NHint(this.text, {super.key, this.count, this.top = 6});
+
+  final String text;
+  final String? count;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = figtree(12, lh: 1.4, color: context.colors.muted);
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(text, style: style)),
+          if (count != null) Text(count!, style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// Labelled form row with 16 px below it.
+class NFormRow extends StatelessWidget {
+  const NFormRow({
+    super.key,
+    required this.label,
+    required this.child,
+    this.hint,
+  });
+
+  final String label;
+  final Widget child;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [NLabel(label), child, if (hint != null) NHint(hint!)],
+    ),
+  );
+}
+
+/// Labelled text field.
 class NField extends StatefulWidget {
   const NField({
     super.key,
     required this.label,
     this.hint,
+    this.help,
+    this.maxLength,
+    this.showCount = false,
     this.obscure = false,
+    this.enabled = true,
     this.controller,
-    this.maxLines = 1,
+    this.multiline = false,
     this.action,
     this.keyboardType,
+    this.onChanged,
+    this.below,
   });
 
   final String label;
+
+  /// Placeholder inside the field.
   final String? hint;
+
+  /// Explanatory line under the field.
+  final String? help;
+  final int? maxLength;
+  final bool showCount;
   final bool obscure;
+  final bool enabled;
   final TextEditingController? controller;
-  final int maxLines;
+  final bool multiline;
 
   /// Keyboard return key: `next` moves focus to the following field,
   /// `done` dismisses the keyboard on the last field.
   final TextInputAction? action;
   final TextInputType? keyboardType;
+  final ValueChanged<String>? onChanged;
+
+  /// Extra content under the field (the password meter).
+  final Widget? below;
 
   @override
   State<NField> createState() => _NFieldState();
 }
 
 class _NFieldState extends State<NField> {
-  /// Password fields start hidden; the eye icon reveals the text.
+  /// Password fields start hidden; "Show" reveals the text.
   late bool _hidden = widget.obscure;
+  TextEditingController? _own;
+  TextEditingController get _text =>
+      widget.controller ?? (_own ??= TextEditingController());
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.label.toUpperCase(),
-          style: t.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: widget.controller,
-          obscureText: _hidden,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.action,
-          maxLines: widget.obscure ? 1 : widget.maxLines,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            suffixIcon: widget.obscure
-                ? IconButton(
-                    tooltip: _hidden ? 'Show password' : 'Hide password',
-                    icon: Icon(
-                      _hidden
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(() => _hidden = !_hidden),
-                  )
-                : null,
+    final c = context.colors;
+    Widget field = TextField(
+      controller: _text,
+      enabled: widget.enabled,
+      obscureText: _hidden,
+      keyboardType: widget.multiline
+          ? TextInputType.multiline
+          : widget.keyboardType,
+      textInputAction: widget.action,
+      maxLines: widget.multiline ? null : 1,
+      expands: widget.multiline,
+      textAlignVertical: widget.multiline ? TextAlignVertical.top : null,
+      // The counter is drawn by the hint line instead.
+      maxLength: widget.maxLength,
+      buildCounter: (
+        _, {
+        required currentLength,
+        required isFocused,
+        maxLength,
+      }) => null,
+      style: figtree(15, color: c.text),
+      onChanged: widget.onChanged,
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        hintMaxLines: widget.multiline ? 3 : 1,
+      ),
+    );
+    if (widget.multiline) field = SizedBox(height: 110, child: field);
+    if (widget.obscure) {
+      field = Stack(
+        children: [
+          field,
+          Positioned(
+            right: 8,
+            top: 2.5,
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () => setState(() => _hidden = !_hidden),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _hidden ? 'Show' : 'Hide',
+                    semanticsLabel: _hidden ? 'Show password' : 'Hide password',
+                    style: figtree(13, w: 600, color: c.primary),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NLabel(widget.label),
+          field,
+          if (widget.multiline) const SizedBox(height: 4),
+          if (widget.showCount)
+            ValueListenableBuilder(
+              valueListenable: _text,
+              builder: (_, v, _) {
+                final hint = NHint(
+                  widget.help ?? '',
+                  count: '${v.text.length}/${widget.maxLength}',
+                );
+                // On its own the count shares a line with the next label.
+                return widget.help != null
+                    ? hint
+                    : SizedBox(
+                        height: 0,
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          maxHeight: double.infinity,
+                          child: hint,
+                        ),
+                      );
+              },
+            )
+          else if (widget.help != null)
+            NHint(widget.help!),
+          ?widget.below,
+        ],
+      ),
     );
   }
 }
 
-/// Segmented control: hairline track, raised surface on the selected segment.
-class NSegControl extends StatelessWidget {
-  const NSegControl({
+/// Field-shaped button for values picked elsewhere (category, date).
+class NPickField extends StatelessWidget {
+  const NPickField({
+    super.key,
+    required this.value,
+    required this.placeholder,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String? value;
+  final String placeholder;
+  final NIcons icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Press(
+      onTap: onTap,
+      radius: 12,
+      child: Glass(
+        radius: 12,
+        border: c.field,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  value ?? placeholder,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: figtree(15, color: c.text),
+                ),
+              ),
+              icon == NIcons.right
+                  ? RotatedBox(quarterTurns: 1, child: NIcon(icon, size: 16))
+                  : NIcon(icon, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dashed "add a photo" button.
+class NPhotoAdd extends StatelessWidget {
+  const NPhotoAdd({super.key, required this.label, this.icon = NIcons.camera});
+
+  final String label;
+  final NIcons icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Press(
+      onTap: () => toast(
+        context,
+        'Photo picker opens here. Photos are cropped and compressed.',
+      ),
+      radius: 12,
+      child: Glass(
+        radius: 12,
+        dashed: true,
+        border: c.field,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            NIcon(icon, size: 19.5, color: c.primary),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(label, style: figtree(15, w: 600, color: c.primary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bordered choice buttons that wrap (visibility, pricing, price filter).
+class NSegPick extends StatelessWidget {
+  const NSegPick({
     super.key,
     required this.options,
     required this.selected,
@@ -418,116 +1029,477 @@ class NSegControl extends StatelessWidget {
   });
 
   final List<String> options;
-  final int selected;
-  final ValueChanged<int> onChanged;
+  final String? selected;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: t.dividerColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < options.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: i == selected
-                        ? t.colorScheme.surface
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: i == selected
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x1F000000),
-                              blurRadius: 3,
-                              offset: Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    options[i],
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: i == selected
-                          ? t.colorScheme.onSurface
-                          : t.colorScheme.outline,
+    final c = context.colors;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // `flex: 1; min-width: 120px`: as many equal columns as fit, and a
+        // short last row stretches.
+        final perRow = ((box.maxWidth + 8) / 128).floor().clamp(
+          1,
+          options.length,
+        );
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var i = 0; i < options.length; i++)
+              SizedBox(
+                width: () {
+                  final rowStart = i ~/ perRow * perRow;
+                  final n = (options.length - rowStart).clamp(1, perRow);
+                  return (box.maxWidth - 8 * (n - 1)) / n - .01;
+                }(),
+                child: Semantics(
+                  selected: options[i] == selected,
+                  button: true,
+                  child: Press(
+                    onTap: () => onChanged(options[i]),
+                    radius: 12,
+                    child: Glass(
+                      radius: 12,
+                      fill: options[i] == selected ? c.primarySoft : null,
+                      border: options[i] == selected ? c.primary : c.field,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 11,
+                      ),
+                      child: Center(
+                        heightFactor: 1,
+                        child: Text(
+                          options[i],
+                          style: figtree(
+                            14,
+                            w: 600,
+                            color: options[i] == selected ? c.primary : c.text,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// Photo placeholder: primary-soft to accent gradient, as in the prototype `.media`.
-class NMedia extends StatelessWidget {
-  const NMedia({super.key, this.height = 150});
+/// What is still missing before a form can be sent; filled when [ok].
+class NNeed extends StatelessWidget {
+  const NNeed(this.text, {super.key, this.ok = false, this.top = 4});
 
-  final double height;
+  final String text;
+  final bool ok;
+  final double top;
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [s.primaryContainer, s.secondary],
+    final c = context.colors;
+    return Semantics(
+      liveRegion: true,
+      child: Glass(
+        margin: EdgeInsets.only(top: top),
+        radius: 12,
+        fill: ok ? c.primary : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: SizedBox(
+          width: double.infinity,
+          child: Text(
+            text,
+            style: figtree(13, color: ok ? c.onPrimary : c.text),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Empty state: one line and an optional ghost action.
-class NEmptyState extends StatelessWidget {
-  const NEmptyState({
-    super.key,
-    required this.message,
-    this.actionLabel,
-    this.onAction,
-  });
+/// Status message inside a page. `**bold**` parts are emphasised.
+class NAlert extends StatelessWidget {
+  const NAlert(this.text, {super.key, this.warn = false});
 
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+  final String text;
+  final bool warn;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
+    final c = context.colors;
+    return Glass(
+      margin: const EdgeInsets.only(bottom: 12),
+      radius: 12,
+      fill: warn ? c.warnBg : null,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: SizedBox(
+        width: double.infinity,
+        child: Text.rich(
+          boldParts(text),
+          style: figtree(14, color: warn ? c.warnText : c.text),
+        ),
+      ),
+    );
+  }
+}
+
+TextSpan boldParts(String text) => TextSpan(
+  children: [
+    for (final (i, part) in text.split('**').indexed)
+      TextSpan(
+        text: part,
+        style: i.isOdd
+            ? const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontVariations: [FontVariation('wght', 700)],
+              )
+            : null,
+      ),
+  ],
+);
+
+/// "**Name** text" row with a hairline below.
+class NComment extends StatelessWidget {
+  const NComment({super.key, required this.who, required this.text});
+
+  final String who;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: hairlineBelow(c.field),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: who,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontVariations: [FontVariation('wght', 600)],
+              ),
+            ),
+            TextSpan(text: ' $text'),
+          ],
+        ),
+        style: figtree(14, lh: 1.4, color: c.text),
+      ),
+    );
+  }
+}
+
+/// Pill text field with a send button (comments, chat).
+class NInlineInput extends StatefulWidget {
+  const NInlineInput({
+    super.key,
+    required this.hint,
+    required this.button,
+    required this.onSend,
+    this.disableWhenEmpty = false,
+    this.maxLength = 300,
+    this.vertical = 13,
+    this.buttonPadding = 16,
+  });
+
+  final String hint;
+  final String button;
+  final ValueChanged<String> onSend;
+  final bool disableWhenEmpty;
+  final int maxLength;
+  final double vertical;
+  final double buttonPadding;
+
+  @override
+  State<NInlineInput> createState() => _NInlineInputState();
+}
+
+class _NInlineInputState extends State<NInlineInput> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final v = _text.text.trim();
+    if (v.isEmpty) return;
+    _text.clear();
+    widget.onSend(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      gapPadding: 0,
+      borderRadius: BorderRadius.circular(99),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 8,
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _text,
+            maxLength: widget.maxLength,
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _send(),
+            style: figtree(15, color: c.text),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 15,
+                vertical: widget.vertical,
+              ),
+              enabledBorder: border(c.field, 1),
+              focusedBorder: border(c.primary, 2),
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: _text,
+          builder: (_, v, _) {
+            final off = widget.disableWhenEmpty && v.text.trim().isEmpty;
+            return Opacity(
+              opacity: off ? .4 : 1,
+              child: Press(
+                onTap: off ? null : _send,
+                scale: .97,
+                child: Container(
+                  height: 44,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.buttonPadding,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.primary,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    widget.button,
+                    style: figtree(13.3333, w: 600, color: c.onPrimary),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Avatar, name and one meta line.
+class NPersonRow extends StatelessWidget {
+  const NPersonRow({
+    super.key,
+    required this.initials,
+    required this.name,
+    required this.meta,
+    this.avatarSize = 38,
+    this.trailing,
+  });
+
+  final String initials;
+  final String name;
+  final String meta;
+  final double avatarSize;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      NAvatar(initials: initials, size: avatarSize),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [NName(name), NMeta(meta)],
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+/// 15 px semibold text (names, card titles).
+class NName extends StatelessWidget {
+  const NName(this.text, {super.key, this.size = 15});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: figtree(size, w: 600, color: context.colors.text));
+}
+
+/// 13 px muted text with tabular figures.
+class NMeta extends StatelessWidget {
+  const NMeta(this.text, {super.key, this.align, this.ellipsis = false});
+
+  final String text;
+  final TextAlign? align;
+  final bool ellipsis;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: align,
+    maxLines: ellipsis ? 1 : null,
+    overflow: ellipsis ? TextOverflow.ellipsis : null,
+    style: figtree(13, color: context.colors.muted, tabular: true),
+  );
+}
+
+/// Icon and text on one line, as in the event details.
+class NIconLine extends StatelessWidget {
+  const NIconLine(this.icon, this.text, {super.key, this.strong = false});
+
+  final NIcons icon;
+  final String text;
+
+  /// Name-sized text; otherwise meta-sized.
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      NIcon(
+        icon,
+        size: strong ? 19.5 : 16.9,
+        color: strong ? null : context.colors.muted,
+      ),
+      Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(top: strong ? 1.3 : .8),
+          child: strong ? NName(' $text') : NMeta(' $text'),
+        ),
+      ),
+    ],
+  );
+}
+
+/// 15 px body copy.
+class NBody extends StatelessWidget {
+  const NBody(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    boldParts(text),
+    style: figtree(15, lh: 1.45, color: context.colors.text),
+  );
+}
+
+/// Photo placeholder: the river scene.
+class NMedia extends StatelessWidget {
+  const NMedia({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: 'Photo of the riverside path',
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: const SizedBox(height: 190, child: NScene(NScenes.river)),
+    ),
+  );
+}
+
+/// Rounded picture with a glass rim (event cover, onboarding hero).
+class NPicture extends StatelessWidget {
+  const NPicture({
+    super.key,
+    required this.scene,
+    required this.height,
+    this.child,
+  });
+
+  final NScenes scene;
+  final double height;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: ColoredBox(
+            color: context.colors.scene['sc1']!,
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(27),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [NScene(scene), ?child],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const IgnorePointer(
+          child: Glass(
+            radius: 28,
+            fill: Colors.transparent,
+            child: SizedBox.expand(),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Empty state: one line and an optional action.
+class NEmptyState extends StatelessWidget {
+  const NEmptyState({super.key, required this.message, this.note, this.action});
+
+  final String message;
+  final String? note;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      padding: EdgeInsets.fromLTRB(16, 48, 16, action == null ? 48 : 32),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             message,
             textAlign: TextAlign.center,
-            style: t.textTheme.bodySmall,
+            style: figtree(16, color: c.muted),
           ),
-          if (actionLabel != null) ...[
-            const SizedBox(height: 12),
-            NButton(label: actionLabel!, ghost: true, onPressed: onAction),
+          if (note != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              note!,
+              textAlign: TextAlign.center,
+              style: figtree(12, lh: 1.4, color: c.muted),
+            ),
           ],
+          if (action != null) ...[const SizedBox(height: 28), action!],
         ],
       ),
     );
@@ -552,19 +1524,22 @@ class NPasswordMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final muted = t.textTheme.bodySmall?.color;
+    final c = context.colors;
     final (filled, color, label) = switch (password.isEmpty
         ? -1
         : score(password)) {
-      -1 => (0, t.dividerColor, 'Use 8+ characters with letters and a number.'),
+      -1 => (
+        1,
+        AppColors.meterWeak,
+        'Use 8+ characters with letters and a number.',
+      ),
       <= 1 => (
         1,
-        const Color(0xFFB42318),
+        AppColors.meterWeak,
         'Weak. Add length and a mix of letters and numbers.',
       ),
-      2 => (2, const Color(0xFFD97706), 'Moderate. Good. Longer is stronger.'),
-      _ => (3, const Color(0xFF15803D), 'Strong password.'),
+      2 => (2, AppColors.star, 'Moderate. Good. Longer is stronger.'),
+      _ => (3, AppColors.meterStrong, 'Strong password.'),
     };
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -572,29 +1547,39 @@ class NPasswordMeter extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            spacing: 6,
             children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
+              for (var i = 0; i < 3; i++)
                 Expanded(
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     height: 5,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(99),
-                      color: i < filled ? color : t.dividerColor,
+                      color: i < filled ? color : c.line,
                     ),
                   ),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            style: t.textTheme.bodySmall?.copyWith(fontSize: 12, color: muted),
-          ),
+          Text(label, style: figtree(12, color: c.muted)),
         ],
       ),
     );
   }
+}
+
+/// Short confirmation above the tab bar.
+void toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(milliseconds: 2400),
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+    );
 }
