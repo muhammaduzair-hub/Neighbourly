@@ -1,0 +1,56 @@
+/* Glass Sky: a weather-style window over the whole street. The sun's path is the radius. */
+:root{--primary:#0D4F86;--primary-soft:rgba(13,79,134,.13);--accent:#0D4F86;--text:#0B2540;--muted:#38536D;--line:rgba(255,255,255,.72);--field:rgba(11,37,64,.4);--surface:rgba(255,255,255,.56);--bg:#CFE3F1;--solid:#E9F2F8;--radius:20px;--mesh:linear-gradient(#A9D0EA,#D6E7F0 46%,#F7E2C9)}
+[data-theme="dark"]{--primary:#FFD27A;--primary-soft:rgba(255,210,122,.17);--accent:#FFD27A;--text:#F2F6FC;--muted:#B9C7DC;--line:rgba(200,220,250,.2);--field:rgba(200,220,250,.4);--surface:rgba(150,180,230,.14);--bg:#0A1730;--solid:#1B2B4B;--on-primary:#2B1D00;--on-accent:#2B1D00;--mesh:linear-gradient(#081227,#152B54 52%,#3A3F63)}
+.device{--sun:#FFF0C4;--far:#A9C4D2;--mid:#6E93AB;--near:#355C78;--water:#CFE3EC;--lit:#FFE4A0;--sc1:#A9D0EA;--sc2:#F7E2C9}
+.device[data-theme="dark"]{--sun:#FFE9B8;--far:#2A3C63;--mid:#1C2B4D;--near:#0C1731;--water:#3D5480;--lit:#FFD27A;--sc1:#0C1A38;--sc2:#3A3F63}
+body{background:#B9CDDB;font-family:Figtree,system-ui,sans-serif}
+/* town stays put while glass scrolls over it */
+.town{position:absolute;left:0;right:0;bottom:0;height:330px;z-index:-1;pointer-events:none}
+.town .scene defs+path{display:none}
+.town .scene{opacity:.8}
+.device[data-at="home"]>header.top h1{opacity:0}
+.device[data-at="home"] main{padding-top:0}
+.sunny{position:relative;height:376px;margin:0 -16px;text-align:center}
+.sunny .orb{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff,#FFE9A8 60%,#FFD46B);box-shadow:0 0 46px 16px rgba(255,222,140,.7);transform:translate(var(--sx),var(--sy2));transition:transform .5s var(--ease-out);z-index:2;pointer-events:none}
+.sunny .orb.drag{transition:none}
+.sunny>svg{position:absolute;inset:0;width:100%;height:210px}
+.sunny input{position:absolute;left:0;top:44px;width:100%;height:166px;margin:0;opacity:0;cursor:grab;z-index:3}
+.sunny input:focus-visible+.orb{outline:3px solid var(--text);outline-offset:4px}
+.sunny .big{position:absolute;left:0;right:0;top:196px;margin:0;font-size:92px;font-weight:400;line-height:1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.sunny .big small{font-size:30px;letter-spacing:-.02em;margin-left:4px}
+.sunny .cond{position:absolute;left:0;right:0;top:292px;margin:0;font-size:18px;font-weight:600}
+.sunny .hint{position:absolute;left:0;right:0;top:319px;margin:0;font-size:15px;color:var(--muted)}
+.pan{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6)}
+[data-theme="dark"] .pan{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.pan h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+/* distance strip, read like an hourly forecast */
+.hrs{display:flex;gap:4px;overflow-x:auto;margin:0 -16px;padding:0 10px;scrollbar-width:none}
+.hrs button{flex:0 0 62px;border:0;background:none;color:var(--text);padding:4px 0;font-size:15px;font-weight:600;display:grid;justify-items:center;gap:9px;cursor:pointer;text-align:center;border-radius:14px}
+.hrs .i{width:28px;height:28px}
+.hrs .v{font-weight:400;font-size:14px;color:var(--muted)}
+/* range rows */
+.rr{display:grid;grid-template-columns:26px 1fr;gap:2px 12px;align-items:center;width:100%;border:0;border-top:.5px solid var(--field);background:none;color:var(--text);padding:12px 0;cursor:pointer;text-align:left}
+.rr .tt{font-size:16px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rr .i{width:24px;height:24px}
+.rr .bar2{grid-column:2;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rr .bar2 i{height:5px;border-radius:5px;background:var(--primary-soft);position:relative}
+.rr .bar2 i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);border-radius:5px;background:linear-gradient(90deg,#4FA9E2,#F2B544);transition:width .5s var(--ease-out)}
+.rr .bar2 i::before{content:"";position:absolute;z-index:1;left:var(--w);top:-3px;width:11px;height:11px;margin-left:-6px;border-radius:50%;background:#fff;border:2.5px solid #D08F1C;transition:left .5s var(--ease-out)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo button{text-align:left;color:var(--text);min-height:156px;display:flex;flex-direction:column;cursor:pointer}
+.duo .v{font-size:36px;letter-spacing:-.03em;line-height:1.1}.duo .meta{margin-top:auto}
+.pan .actions{margin:0 -10px -6px}
+.pan.p .body{margin:8px 0}
+.card,.convo,.notif{border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+/* explore as one forecast panel */
+#exploreList article.card{margin:0;border-radius:0;border-width:0 1px;box-shadow:none;padding:14px 16px}
+#exploreList article.card:first-of-type{border-radius:22px 22px 0 0;border-top-width:1px}#exploreList article.card:last-of-type{border-radius:0 0 22px 22px;border-bottom-width:1px}#exploreList article.card:only-of-type{border-radius:22px}
+#exploreList article+article>.row:first-of-type,#exploreList article+article>.name{position:relative}
+#exploreList article+article{background-image:linear-gradient(var(--field),var(--field));background-size:calc(100% - 32px) .5px;background-position:50% 0;background-repeat:no-repeat}
+#exploreList article>.tile{background:none;width:36px;color:var(--text)}#exploreList article>.tile .i{width:30px;height:30px}
+/* flush glass bar like a window sill */
+nav.tabs{left:0;right:0;bottom:0;height:82px;border-radius:0;border-width:1px 0 0;padding:6px 8px 24px;box-shadow:none;background:color-mix(in srgb,var(--solid) 62%,transparent)}
+nav.tabs .lens{top:0;bottom:auto;height:3px;border-radius:0 0 4px 4px;background:var(--primary);box-shadow:none}
+[data-theme="dark"] nav.tabs .lens{background:var(--primary)}
+.sheet{left:0;right:0;bottom:0;border-radius:30px 30px 0 0;border-width:1px 0 0}
+@media (max-width:480px) and (max-height:740px){.sunny{height:330px}.sunny .big{top:170px;font-size:76px}.sunny .cond{top:250px}.sunny .hint{top:276px}}

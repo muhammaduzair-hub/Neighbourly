@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neighbourly: design options</title>
+<style>
+  :root{--bg:#F1F2F3;--ink:#16181B;--mute:#5F656D;--line:#D8DBDF;--z:.62}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding:22px 32px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+  h1{font-size:18px;font-weight:600;margin:0}
+  nav{display:flex;flex-wrap:wrap;gap:4px 18px;flex:1}
+  nav a,button{color:var(--mute);text-decoration:none;font:inherit;background:none;border:0;padding:8px 0;cursor:pointer}
+  nav a[aria-current],nav a:hover,button:hover{color:var(--ink)}
+  nav a[aria-current]{box-shadow:inset 0 -2px var(--ink)}
+  main{display:grid;grid-template-columns:repeat(auto-fill,calc(390px*var(--z)));gap:36px 32px;padding:32px;justify-content:center}
+  h2,.lead{grid-column:1/-1;margin:0}h2{font-size:22px;font-weight:600}h2:not(:first-child){margin-top:20px}.lead a{color:inherit}
+  #subnav{flex:0 0 100%}#subnav[hidden]{display:none}
+  figure{margin:0}
+  .f{width:calc(390px*var(--z));height:calc(844px*var(--z));border-radius:26px;overflow:hidden;position:relative;background:#fff;box-shadow:0 1px 2px rgba(20,24,30,.12),0 14px 34px rgba(20,24,30,.12)}
+  iframe{width:390px;height:844px;border:0;transform:scale(var(--z));transform-origin:0 0;position:absolute;pointer-events:none}
+  .f a{position:absolute;inset:0;z-index:1;border-radius:26px}
+  a:focus-visible,button:focus-visible{outline:3px solid #1B45E0;outline-offset:3px}
+  figcaption{margin-top:12px}figcaption b{font-weight:600;display:block}figcaption span{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>Neighbourly</h1><nav aria-label="Styles" id="nav"></nav><button id="theme"></button><nav aria-label="Designs in this style" id="subnav" hidden></nav></header>
+<main id="grid"></main>
+<script>
+  const STYLES = {
+    minimalist:['Minimalist','One sentence and a list ordered by distance'], apple:['Apple HIG','Large titles, grouped lists, native sheets'],
+    luxury:['Luxury','Events arrive as engraved invitations'], glass:['Glassmorphism','A live radar you scrub to change radius'],
+    'apple-maps':['Maps','The neighbourhood map is home; zoom is your radius'], 'apple-widgets':['Widgets','Live widgets you arrange, with an app dock'], 'apple-today':['Today','Story cards that grow into the page'],
+    'luxury-hotel':['Grand Hotel','A lift dial sets your radius; notes wait in pigeonholes'], 'luxury-lookbook':['Lookbook','One neighbour per page, full screen'], 'luxury-watch':['Timepiece','A gold hand points to each neighbour'],
+    'glass-deck':['Deck','Swipe one pane at a time; the light follows'], 'glass-sky':['Sky','Drag the sun to widen your radius'], 'glass-control':['Control','A control panel for your street'],
+    gradient:['Gradient','The sky over your street, colour for each category'], social:['Social Minimalism','Feed first, people first']};
+  const fam = k => k.split('-')[0], kids = k => Object.keys(STYLES).filter(x => fam(x) === k), title = k => k.includes('-') ? `${STYLES[fam(k)][0]}, ${STYLES[k][0]}` : STYLES[k][0];
+  const SCREENS = {home:'Home', explore:'Explore services', 'explore:help':'Explore help', 'explore:events':'Explore events', messages:'Chats', 'messages:notifs':'Activity', profile:'Profile',
+    'event:0':'Event', 'help:1':'Help request', 'post:2':'Post', 'prov:0':'Provider page', order:'Order', 'chat:elec':'Chat', 'compose:help':'Ask for help', create:'Create sheet', radius:'Radius sheet', auth:'Welcome', 'auth:signin':'Sign in', 'onb:0':'Tour, step 1', 'onb:2':'Tour, radius', provider:'Provider dashboard', filters:'Filters'};
+  const q = new URLSearchParams(location.search), f = STYLES[q.get('f')] ? q.get('f') : '', theme = q.get('theme') === 'dark' ? 'dark' : 'light';
+  if (q.get('z')) document.documentElement.style.setProperty('--z', q.get('z'));
+  const url = (file, s) => `${file}.html?s=${s}&theme=${theme}`;
+  const t = theme === 'dark' ? '&theme=dark' : '';
+  const cur = f && fam(f), link = (k, l, on) => `<a href="?${k ? 'f=' + k : ''}${t}" ${on ? 'aria-current="page"' : ''}>${l}</a>`;
+  nav.innerHTML = link('', 'Overview', !f) + Object.keys(STYLES).filter(k => !k.includes('-')).map(k => link(k, STYLES[k][0], k === cur)).join('');
+  if (f && kids(cur).length > 1) { subnav.hidden = false; subnav.innerHTML = kids(cur).map(k => link(k, k === cur ? 'Original' : STYLES[k][0], k === f)).join(''); }
+  document.getElementById('theme').textContent = theme === 'dark' ? 'Show light' : 'Show dark';
+  document.getElementById('theme').onclick = () => { q.set('theme', theme === 'dark' ? 'light' : 'dark'); location.search = q; };
+  const only = q.get('only')?.split(',');
+  const fig = (file, s, n, d, href) => `<figure><div class="f"><iframe src="${url(file, s)}" title="${n}" tabindex="-1"></iframe><a href="${href}" aria-label="Open ${n}"></a></div><figcaption><b>${n}</b>${d ? `<span>${d}</span>` : ''}</figcaption></figure>`;
+  const cards = ks => ks.map(k => fig(k, q.get('s') || 'home', title(k), STYLES[k][1], `?f=${k}${t}`)).join('');
+  const multi = Object.keys(STYLES).filter(k => kids(k).length > 1), solo = Object.keys(STYLES).filter(k => !k.includes('-') && kids(k).length === 1);
+  grid.innerHTML = f ? `<p class="lead">${STYLES[f][1]}. <a href="${f}.html">Open the clickable app</a></p>` + Object.entries(SCREENS).filter(([s]) => !only || only.includes(s)).map(([s, n]) => fig(f, s, n, '', url(f, s))).join('')
+    : multi.map(k => `<h2>${STYLES[k][0]}</h2>` + cards(kids(k))).join('') + `<h2>Other styles</h2>` + cards(solo);
+</script>
+</body>
+</html>

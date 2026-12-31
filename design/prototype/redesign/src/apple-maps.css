@@ -1,0 +1,63 @@
+/* Apple Maps: the neighbourhood is the home screen. Zoom is the radius. Everything else lives in one sheet. */
+:root{--primary:#0058C2;--primary-soft:rgba(0,98,214,.12);--land:#EDF0E6;--block:#E3E6DB;--park:#C5E3B5;--sea:#A5D4EE;--road:#fff;--main:#FFE08F;--rim:#D9DCD0}
+[data-theme="dark"]{--primary:#5EB0FF;--primary-soft:rgba(94,176,255,.2);--on-primary:#001B38;--land:#20262B;--block:#282F35;--park:#1F3B30;--sea:#17364C;--road:#3B444C;--main:#6B5B32;--rim:#161B1F}
+.mark{background:linear-gradient(#4AA3FF,#0062D6)}
+[data-screen="profile"] .opt[data-open="provider"] .i{background:#0062D6}
+[data-screen="home"]>.chips,[data-screen="home"]>.lt{display:none}
+.device[data-at="home"]>header.top{pointer-events:none}
+.device[data-at="home"]>header.top::before,.device[data-at="home"]>header.top h1{opacity:0}
+.device[data-at="home"]>header.top .icon-btn{pointer-events:auto;width:44px;height:44px;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.16)}
+.map{position:absolute;inset:0 0 83px;overflow:hidden;background:var(--land);--cy:236px}
+.map .ground{position:absolute;left:50%;top:var(--cy);width:2600px;height:2600px;margin:-1300px;transform:scale(var(--z,1));transition:transform .7s var(--spring)}
+.map .ground path{fill:none;stroke-linecap:round}
+.map .reach{position:absolute;left:50%;top:var(--cy);width:310px;height:310px;margin:-155px;border-radius:50%;background:color-mix(in srgb,var(--primary) 11%,transparent);border:1.5px solid color-mix(in srgb,var(--primary) 55%,transparent)}
+.map .you{position:absolute;left:50%;top:var(--cy);width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--primary);border:3.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pin{position:absolute;left:50%;top:var(--cy);width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;cursor:pointer;transform:translate(var(--px),var(--py));transition:transform .7s var(--spring),opacity .3s,visibility .3s}
+.pin span{position:absolute;inset:5px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.28);transform-origin:50% 130%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.pin span::after{content:"";position:absolute;left:50%;bottom:-7px;width:8px;height:8px;margin-left:-4px;background:inherit;transform:rotate(45deg) scale(0);transition:transform .25s}
+.pin .i{width:18px;height:18px;position:relative;z-index:1}
+.pin[data-k="help"] span,.go[data-k="help"]{background:#C2510A}.pin[data-k="event"] span,.go[data-k="event"]{background:#D4243B}.pin[data-k="post"] span,.go[data-k="post"]{background:#1B7F4B}
+.pin.far{opacity:0;visibility:hidden}
+.pin.on{z-index:3}.pin.on span{transform:translateY(-16px) scale(1.45)}.pin.on span::after{transform:rotate(45deg) scale(1)}
+.where{position:absolute;left:16px;top:50px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.16);cursor:pointer;z-index:2}
+.zoom{position:absolute;right:16px;top:104px;width:44px;border-radius:12px;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.16);z-index:2;overflow:hidden}
+.zoom button{display:grid;place-items:center;width:44px;height:46px;border:0;background:none;color:var(--primary);cursor:pointer}
+.zoom button+button{border-top:.5px solid var(--line)}.zoom button:disabled{color:var(--field);opacity:.5}
+.zoom .i{width:22px;height:22px}
+/* sheet with three resting heights */
+.ms{position:absolute;left:0;right:0;bottom:83px;height:var(--h,336px);background:var(--bg);border-radius:14px 14px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.14);z-index:4;display:flex;flex-direction:column;transition:height .5s var(--spring)}
+.ms.drag{transition:none}
+[data-theme="dark"] .ms{background:#1C1C1E}[data-theme="dark"] .ms .grp,[data-theme="dark"] .ms .card{background:#2C2C2E}
+.grab{flex:none;display:block;width:100%;height:26px;border:0;background:none;padding:0;cursor:grab;touch-action:none}
+.grab::before{content:"";display:block;width:36px;height:5px;border-radius:5px;margin:0 auto;background:var(--field);opacity:.55}
+.ms-top{flex:none;padding:0 16px 10px;touch-action:none}
+.ms .search{width:100%;color:var(--muted);text-align:left;cursor:pointer;display:flex;align-items:center;min-height:44px}
+.ms-list{flex:1;overflow-y:auto;padding:4px 16px 24px;scrollbar-width:none}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);margin:2px 0 14px}
+.go{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;margin:0 auto 6px;color:#fff}
+.go .i{width:25px;height:25px}
+.quick button{border:0;background:none;color:var(--text);font-size:13px;padding:0;cursor:pointer}
+.quick [aria-pressed="false"] .go{background:var(--fill);color:var(--text)}
+.go[data-k="services"]{background:#0062D6}
+.cell .tile[data-k="help"]{background:#C2510A}.cell .tile[data-k="event"]{background:#D4243B}.cell .tile[data-k="post"]{background:#1B7F4B}
+.cell .tile{border-radius:50%}
+.cell .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.place{padding-bottom:6px}
+.place .hd{display:flex;gap:12px;align-items:flex-start}
+.place h2{flex:1;margin:0;font-size:22px;line-height:1.2;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.place .x{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.place .x .i{width:30px;height:30px;padding:7px;border-radius:50%;background:var(--fill)}
+.place .facts{display:flex;gap:22px;margin:14px 0}
+.place .facts div{font-size:17px;font-weight:600}.place .facts span{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.event-cover{height:210px}
+@media (max-width:480px) and (max-height:740px){.map{--cy:190px}.map .reach{width:250px;height:250px;margin:-125px}}
+/* Explore: results on a strip of the same map */
+.strip{position:relative;height:170px;border-radius:16px;overflow:hidden;background:var(--land);margin:0 0 16px;--cy:85px}
+.strip .ground{position:absolute;left:50%;top:85px;width:2600px;height:2600px;margin:-1300px}
+.strip .ground path{fill:none;stroke-linecap:round}
+.strip .you{position:absolute;left:50%;top:85px;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--primary);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.strip b{position:absolute;left:50%;top:85px;width:28px;height:28px;margin:-14px;border-radius:50%;background:#C2510A;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+#exploreList .tile{border-radius:50%;position:relative}
+#exploreList .tile em{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;background:#C2510A;color:#fff;border:2px solid var(--surface);font-style:normal;font-size:12px;font-weight:600;display:grid;place-items:center}
+.cell{text-align:left;color:var(--text)}
+.grab{position:relative}.grab::after{content:"";position:absolute;inset:-9px 0}

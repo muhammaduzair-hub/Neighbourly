@@ -1,0 +1,66 @@
+/* Shared redesign layer: sits between the base prototype CSS and each style's CSS. */
+button,input,select,textarea{font-family:inherit}
+.sr{position:absolute;left:-9999px}
+.brand{display:none}
+.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.28em;flex:none}
+.i.f{fill:currentColor;stroke:none}
+.icon-btn .i{width:20px;height:20px;vertical-align:0}
+.action{min-height:44px}
+.action .i{width:20px;height:20px}
+.opt .i{width:22px;height:22px}
+[role="button"],[data-item]{cursor:pointer}
+[data-item]{font:inherit;color:inherit;text-align:left}
+[data-item]:focus-visible,[role="button"]:focus-visible,[data-hf]:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.link{min-height:44px}
+.chip{min-height:40px}
+.meta,.price,.mini{font-variant-numeric:tabular-nums}
+.device{isolation:isolate}
+/* status bar */
+.status{position:absolute;top:0;left:0;right:0;height:46px;padding:16px 30px 0 34px;display:flex;justify-content:space-between;font-size:15px;font-weight:600;z-index:20;pointer-events:none;color:var(--text);font-variant-numeric:tabular-nums}
+.status svg{height:12px;width:auto;fill:currentColor}
+/* scenes */
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.media,.event-cover,.onb .hero{position:relative;overflow:hidden}
+.media{height:190px;background:var(--sc1)!important}
+.event-cover{height:230px;background:var(--sc1);color:#fff}
+.event-cover::after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.event-cover>.pill,.event-cover>h2{position:relative;z-index:1}
+.event-cover>.pill{color:#111!important}
+.onb .hero{animation:none;height:236px;background:var(--sc1);flex:none}
+.device{--sc1:#CFE5E2;--sc2:#F6E3CC;--sun:#F2A65A;--far:#8FB8B0;--mid:#4F8A80;--near:#1F5B53;--water:#A9D2D4;--lit:#FFD98A}
+.device[data-theme="dark"]{--sc1:#0F2430;--sc2:#2B3B45;--sun:#F2C879;--far:#27454B;--mid:#1B343A;--near:#0C1D22;--water:#2F5963;--lit:#FFD98A}
+/* leading tile on Explore cards; each style decides how to place it */
+.tile{display:none;place-items:center;flex:none;width:52px;height:52px;border-radius:12px;background:var(--primary-soft);color:var(--primary);font-weight:600;line-height:1.1;text-align:center;font-size:12px}
+.tile .i{width:24px;height:24px}
+.tile b{display:block;font-size:15px}
+.card.g{display:grid;grid-template-columns:auto 1fr;column-gap:14px}
+.card.g>.tile{display:grid;grid-row:1/3}
+.pstats{display:flex;gap:10px;margin-top:16px}
+.pstats button{flex:1;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer;min-height:44px}
+.pstats b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.pstats span{font-size:13px;color:var(--muted)}
+.hrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}
+.hrow::-webkit-scrollbar{display:none}
+.hrow>*{flex:none;scroll-snap-align:start}
+.sech{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
+.sech h2{margin:0;font-size:20px}
+/* real phones: fill the screen */
+@media (max-width:480px){.device{width:100vw;height:100dvh;border-radius:0;box-shadow:none}.status{display:none}}
+.pill{white-space:nowrap}
+.subview header.top h1{font-size:20px}
+.sub-head>div:last-child{min-width:0}
+/* 44px touch areas without changing how the control looks */
+.toggle{flex:none}
+.toggle,.pw-toggle,.icon-btn,.seg button,.chip,.lede button{position:relative}
+.toggle::before,.pw-toggle::before,.icon-btn::before,.chip::before{content:"";position:absolute;inset:-8px -2px}
+.seg button::before{content:"";position:absolute;inset:-6px 0}
+.pw-toggle{position:absolute}
+.skip,.send{min-height:44px}
+/* compass keeps its needle when the tab is selected */
+.tab[data-go="explore"][aria-current="page"] .ico .fillable{fill-opacity:.16!important}
+.sub-head .meta,[data-gen] .top .meta{overflow:hidden;text-overflow:ellipsis}
+::placeholder{color:var(--muted);opacity:1}
+.btn[data-item]:not(.sm){color:var(--on-primary);text-align:center}
+/* 44px touch area around controls that are drawn smaller */
+.icon-btn,.toggle,.seg button,.action,button.link{position:relative}
+.icon-btn::before,.toggle::before,.seg button::before,.action::before,button.link::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
