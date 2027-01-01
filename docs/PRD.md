@@ -15,7 +15,7 @@ Hyperlocal app combining social networking, neighbour help, local events and a l
 |---|---|---|
 | Auth | Email/password, login, logout, password reset | Phone auth later (provider config dependent) |
 | Profile | Name, avatar, bio, city, coarse location, discovery radius, contact prefs, privacy | Avatar compressed + thumbnail. Location never shown to others |
-| Discovery radius | Set 1–20 km (default 5) in onboarding and Profile. Feed, help, services, events and people within it are visible | Distances shown rounded to 0.1 km. No communities or memberships |
+| Discovery radius | Set 1–20 km (default 5) in onboarding and Profile. Feed, help, services, events and people within it are visible | Distances shown in whole km, rounded up. No communities or memberships |
 | Feed | Text + photo posts, edit/delete own, like, comment, share link, report | Cursor pagination, pull-to-refresh |
 | Help requests | Create, browse by distance and category, respond, contact, resolve, thank/review helper | Not a paid order |
 | Events | Create, cover image, date/time, location text, limit, public/private, RSVP, cancel, organizer manage | Reminders via push. Exact address only to people who RSVP |
@@ -36,12 +36,13 @@ Alternative terminal/side states: `rejected`, `cancelled`, `expired`, `disputed`
 - Quotation listing: `requested → quoted → accepted` (customer accepts quotation) or `rejected`.
 - `expired`: no provider response within the configured window (scheduled job, Edge Function).
 - `disputed`: either party opens dispute from `completed` (before review window closes); resolved to `completed` or `refunded` by admin (admin tooling post-MVP; MVP stores dispute and status history).
-- Every transition goes through an Edge Function (`order-transition`) that checks the actor's role and the allowed transition map, then writes `service_order_status_history` in the same transaction.
+- Every transition goes through a database function (`order_act`) that checks the actor's role and the allowed transition, and the history is written in the same transaction. This replaced the planned Edge Function `order-transition`: one step less over the network and nothing extra to deploy.
+- Built so far: the main line, `declined` (the `rejected` above) and `cancelled`. A quote expires after 7 days without changing the status. `disputed` and `refunded` wait until payments go through the app.
 
 ## 6. Security & cost principles
 - RLS on every exposed table. Service-role key only in Edge Functions / server env.
 - Client never sends totals or commission; server computes from listing + quotation.
-- Location is a coarse point (3 dp, about 110 m), stored per user and copied onto their content. Never returned to other users. Distance is computed in the database (haversine) and returned rounded to 0.1 km, only where it falls inside the viewer's radius. PostGIS deferred.
+- Location is a coarse point (3 dp, about 110 m), stored per user and copied onto their content. Never returned to other users. Distance is computed in the database (haversine) and returned in whole km, rounded up, counted from the middle of a block of about 500 m, only where it falls inside the viewer's radius. The own area can change 5 times in 24 hours. Both stop people from working out where someone lives. PostGIS deferred.
 - Pagination everywhere; thumbnails; compressed uploads; realtime limited to open chat + unread counter.
 - Supabase Free tier during development; monitor DB/storage/bandwidth.
 - Currency: PKR only (Pakistan). Store amounts as integer paisa or as `numeric(12,2)` with a `currency = 'PKR'` column; no currency conversion in MVP.

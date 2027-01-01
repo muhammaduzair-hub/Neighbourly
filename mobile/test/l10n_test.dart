@@ -27,5 +27,11 @@ void main() {
     expect(l.pkr(12000), 'Rs 12,000');
     expect(l.commentsCount(1), '1 comment');
     expect(l.commentsCount(2), '2 comments');
+    String ago(Duration d) => l.ago(DateTime.now().subtract(d));
+    expect(ago(const Duration(minutes: -3)), 'now'); // the phone's clock is off
+    expect(ago(const Duration(minutes: 59)), '59 min ago');
+    expect(ago(const Duration(hours: 23)), '23 h ago');
+    expect(ago(const Duration(days: 6)), '6 d ago');
+    expect(ago(const Duration(days: 8)), isNot(contains('ago')));
   });
 }

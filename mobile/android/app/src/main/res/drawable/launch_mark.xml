@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/app_icon.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="1755.43" android:viewportHeight="1755.43">
+  <group android:translateX="365.714" android:translateY="365.714">
+    <path android:pathData="M428,322a84,84 0 1,1 168,0a84,84 0 1,1 -168,0z">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="linear" android:startX="512" android:startY="238"
+            android:endX="512" android:endY="406"
+            android:startColor="#FFD98A" android:endColor="#FFB938"/>
+      </aapt:attr>
+    </path>
+    <path android:fillColor="#6FA5CC" android:strokeColor="#6FA5CC" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M370,356L654,716L654,810L562,810L370,566z"/>
+    <path android:fillColor="#0D4F86" android:strokeColor="#0D4F86" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M200,810L200,326L290,236L380,326L380,810z"/>
+    <path android:fillColor="#0D4F86" android:strokeColor="#0D4F86" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M644,810L644,326L734,236L824,326L824,810z"/>
+  </group>
+</vector>

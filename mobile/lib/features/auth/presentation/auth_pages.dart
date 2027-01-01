@@ -4,19 +4,22 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/data/text.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/state/session.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_shell.dart';
 import '../../onboarding/presentation/onboarding_page.dart';
 import '../../shell/presentation/home_shell.dart';
+import '../data/auth_repository.dart';
 
-/// Welcome, sign in, sign up, email code and password reset. UI only: no auth
-/// call yet, so any valid email and an 8+ character password signs in.
+/// Welcome, sign in, sign up, email code and password reset.
 
 const _easeOut = Cubic(.2, .8, .2, 1);
 
 bool _emailOk(String s) =>
-    RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(s.trim());
+    RegExp(r'^[^\s@.]+(\.[^\s@.]+)*@([^\s@.]+\.)+[^\s@.]{2,}$')
+        .hasMatch(s.trim());
 
 /// First letter, dots, then the domain.
 String _maskEmail(BuildContext context, String e) {
@@ -25,14 +28,81 @@ String _maskEmail(BuildContext context, String e) {
 }
 
 /// Back to Welcome with nothing left behind it.
-void signOut(BuildContext context, String message) {
+void toWelcome(NavigatorState nav) {
+  endSession();
   homeTab.value = 0;
-  toast(context, message);
-  Navigator.of(context).pushAndRemoveUntil(
+  nav.pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => const WelcomePage()),
     (_) => false,
   );
 }
+
+void signOut(BuildContext context, String message) {
+  unawaited(auth.signOut());
+  toast(context, message);
+  toWelcome(Navigator.of(context));
+}
+
+/// Error line and locked state of a form that calls [auth].
+mixin _Submits<T extends StatefulWidget> on State<T> {
+  final _form = GlobalKey<_AuthFormState>();
+  String _error = '';
+  bool _busy = false;
+
+  void _fail(String message) {
+    setState(() => _error = message);
+    _form.currentState?.shake();
+  }
+
+  /// Runs [call] with the form locked. Returns null when it worked, or the
+  /// reason after showing it.
+  Future<AuthFailure?> _submitTo(Future<void> Function() call) async {
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    AuthFailure? failure;
+    try {
+      await call();
+    } on AuthFailure catch (f) {
+      failure = f;
+    }
+    if (!mounted) return failure;
+    setState(() => _busy = false);
+    if (failure != null) _fail(_failureText(context.l10n, failure));
+    return failure;
+  }
+
+  /// Runs [send] and tells whether [email] has a code to enter.
+  Future<bool> _sendCode(String email, Future<void> Function() send) async {
+    final failure = await _submitTo(send);
+    if (!mounted) return false;
+    if (failure == null) _sent.add((T, email));
+    final has =
+        failure == null ||
+        failure == AuthFailure.tooManyAttempts && _sent.contains((T, email));
+    if (has) setState(() => _error = '');
+    return has;
+  }
+}
+
+/// Who got a code that was not used yet, and what for. There is only one every
+/// 30 seconds, so asking again too soon fails, but the last one still works.
+final _sent = <(Type, String)>{};
+
+String _failureText(AppLocalizations l10n, AuthFailure f) => switch (f) {
+  AuthFailure.wrongCredentials => l10n.wrongCredentials,
+  AuthFailure.emailNotConfirmed => l10n.emailNotConfirmed,
+  AuthFailure.emailTaken => l10n.emailTaken,
+  AuthFailure.noAccount => l10n.noAccount,
+  AuthFailure.wrongCode => l10n.wrongCode,
+  AuthFailure.samePassword => l10n.samePassword,
+  AuthFailure.weakPassword => l10n.passwordHint,
+  AuthFailure.tooManyAttempts => l10n.tooManyAttempts,
+  AuthFailure.offline => l10n.couldNotConnect,
+  AuthFailure.sessionOver => l10n.codeOver,
+  AuthFailure.unknown => l10n.somethingWentWrong,
+};
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -148,6 +218,9 @@ class _WelcomePageState extends State<WelcomePage>
                       ),
                     ],
                   ),
+                  // Large already, and its longest word has to fit.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.25),
                   style: headline,
                 ),
               ),
@@ -216,6 +289,7 @@ class _Mark extends StatelessWidget {
       child: Center(
         child: Text(
           'N',
+          textScaler: TextScaler.noScaling,
           style: figtree(34, w: 700, color: context.colors.primary),
         ),
       ),
@@ -399,24 +473,6 @@ class _Lead extends StatelessWidget {
   );
 }
 
-/// Note that explains the mock sign-in. Remove once auth is wired in.
-class _Demo extends StatelessWidget {
-  const _Demo(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Glass(
-    radius: 12,
-    margin: const EdgeInsets.only(top: 14),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    child: Text.rich(
-      boldParts(text),
-      style: figtree(12, lh: 1.4, color: context.colors.muted),
-    ),
-  );
-}
-
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
 
@@ -424,11 +480,9 @@ class SignInPage extends StatefulWidget {
   State<SignInPage> createState() => _SignInPageState();
 }
 
-class _SignInPageState extends State<SignInPage> {
-  final _form = GlobalKey<_AuthFormState>();
+class _SignInPageState extends State<SignInPage> with _Submits {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String _error = '';
 
   @override
   void dispose() {
@@ -437,19 +491,26 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  void _submit() {
-    final error = !_emailOk(_email.text)
-        ? context.l10n.invalidEmailExample
-        : _password.text.length < 8
-        ? context.l10n.passwordTooShort
-        : _email.text.toLowerCase().contains('nobody')
-        ? context.l10n.noAccount
-        : '';
-    setState(() => _error = error);
-    if (error.isNotEmpty) {
-      _form.currentState?.shake();
-      return;
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    if (!_emailOk(email)) return _fail(context.l10n.invalidEmailExample);
+    if (_password.text.length < 8) return _fail(context.l10n.passwordTooShort);
+
+    final failure = await _submitTo(() => auth.signIn(email, _password.text));
+    if (!mounted) return;
+    if (failure == AuthFailure.emailNotConfirmed) {
+      // Signed up earlier but never entered the code.
+      final sent = await _submitTo(() => auth.resendCode(email));
+      // A code from the last 30 s blocks a new one, but still works.
+      final hasCode = sent == null || sent == AuthFailure.tooManyAttempts;
+      if (!mounted || !hasCode) return;
+      return openPage<void>(
+        context,
+        OtpPage(email: email, password: _password.text),
+      );
     }
+    if (failure != null) return;
+    unawaited(startSession());
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (context) =>
@@ -472,6 +533,7 @@ class _SignInPageState extends State<SignInPage> {
           label: context.l10n.email,
           hint: context.l10n.emailHint,
           controller: _email,
+          enabled: !_busy,
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
@@ -479,6 +541,7 @@ class _SignInPageState extends State<SignInPage> {
           label: context.l10n.password,
           hint: context.l10n.passwordMinHint,
           controller: _password,
+          enabled: !_busy,
           obscure: true,
           action: TextInputAction.done,
         ),
@@ -497,9 +560,10 @@ class _SignInPageState extends State<SignInPage> {
           ),
         ),
       ],
-      action: NButton(label: context.l10n.signIn, onPressed: _submit),
-      after: const _Demo(
-        'Prototype: any valid email and an 8+ character password signs in. Use an email containing “nobody” to see the error state.',
+      action: NButton(
+        label: context.l10n.signIn,
+        busy: _busy,
+        onPressed: _submit,
       ),
       footer: Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 14),
@@ -531,7 +595,7 @@ class SignUpPage extends StatefulWidget {
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
-class _SignUpPageState extends State<SignUpPage> {
+class _SignUpPageState extends State<SignUpPage> with _Submits {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -554,22 +618,38 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   bool get _ready =>
-      _name.text.trim().isNotEmpty &&
+      _name.text.clean.isNotEmpty &&
       _emailOk(_email.text) &&
       NPasswordMeter.score(_password.text) >= 2 &&
       _terms;
+
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    final sent = await _sendCode(
+      email,
+      () => auth.signUp(_name.text.clean, email, _password.text),
+    );
+    if (!sent || !mounted) return;
+    openPage<void>(
+      context,
+      OtpPage(email: email, name: _name.text.clean, password: _password.text),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return _AuthForm(
+      key: _form,
       title: context.l10n.createYourAccount,
       lead: context.l10n.signUpLead,
+      error: _error,
       fields: [
         NField(
           label: context.l10n.yourName,
           hint: context.l10n.yourNameHint,
           controller: _name,
+          enabled: !_busy,
           maxLength: 60,
           action: TextInputAction.next,
         ),
@@ -577,6 +657,7 @@ class _SignUpPageState extends State<SignUpPage> {
           label: context.l10n.email,
           hint: context.l10n.emailHint,
           controller: _email,
+          enabled: !_busy,
           keyboardType: TextInputType.emailAddress,
           action: TextInputAction.next,
         ),
@@ -584,6 +665,7 @@ class _SignUpPageState extends State<SignUpPage> {
           label: context.l10n.password,
           hint: context.l10n.passwordNewHint,
           controller: _password,
+          enabled: !_busy,
           obscure: true,
           action: TextInputAction.done,
           below: NPasswordMeter(password: _password.text),
@@ -626,35 +708,36 @@ class _SignUpPageState extends State<SignUpPage> {
       ],
       action: NButton(
         label: context.l10n.createAccount,
-        onPressed: _ready
-            ? () => openPage<void>(context, OtpPage(email: _email.text.trim()))
-            : null,
+        busy: _busy,
+        onPressed: _ready ? _submit : null,
       ),
     );
   }
 }
 
-/// Email verification: checks itself on the last digit, shake and error on a
-/// wrong code, resend after 30 s.
+/// The code from an email: checks itself on the last digit, shake and error on
+/// a wrong code, resend after 30 s. Confirms the email of a new account with the
+/// [password] and [name] typed for it, or without a password leads to a new one.
 ///
 /// The six boxes are drawn over one invisible field. A field per box would lose
 /// digits typed quickly, while the keyboard moves from one to the next.
 class OtpPage extends StatefulWidget {
-  const OtpPage({super.key, required this.email});
+  const OtpPage({super.key, required this.email, this.password, this.name});
 
   final String email;
+  final String? password, name;
+
+  bool get reset => password == null;
 
   @override
   State<OtpPage> createState() => _OtpPageState();
 }
 
-class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
+class _OtpPageState extends State<OtpPage>
+    with SingleTickerProviderStateMixin, _Submits {
   static const _length = 6;
-  // Prototype code. Replace with a server check once auth is wired in.
-  static const _demoCode = '123456';
   static const _resendSeconds = 30;
 
-  final _form = GlobalKey<_AuthFormState>();
   final _code = TextEditingController();
   final _node = FocusNode();
   late final AnimationController _caret = AnimationController(
@@ -663,7 +746,6 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
   );
   Timer? _ticker;
   int _secondsLeft = _resendSeconds;
-  String _error = '';
 
   @override
   void initState() {
@@ -701,16 +783,34 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
     if (code.length == _length) _verify();
   }
 
-  void _verify() {
-    if (_code.text != _demoCode) {
-      // Empty boxes, ready for another try.
-      _code.clear();
+  Future<void> _verify() async {
+    if (_busy) return;
+    final failure = await _submitTo(
+      () => widget.reset
+          ? auth.verifyResetCode(widget.email, _code.text)
+          : auth.verifyCode(
+              widget.email,
+              _code.text,
+              password: widget.password!,
+              name: widget.name,
+            ),
+    );
+    if (!mounted) return;
+    if (failure != null) {
+      // Empty boxes, ready for another try. Kept when the code was not checked.
+      if (failure == AuthFailure.wrongCode) _code.clear();
       _node.requestFocus();
-      setState(() => _error = context.l10n.wrongCode);
-      _form.currentState?.shake();
       return;
     }
+    _sent.removeWhere((x) => x.$2 == widget.email);
     _node.unfocus();
+    if (widget.reset) {
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const ResetPage()),
+      );
+      return auth.forgetCode();
+    }
+    unawaited(startSession());
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (context) => DonePage(
@@ -722,10 +822,16 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
     );
   }
 
-  void _resend() {
+  Future<void> _resend() async {
+    if (_busy) return;
+    final failure = await _submitTo(
+      () => widget.reset
+          ? auth.sendResetCode(widget.email)
+          : auth.resendCode(widget.email),
+    );
+    if (failure != null || !mounted) return;
     _code.clear();
     _node.requestFocus();
-    setState(() => _error = '');
     _startTicker();
     toast(context, context.l10n.newCodeSent(_maskEmail(context, widget.email)));
   }
@@ -826,27 +932,22 @@ class _OtpPageState extends State<OtpPage> with SingleTickerProviderStateMixin {
       ],
       action: NButton(
         label: context.l10n.verify,
+        busy: _busy,
         onPressed: _code.text.length == _length ? _verify : null,
       ),
-      after: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 58,
-            child: Center(
-              child: _secondsLeft > 0
-                  ? _Lead(context.l10n.resendIn(_secondsLeft))
-                  : NLink(context.l10n.resendCode, onTap: _resend),
-            ),
-          ),
-          const _Demo('Prototype code: **$_demoCode**'),
-        ],
+      after: SizedBox(
+        height: 58,
+        child: Center(
+          child: _secondsLeft > 0
+              ? _Lead(context.l10n.resendIn(_secondsLeft))
+              : NLink(context.l10n.resendCode, onTap: _resend),
+        ),
       ),
     );
   }
 }
 
-/// Asks for the email that gets a reset link.
+/// Asks for the email that gets a code to reset the password.
 class ForgotPage extends StatefulWidget {
   const ForgotPage({super.key});
 
@@ -854,10 +955,8 @@ class ForgotPage extends StatefulWidget {
   State<ForgotPage> createState() => _ForgotPageState();
 }
 
-class _ForgotPageState extends State<ForgotPage> {
-  final _form = GlobalKey<_AuthFormState>();
+class _ForgotPageState extends State<ForgotPage> with _Submits {
   final _email = TextEditingController();
-  String _error = '';
 
   @override
   void dispose() {
@@ -865,14 +964,12 @@ class _ForgotPageState extends State<ForgotPage> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_emailOk(_email.text)) {
-      setState(() => _error = context.l10n.invalidEmail);
-      _form.currentState?.shake();
-      return;
-    }
-    setState(() => _error = '');
-    openPage<void>(context, ForgotSentPage(email: _email.text.trim()));
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    if (!_emailOk(email)) return _fail(context.l10n.invalidEmail);
+    final sent = await _sendCode(email, () => auth.sendResetCode(email));
+    if (!sent || !mounted) return;
+    openPage<void>(context, OtpPage(email: email));
   }
 
   @override
@@ -886,46 +983,18 @@ class _ForgotPageState extends State<ForgotPage> {
         label: context.l10n.email,
         hint: context.l10n.emailHint,
         controller: _email,
+        enabled: !_busy,
         keyboardType: TextInputType.emailAddress,
         action: TextInputAction.done,
       ),
     ],
-    action: NButton(label: context.l10n.sendResetLink, onPressed: _submit),
+    action: NButton(
+      label: context.l10n.sendCode,
+      busy: _busy,
+      onPressed: _submit,
+    ),
   );
 }
-
-class ForgotSentPage extends StatelessWidget {
-  const ForgotSentPage({super.key, required this.email});
-
-  final String email;
-
-  @override
-  Widget build(BuildContext context) => _DoneFrame(
-    title: context.l10n.checkYourInbox,
-    lead: context.l10n.resetLinkSent(_maskEmail(context, email)),
-    actions: [
-      const SizedBox(height: 32),
-      NButton(
-        label: 'Open reset link (demo)',
-        expand: false,
-        onPressed: () => openPage<void>(context, const ResetPage()),
-      ),
-      const SizedBox(height: 10),
-      NButton.ghost(
-        label: context.l10n.backToSignIn,
-        expand: false,
-        onPressed: () => _toSignIn(context),
-      ),
-    ],
-  );
-}
-
-/// Sign in on top of Welcome, whatever was open before.
-void _toSignIn(BuildContext context) => Navigator.of(context)
-    .pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const SignInPage()),
-      (r) => r.isFirst,
-    );
 
 /// New password, typed twice.
 class ResetPage extends StatefulWidget {
@@ -935,7 +1004,10 @@ class ResetPage extends StatefulWidget {
   State<ResetPage> createState() => _ResetPageState();
 }
 
-class _ResetPageState extends State<ResetPage> {
+class _ResetPageState extends State<ResetPage> with _Submits {
+  /// The code does not allow a new password any more.
+  bool _over = false;
+
   final _password = TextEditingController();
   final _again = TextEditingController();
 
@@ -953,21 +1025,40 @@ class _ResetPageState extends State<ResetPage> {
     super.dispose();
   }
 
+  Future<void> _submit() async {
+    final failure = await _submitTo(() => auth.updatePassword(_password.text));
+    if (!mounted) return;
+    setState(() => _over = failure == AuthFailure.sessionOver);
+    if (failure != null) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (context) => DonePage(
+          message: context.l10n.passwordUpdated,
+          next: const SignInPage(),
+          toastText: context.l10n.signInWithNewPassword,
+        ),
+      ),
+      (r) => r.isFirst,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final match = _again.text == _password.text;
     final ready = NPasswordMeter.score(_password.text) >= 2 && match;
     return _AuthForm(
+      key: _form,
       title: context.l10n.chooseNewPassword,
       lead: context.l10n.chooseNewPasswordLead,
       error: _again.text.isNotEmpty && !match
           ? context.l10n.passwordsDiffer
-          : '',
+          : _error,
       fields: [
         NField(
           label: context.l10n.newPassword,
           hint: context.l10n.passwordNewHint,
           controller: _password,
+          enabled: !_busy,
           obscure: true,
           action: TextInputAction.next,
           below: NPasswordMeter(password: _password.text),
@@ -976,28 +1067,23 @@ class _ResetPageState extends State<ResetPage> {
           label: context.l10n.confirmNewPassword,
           hint: context.l10n.typeItAgain,
           controller: _again,
+          enabled: !_busy,
           obscure: true,
           action: TextInputAction.done,
         ),
       ],
       action: NButton(
         label: context.l10n.saveNewPassword,
-        onPressed: ready
-            ? () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(
-                  builder: (context) => DonePage(
-                    message: context.l10n.passwordUpdated,
-                    next: const SignInPage(),
-                    toastText: context.l10n.signInWithNewPassword,
-                  ),
-                ),
-                (r) => r.isFirst,
-              )
-            : null,
+        busy: _busy,
+        onPressed: ready ? _submit : null,
       ),
-      after: const _Demo(
-        'Prototype: this screen opens from the reset link. Passwords must match and be moderate or stronger.',
-      ),
+      // Back to the page that sends them.
+      after: _over
+          ? NLink(
+              context.l10n.getNewCode,
+              onTap: () => Navigator.of(context).pop(),
+            )
+          : null,
     );
   }
 }
@@ -1050,17 +1136,12 @@ class _DonePageState extends State<DonePage> {
       _DoneFrame(title: widget.message, lead: context.l10n.takingYouHome);
 }
 
-/// Centred ring and tick with a title, a lead and optional buttons.
+/// Centred ring and tick with a title and a lead.
 class _DoneFrame extends StatefulWidget {
-  const _DoneFrame({
-    required this.title,
-    required this.lead,
-    this.actions = const [],
-  });
+  const _DoneFrame({required this.title, required this.lead});
 
   final String title;
   final String lead;
-  final List<Widget> actions;
 
   @override
   State<_DoneFrame> createState() => _DoneFrameState();
@@ -1134,8 +1215,7 @@ class _DoneFrameState extends State<_DoneFrame>
                       _Heading(widget.title, align: TextAlign.center),
                       const SizedBox(height: 10),
                       _Lead(widget.lead, align: TextAlign.center),
-                      if (widget.actions.isEmpty) const SizedBox(height: 20),
-                      ...widget.actions,
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),

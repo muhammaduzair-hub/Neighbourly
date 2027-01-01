@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tool/app_icon.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1536" android:viewportHeight="1536">
+  <group android:translateX="256" android:translateY="256">
+    <path android:fillColor="#FFF" android:pathData="M428,322a84,84 0 1,1 168,0a84,84 0 1,1 -168,0z"/>
+    <path android:fillColor="#FFF" android:strokeColor="#FFF" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M370,356L654,716L654,810L562,810L370,566z"/>
+    <path android:fillColor="#FFF" android:strokeColor="#FFF" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M200,810L200,326L290,236L380,326L380,810z"/>
+    <path android:fillColor="#FFF" android:strokeColor="#FFF" android:strokeWidth="40" android:strokeLineJoin="round" android:pathData="M644,810L644,326L734,236L824,326L824,810z"/>
+  </group>
+</vector>

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/mock/mock_data.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../messages/presentation/chat_page.dart';
 import '../../../core/widgets/page_shell.dart';
 import '../../events/presentation/event_page.dart';
-import '../../messages/presentation/chat_page.dart';
+import '../data/service_repository.dart';
+import '../nearby_store.dart';
 import 'help_page.dart';
 import 'service_page.dart';
 
@@ -27,23 +28,18 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   List<(String, String, String, Widget)> _matches(String q) => [
-    for (final s in store.services)
+    for (final s in nearbyStore.services.where((s) => s.active))
       (
         context.l10n.service,
         s.title,
-        s.area,
+        '${context.l10n.categoryName(s.category)} · ${s.who}',
         ServicePage(service: s) as Widget,
       ),
-    for (final e in store.events)
-      (context.l10n.event, e.title, e.where, EventPage(event: e) as Widget),
-    for (final p in samplePeople)
-      (
-        context.l10n.neighbour,
-        p.name,
-        p.about,
-        ChatPage(chat: store.chat(p.chat)) as Widget,
-      ),
-    for (final h in store.helps)
+    for (final e in nearbyStore.events)
+      (context.l10n.event, e.title, e.area, EventPage(event: e) as Widget),
+    for (final p in store.neighbours())
+      (context.l10n.neighbour, p.who, p.title, ChatPage.about(p) as Widget),
+    for (final h in nearbyStore.help)
       (
         context.l10n.help,
         h.title,
@@ -55,6 +51,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final l10n = context.l10n;
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
       gapPadding: 0,
       borderRadius: BorderRadius.circular(99),
@@ -80,7 +77,7 @@ class _SearchPageState extends State<SearchPage> {
         const SizedBox(height: 12),
         NChipRow(
           chips: [
-            for (final t in sampleSearches)
+            for (final t in serviceCategories.take(5).map(l10n.categoryName))
               NChip(label: t, onTap: () => setState(() => _query.text = t)),
           ],
         ),
@@ -146,13 +143,7 @@ class FiltersPage extends StatelessWidget {
           NLabel(context.l10n.category),
           NChipRow(
             chips: [
-              for (final cat in const [
-                'Electrician',
-                'Home tutor',
-                'Home chef',
-                'Plumber',
-                'Cleaning',
-              ])
+              for (final cat in serviceCategories)
                 NChip(
                   label: context.l10n.categoryName(cat),
                   selected: store.serviceCats.contains(cat),

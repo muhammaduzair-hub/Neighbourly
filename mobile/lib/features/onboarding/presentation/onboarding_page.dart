@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/data/text.dart';
+import '../../../core/data/failure.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/state/session.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_shell.dart';
 import '../../../core/widgets/scenes.dart';
+import '../../../core/widgets/sheets.dart';
 import '../../shell/presentation/home_shell.dart';
 
 /// Four-step welcome tour. Ends on Home, or back where it was replayed from.
@@ -49,11 +53,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   };
 
   late int _index = widget.step;
-  final _name = TextEditingController(text: 'Amina');
-  final _bio = TextEditingController();
-  final _city = TextEditingController(text: 'Lahore');
-  final _hood = TextEditingController();
-  final _allowed = <NIcons>{};
+  final _name = TextEditingController(text: store.name);
+  final _bio = TextEditingController(text: store.bio);
+  final _city = TextEditingController(text: store.city);
+  final _hood = TextEditingController(text: store.hood);
+  bool _notify = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -73,8 +78,33 @@ class _OnboardingPageState extends State<OnboardingPage> {
           );
   }
 
-  void _next() =>
-      _index == _scenes.length - 1 ? _finish() : setState(() => _index++);
+  Future<void> _next() async {
+    if (_index == 1 && !await _saveProfile()) return;
+    if (!mounted) return;
+    _index == _scenes.length - 1 ? _finish() : setState(() => _index++);
+  }
+
+  Future<bool> _saveProfile() async {
+    // Right after sign-up the profile may still be loading. An empty field
+    // keeps what is saved, so nothing is erased by a form that opened first.
+    String or(TextEditingController t, String saved) =>
+        t.text.clean.isEmpty ? saved : t.text.clean;
+    setState(() => _busy = true);
+    try {
+      await saveProfile(
+        name: or(_name, store.name),
+        bio: or(_bio, store.bio),
+        city: or(_city, store.city),
+        hood: or(_hood, store.hood),
+      );
+      return true;
+    } on Failure catch (f) {
+      if (mounted) toast(context, context.l10n.failure(f));
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +167,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           header: true,
                           child: Text(
                             title,
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.5),
                             style: figtree(26, w: 600, ls: -.8, color: c.text),
                           ),
                         ),
@@ -155,7 +187,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              NButton(label: action, onPressed: _next),
+              NButton(label: action, busy: _busy, onPressed: _next),
               if (_index > 0) ...[
                 const SizedBox(height: 10),
                 NLink(context.l10n.skipForNow, muted: true, onTap: _finish),
@@ -168,12 +200,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   List<Widget> _profile() => [
-    NPhotoAdd(label: context.l10n.addPhotoOptional),
+    NAvatarEdit(label: context.l10n.addPhotoOptional),
     const SizedBox(height: 14),
     NField(
       label: context.l10n.displayName,
       help: context.l10n.displayNameHelp,
       controller: _name,
+      maxLength: 40,
       action: TextInputAction.next,
     ),
     NField(
@@ -183,26 +216,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
       maxLength: 160,
       multiline: true,
     ),
-    Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 10,
-      children: [
-        Expanded(
-          child: NField(
-            label: context.l10n.city,
-            controller: _city,
-            action: TextInputAction.next,
-          ),
+    EvenRow(
+      [
+        NField(
+          label: context.l10n.city,
+          controller: _city,
+          maxLength: 120,
+          action: TextInputAction.next,
         ),
-        Expanded(
-          child: NField(
-            label: context.l10n.neighbourhood,
-            hint: context.l10n.neighbourhoodHint,
-            controller: _hood,
-            action: TextInputAction.done,
-          ),
+        NField(
+          label: context.l10n.neighbourhood,
+          hint: context.l10n.neighbourhoodHint,
+          controller: _hood,
+          maxLength: 120,
+          action: TextInputAction.done,
         ),
       ],
+      gapBelow: 0,
+      top: true,
     ),
   ];
 
@@ -223,12 +254,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
   );
 
   List<Widget> _permissions() => [
-    for (final (icon, title, note) in [
-      (NIcons.bell, context.l10n.notifications, context.l10n.notificationsNote),
+    for (final (icon, title, note, allowed, allow) in [
+      (
+        NIcons.bell,
+        context.l10n.notifications,
+        context.l10n.notificationsNote,
+        _notify,
+        () => setState(() => _notify = true),
+      ),
       (
         NIcons.pin,
         context.l10n.approximateArea,
         context.l10n.approximateAreaNote,
+        store.hasArea,
+        () async {
+          await shareArea(context);
+          if (mounted) setState(() {});
+        },
       ),
     ])
       Glass(
@@ -236,33 +278,34 @@ class _OnboardingPageState extends State<OnboardingPage> {
         blur: 18,
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        child: Row(
-          spacing: 12,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: context.colors.primarySoft,
-                borderRadius: BorderRadius.circular(12),
+        child: NBeside(
+          align: CrossAxisAlignment.center,
+          end: NChip(
+            label: allowed ? context.l10n.allowed : context.l10n.allow,
+            selected: allowed,
+            onTap: allow,
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.colors.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: NIcon(icon, size: 23.4),
               ),
-              child: NIcon(icon, size: 23.4),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [NName(title), NMeta(note)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [NName(title), NMeta(note)],
+                ),
               ),
-            ),
-            NChip(
-              label: _allowed.contains(icon)
-                  ? context.l10n.allowed
-                  : context.l10n.allow,
-              selected: _allowed.contains(icon),
-              onTap: () => setState(() => _allowed.add(icon)),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
   ];

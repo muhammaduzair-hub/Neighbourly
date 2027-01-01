@@ -133,12 +133,6 @@ abstract class AppLocalizations {
   /// **'Photo picker opens here. Photos are cropped and compressed.'**
   String get photoPickerSoon;
 
-  /// No description provided for @riversidePhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo of the riverside path'**
-  String get riversidePhoto;
-
   /// No description provided for @passwordHint.
   ///
   /// In en, this message translates to:
@@ -172,7 +166,7 @@ abstract class AppLocalizations {
   /// No description provided for @radiusExplainer.
   ///
   /// In en, this message translates to:
-  /// **'You see posts, help requests, services and events within this distance of you. Your exact address is never shown.'**
+  /// **'You see posts, help requests, services and events within this distance of you. Your exact address is never shown, and distances are rounded up to whole kilometres.'**
   String get radiusExplainer;
 
   /// No description provided for @within.
@@ -205,42 +199,6 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get share;
 
-  /// No description provided for @shareWithin.
-  ///
-  /// In en, this message translates to:
-  /// **'Share to people within {km} km'**
-  String shareWithin(num km);
-
-  /// No description provided for @sharedWithin.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared to people within {km} km.'**
-  String sharedWithin(num km);
-
-  /// No description provided for @sendInMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Send in a message'**
-  String get sendInMessage;
-
-  /// No description provided for @sentToChats.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent to your chats.'**
-  String get sentToChats;
-
-  /// No description provided for @copyLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy link'**
-  String get copyLink;
-
-  /// No description provided for @linkCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Link copied.'**
-  String get linkCopied;
-
   /// No description provided for @muteName.
   ///
   /// In en, this message translates to:
@@ -250,7 +208,7 @@ abstract class AppLocalizations {
   /// No description provided for @muteNote.
   ///
   /// In en, this message translates to:
-  /// **'You won’t get alerts from them. Messages still arrive in your inbox.'**
+  /// **'What they do no longer shows up in Activity. Messages still arrive in your inbox. They are not told.'**
   String get muteNote;
 
   /// No description provided for @blockNameQuestion.
@@ -262,7 +220,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockNote.
   ///
   /// In en, this message translates to:
-  /// **'They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.'**
+  /// **'They won’t be able to message you, and you won’t see their posts. You both leave each other’s coming events. You can unblock them in Profile.'**
   String get blockNote;
 
   /// No description provided for @block.
@@ -478,7 +436,7 @@ abstract class AppLocalizations {
   /// No description provided for @wrongCode.
   ///
   /// In en, this message translates to:
-  /// **'That code is not right. Check it and try again.'**
+  /// **'That code is not right or has expired. Check it or resend.'**
   String get wrongCode;
 
   /// No description provided for @emailVerified.
@@ -529,6 +487,18 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get resendCode;
 
+  /// No description provided for @codeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This took too long, so the code is not valid any more.'**
+  String get codeOver;
+
+  /// No description provided for @getNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a new code'**
+  String get getNewCode;
+
   /// No description provided for @invalidEmail.
   ///
   /// In en, this message translates to:
@@ -544,32 +514,20 @@ abstract class AppLocalizations {
   /// No description provided for @resetLead.
   ///
   /// In en, this message translates to:
-  /// **'We will email you a link to choose a new password.'**
+  /// **'We will email you a code to choose a new password.'**
   String get resetLead;
 
-  /// No description provided for @sendResetLink.
+  /// No description provided for @sendCode.
   ///
   /// In en, this message translates to:
-  /// **'Send reset link'**
-  String get sendResetLink;
+  /// **'Send code'**
+  String get sendCode;
 
-  /// No description provided for @checkYourInbox.
+  /// No description provided for @noAccount.
   ///
   /// In en, this message translates to:
-  /// **'Check your inbox'**
-  String get checkYourInbox;
-
-  /// No description provided for @resetLinkSent.
-  ///
-  /// In en, this message translates to:
-  /// **'If an account exists for **{email}**, a reset link is on its way.'**
-  String resetLinkSent(String email);
-
-  /// No description provided for @backToSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to sign in'**
-  String get backToSignIn;
+  /// **'No account uses this email. Check it or create an account.'**
+  String get noAccount;
 
   /// No description provided for @chooseNewPassword.
   ///
@@ -811,36 +769,6 @@ abstract class AppLocalizations {
   /// **'now'**
   String get now;
 
-  /// No description provided for @conversation.
-  ///
-  /// In en, this message translates to:
-  /// **'Conversation'**
-  String get conversation;
-
-  /// No description provided for @muteNotifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Mute notifications'**
-  String get muteNotifications;
-
-  /// No description provided for @reportConversation.
-  ///
-  /// In en, this message translates to:
-  /// **'Report conversation'**
-  String get reportConversation;
-
-  /// No description provided for @blockNeighbour.
-  ///
-  /// In en, this message translates to:
-  /// **'Block this neighbour'**
-  String get blockNeighbour;
-
-  /// No description provided for @reportSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Report sent to moderators.'**
-  String get reportSent;
-
   /// No description provided for @conversationOptions.
   ///
   /// In en, this message translates to:
@@ -882,6 +810,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} unread'**
   String unreadCount(int count);
+
+  /// No description provided for @withCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({count})'**
+  String withCount(String name, int count);
+
+  /// No description provided for @unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get unread;
+
+  /// No description provided for @noActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get noActivity;
+
+  /// No description provided for @noActivityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments, offers and news about your events appear here.'**
+  String get noActivityNote;
+
+  /// No description provided for @activityComment.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} commented on “{title}”.'**
+  String activityComment(String who, String title);
+
+  /// No description provided for @activityAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} answered on “{title}”.'**
+  String activityAnswer(String who, String title);
+
+  /// No description provided for @activityOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} offered to help with “{title}”.'**
+  String activityOffer(String who, String title);
+
+  /// No description provided for @activityChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} chose you to help with “{title}”.'**
+  String activityChosen(String who, String title);
+
+  /// No description provided for @activityThanked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} thanked you for helping with “{title}”.'**
+  String activityThanked(String who, String title);
+
+  /// No description provided for @activityJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} joined “{title}”.'**
+  String activityJoined(String who, String title);
+
+  /// No description provided for @activityPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'You now have a place at “{title}”.'**
+  String activityPlace(String title);
+
+  /// No description provided for @activityChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” has a new time or place.'**
+  String activityChanged(String title);
+
+  /// No description provided for @activityCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” was cancelled.'**
+  String activityCancelled(String title);
 
   /// No description provided for @markAllRead.
   ///
@@ -952,8 +958,14 @@ abstract class AppLocalizations {
   /// No description provided for @needStartTime.
   ///
   /// In en, this message translates to:
-  /// **'start time'**
+  /// **'start time in the future'**
   String get needStartTime;
+
+  /// No description provided for @needPreferredTime.
+  ///
+  /// In en, this message translates to:
+  /// **'preferred time in the future'**
+  String get needPreferredTime;
 
   /// No description provided for @needLocation.
   ///
@@ -964,7 +976,7 @@ abstract class AppLocalizations {
   /// No description provided for @needLimit.
   ///
   /// In en, this message translates to:
-  /// **'limit (2 or more)'**
+  /// **'limit (2 to 1000)'**
   String get needLimit;
 
   /// No description provided for @needPrice.
@@ -976,7 +988,7 @@ abstract class AppLocalizations {
   /// No description provided for @needServiceRadius.
   ///
   /// In en, this message translates to:
-  /// **'service radius'**
+  /// **'service radius (1 to 20 km)'**
   String get needServiceRadius;
 
   /// No description provided for @needIncluded.
@@ -996,6 +1008,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your text and choices will be lost.'**
   String get discardDraftNote;
+
+  /// No description provided for @stillSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Still sending. One moment.'**
+  String get stillSending;
 
   /// No description provided for @keepEditing.
   ///
@@ -1036,7 +1054,7 @@ abstract class AppLocalizations {
   /// No description provided for @listingSubmitted.
   ///
   /// In en, this message translates to:
-  /// **'Listing submitted for review.'**
+  /// **'Service published. Neighbours within its radius can see it.'**
   String get listingSubmitted;
 
   /// No description provided for @publish.
@@ -1186,7 +1204,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationHelp.
   ///
   /// In en, this message translates to:
-  /// **'Non-members see the area only. Exact address is shared with people who RSVP.'**
+  /// **'Everyone nearby sees this. Put the exact address below.'**
   String get locationHelp;
 
   /// No description provided for @participantLimit.
@@ -1200,12 +1218,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. 20'**
   String get limitHint;
-
-  /// No description provided for @visibility.
-  ///
-  /// In en, this message translates to:
-  /// **'Visibility'**
-  String get visibility;
 
   /// No description provided for @aboutEvent.
   ///
@@ -1252,7 +1264,7 @@ abstract class AppLocalizations {
   /// No description provided for @priceHelp.
   ///
   /// In en, this message translates to:
-  /// **'You can quote each job separately if the price varies.'**
+  /// **'For jobs that differ, choose a quote on request.'**
   String get priceHelp;
 
   /// No description provided for @serviceRadiusKm.
@@ -1363,30 +1375,6 @@ abstract class AppLocalizations {
   /// **'{taken} of {total}'**
   String placesOf(int taken, int total);
 
-  /// No description provided for @participantsVisible.
-  ///
-  /// In en, this message translates to:
-  /// **'Participant list visible to members'**
-  String get participantsVisible;
-
-  /// No description provided for @remindMe.
-  ///
-  /// In en, this message translates to:
-  /// **'Remind me 1 hour before'**
-  String get remindMe;
-
-  /// No description provided for @reminderSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Reminder set for 1 hour before.'**
-  String get reminderSet;
-
-  /// No description provided for @reminderOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Reminder off.'**
-  String get reminderOff;
-
   /// No description provided for @discussion.
   ///
   /// In en, this message translates to:
@@ -1414,7 +1402,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventIsCancelled.
   ///
   /// In en, this message translates to:
-  /// **'This event is cancelled. Attendees have been told.'**
+  /// **'This event is cancelled.'**
   String get eventIsCancelled;
 
   /// No description provided for @organiserTools.
@@ -1459,12 +1447,6 @@ abstract class AppLocalizations {
   /// **'e.g. Meet at the café gate, not the main gate.'**
   String get messageAttendeesHint;
 
-  /// No description provided for @sendToAttendees.
-  ///
-  /// In en, this message translates to:
-  /// **'Send to attendees'**
-  String get sendToAttendees;
-
   /// No description provided for @cancelEvent.
   ///
   /// In en, this message translates to:
@@ -1474,7 +1456,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Event updated. Attendees are told about changes.'**
+  /// **'Event updated.'**
   String get eventUpdated;
 
   /// No description provided for @writeMessageFirst.
@@ -1482,12 +1464,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a message first.'**
   String get writeMessageFirst;
-
-  /// No description provided for @sentToAttendees.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Sent to 1 attendee.} other{Sent to {count} attendees.}}'**
-  String sentToAttendees(int count);
 
   /// No description provided for @cancelEventQuestion.
   ///
@@ -1498,7 +1474,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelEventNote.
   ///
   /// In en, this message translates to:
-  /// **'Attendees are notified. The event stays visible as cancelled.'**
+  /// **'The event stays visible as cancelled. This can’t be undone.'**
   String get cancelEventNote;
 
   /// No description provided for @keepEvent.
@@ -1510,7 +1486,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventCancelledToast.
   ///
   /// In en, this message translates to:
-  /// **'Event cancelled. Attendees have been told.'**
+  /// **'Event cancelled.'**
   String get eventCancelledToast;
 
   /// No description provided for @leftWaitlist.
@@ -1522,7 +1498,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinedWaitlist.
   ///
   /// In en, this message translates to:
-  /// **'You are on the waitlist. We will tell you if a place opens.'**
+  /// **'You are on the waitlist.'**
   String get joinedWaitlist;
 
   /// No description provided for @waitlist.
@@ -1546,13 +1522,13 @@ abstract class AppLocalizations {
   /// No description provided for @waitlistPosition.
   ///
   /// In en, this message translates to:
-  /// **'You are #{position} on the waitlist. We will tell you by notification if a place opens. Nothing is charged.'**
+  /// **'You are #{position} on the waitlist. If a place opens, it is yours automatically. Check here to see it.'**
   String waitlistPosition(int position);
 
   /// No description provided for @eventFullNote.
   ///
   /// In en, this message translates to:
-  /// **'This event is full. Join the waitlist and we will notify you if someone cancels.'**
+  /// **'This event is full. Join the waitlist and you move up when someone cancels.'**
   String get eventFullNote;
 
   /// No description provided for @explore.
@@ -1669,12 +1645,6 @@ abstract class AppLocalizations {
   /// **'RSVP'**
   String get rsvp;
 
-  /// No description provided for @rsvpConfirmed.
-  ///
-  /// In en, this message translates to:
-  /// **'RSVP confirmed. Reminder set for 1 hour before.'**
-  String get rsvpConfirmed;
-
   /// No description provided for @neighboursWithin.
   ///
   /// In en, this message translates to:
@@ -1729,12 +1699,6 @@ abstract class AppLocalizations {
   /// **'Resolved · thanks sent'**
   String get resolvedThanks;
 
-  /// No description provided for @responses.
-  ///
-  /// In en, this message translates to:
-  /// **'Responses'**
-  String get responses;
-
   /// No description provided for @responsesTitle.
   ///
   /// In en, this message translates to:
@@ -1756,7 +1720,7 @@ abstract class AppLocalizations {
   /// No description provided for @addressOnlyChosen.
   ///
   /// In en, this message translates to:
-  /// **'Your exact address is shared only with the person you choose.'**
+  /// **'The exact address is shared only with the chosen helper.'**
   String get addressOnlyChosen;
 
   /// No description provided for @iCanHelp.
@@ -1780,7 +1744,7 @@ abstract class AppLocalizations {
   /// No description provided for @thanksSent.
   ///
   /// In en, this message translates to:
-  /// **'Thanks sent. You can leave a short review too.'**
+  /// **'Thanks sent.'**
   String get thanksSent;
 
   /// No description provided for @offerToHelp.
@@ -1804,7 +1768,7 @@ abstract class AppLocalizations {
   /// No description provided for @offerHelp.
   ///
   /// In en, this message translates to:
-  /// **'Your first name is shown with your offer.'**
+  /// **'Your name is shown with your offer. Neighbours can read it.'**
   String get offerHelp;
 
   /// No description provided for @sendOffer.
@@ -1816,31 +1780,13 @@ abstract class AppLocalizations {
   /// No description provided for @offerSent.
   ///
   /// In en, this message translates to:
-  /// **'Offer sent. The author will see it in responses.'**
+  /// **'Offer sent.'**
   String get offerSent;
-
-  /// No description provided for @shareAddressQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Share your address with {name}?'**
-  String shareAddressQuestion(String name);
-
-  /// No description provided for @shareAddressNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Only {name} will see your exact address. Other offers close.'**
-  String shareAddressNote(String name);
-
-  /// No description provided for @shareAndChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'Share and choose'**
-  String get shareAndChoose;
 
   /// No description provided for @helperChosen.
   ///
   /// In en, this message translates to:
-  /// **'{name} chosen. Your address is shared with them only.'**
+  /// **'{name} chosen. Only they see your address.'**
   String helperChosen(String name);
 
   /// No description provided for @service.
@@ -2026,7 +1972,7 @@ abstract class AppLocalizations {
   /// No description provided for @needOptionalHelp.
   ///
   /// In en, this message translates to:
-  /// **'Your area is shared. Exact address only after you accept a quote.'**
+  /// **'Your neighbourhood is shown. Give the exact address in a message once you agree.'**
   String get needOptionalHelp;
 
   /// No description provided for @readyToSend.
@@ -2044,7 +1990,7 @@ abstract class AppLocalizations {
   /// No description provided for @requestSentTo.
   ///
   /// In en, this message translates to:
-  /// **'Request sent. {name} will reply with a quote.'**
+  /// **'Request sent to {name}.'**
   String requestSentTo(String name);
 
   /// No description provided for @quiet.
@@ -2089,12 +2035,6 @@ abstract class AppLocalizations {
   /// **'Drag the sun to look further'**
   String get dragSun;
 
-  /// No description provided for @nothingWithin.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing within {km} km yet.'**
-  String nothingWithin(num km);
-
   /// No description provided for @widenRadius.
   ///
   /// In en, this message translates to:
@@ -2116,7 +2056,7 @@ abstract class AppLocalizations {
   /// No description provided for @closestAway.
   ///
   /// In en, this message translates to:
-  /// **'Closest is {km} km away'**
+  /// **'Closest is within {km} km'**
   String closestAway(num km);
 
   /// No description provided for @nextEvent.
@@ -2170,7 +2110,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareWithNeighbours.
   ///
   /// In en, this message translates to:
-  /// **'Share with neighbours'**
+  /// **'Share post'**
   String get shareWithNeighbours;
 
   /// No description provided for @blockName.
@@ -2182,8 +2122,44 @@ abstract class AppLocalizations {
   /// No description provided for @savedToList.
   ///
   /// In en, this message translates to:
-  /// **'Saved to your list.'**
+  /// **'Saved. Find it under Profile, Saved posts.'**
   String get savedToList;
+
+  /// No description provided for @unsavePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get unsavePost;
+
+  /// No description provided for @postUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from saved posts.'**
+  String get postUnsaved;
+
+  /// No description provided for @savedPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved posts'**
+  String get savedPosts;
+
+  /// No description provided for @noSavedPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet. Use the dots on a post to save it.'**
+  String get noSavedPosts;
+
+  /// No description provided for @sharedPost.
+  ///
+  /// In en, this message translates to:
+  /// **'{text}\n\nShared from Neighbourly'**
+  String sharedPost(String text);
+
+  /// No description provided for @sharedEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}\n{time}, {area}\n\nShared from Neighbourly'**
+  String sharedEvent(String title, String time, String area);
 
   /// No description provided for @comments.
   ///
@@ -2218,50 +2194,44 @@ abstract class AppLocalizations {
   /// No description provided for @orderRequestedNote.
   ///
   /// In en, this message translates to:
-  /// **'Request sent. Waiting for the provider to send a quote.'**
-  String get orderRequestedNote;
+  /// **'Request sent. {name} will accept it or send a quote.'**
+  String orderRequestedNote(String name);
 
   /// No description provided for @orderQuotedNote.
   ///
   /// In en, this message translates to:
-  /// **'Quote: **{amount} fixed**, parts up to {parts}. Valid 7 days. Review before you accept.'**
-  String orderQuotedNote(String amount, String parts);
+  /// **'Quote: **{amount}**. Valid until {date}. Review it before you accept.'**
+  String orderQuotedNote(String amount, String date);
 
   /// No description provided for @orderAcceptedNote.
   ///
   /// In en, this message translates to:
-  /// **'You accepted the quote. Pick a date that suits you.'**
-  String get orderAcceptedNote;
+  /// **'Agreed for **{amount}**. Pick a date that suits you.'**
+  String orderAcceptedNote(String amount);
 
   /// No description provided for @orderScheduledNote.
   ///
   /// In en, this message translates to:
-  /// **'Booked for {when}. You can cancel free of charge until 24 h before.'**
+  /// **'Booked for {when}. Send the exact address in a message.'**
   String orderScheduledNote(String when);
 
   /// No description provided for @orderInProgressNote.
   ///
   /// In en, this message translates to:
-  /// **'The provider is on site. Chat stays open for updates.'**
+  /// **'The work has started. Confirm when it is done.'**
   String get orderInProgressNote;
 
   /// No description provided for @orderCompletedNote.
   ///
   /// In en, this message translates to:
-  /// **'Work done. Confirm completion within 48 h or it confirms automatically.'**
-  String get orderCompletedNote;
+  /// **'The work is done. Pay {name} directly, then leave a review.'**
+  String orderCompletedNote(String name);
 
   /// No description provided for @orderReviewedNote.
   ///
   /// In en, this message translates to:
   /// **'Thanks for reviewing. Your feedback helps neighbours choose well.'**
   String get orderReviewedNote;
-
-  /// No description provided for @orderClosed.
-  ///
-  /// In en, this message translates to:
-  /// **'Order closed.'**
-  String get orderClosed;
 
   /// No description provided for @cancelRequest.
   ///
@@ -2287,16 +2257,10 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @providerStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Provider started work'**
-  String get providerStarted;
-
   /// No description provided for @workStarted.
   ///
   /// In en, this message translates to:
-  /// **'Work started. The provider will confirm when done.'**
+  /// **'Work started.'**
   String get workStarted;
 
   /// No description provided for @cancelBooking.
@@ -2314,7 +2278,7 @@ abstract class AppLocalizations {
   /// No description provided for @thanksConfirming.
   ///
   /// In en, this message translates to:
-  /// **'Thanks for confirming. Leave a review when you like.'**
+  /// **'Marked as completed.'**
   String get thanksConfirming;
 
   /// No description provided for @leaveReview.
@@ -2329,12 +2293,6 @@ abstract class AppLocalizations {
   /// **'Request again'**
   String get requestAgain;
 
-  /// No description provided for @newRequestSent.
-  ///
-  /// In en, this message translates to:
-  /// **'New request sent. The provider will re-quote.'**
-  String get newRequestSent;
-
   /// No description provided for @quotation.
   ///
   /// In en, this message translates to:
@@ -2344,8 +2302,8 @@ abstract class AppLocalizations {
   /// No description provided for @quotationTerms.
   ///
   /// In en, this message translates to:
-  /// **'Fixed price · includes diagnosis, labour and parts up to {parts} · valid 7 days'**
-  String quotationTerms(String parts);
+  /// **'You pay {name} directly. Valid until {date}.'**
+  String quotationTerms(String name, String date);
 
   /// No description provided for @acceptAmount.
   ///
@@ -2374,8 +2332,8 @@ abstract class AppLocalizations {
   /// No description provided for @declineQuoteNote.
   ///
   /// In en, this message translates to:
-  /// **'The provider is told. You can request again later.'**
-  String get declineQuoteNote;
+  /// **'{name} is told. You can request again later.'**
+  String declineQuoteNote(String name);
 
   /// No description provided for @reasonOptional.
   ///
@@ -2404,7 +2362,7 @@ abstract class AppLocalizations {
   /// No description provided for @quoteDeclined.
   ///
   /// In en, this message translates to:
-  /// **'Quote declined. Provider notified.'**
+  /// **'Quote declined.'**
   String get quoteDeclined;
 
   /// No description provided for @date.
@@ -2428,7 +2386,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookedToast.
   ///
   /// In en, this message translates to:
-  /// **'Booked for {when}. Provider notified.'**
+  /// **'Booked for {when}.'**
   String bookedToast(String when);
 
   /// No description provided for @cancelBookingQuestion.
@@ -2446,14 +2404,14 @@ abstract class AppLocalizations {
   /// No description provided for @cancelBookingNote.
   ///
   /// In en, this message translates to:
-  /// **'Free of charge until 24 h before the booking. Later cancellations may carry a fee set by the provider.'**
-  String get cancelBookingNote;
+  /// **'{name} is told. Nothing was paid through the app.'**
+  String cancelBookingNote(String name);
 
   /// No description provided for @cancelRequestNote.
   ///
   /// In en, this message translates to:
-  /// **'The provider is told. No money is taken.'**
-  String get cancelRequestNote;
+  /// **'{name} is told. Nothing was paid through the app.'**
+  String cancelRequestNote(String name);
 
   /// No description provided for @keepBooking.
   ///
@@ -2466,18 +2424,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep request'**
   String get keepRequest;
-
-  /// No description provided for @nowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Now'**
-  String get nowLabel;
-
-  /// No description provided for @closedNoPayment.
-  ///
-  /// In en, this message translates to:
-  /// **'Closed. No payment taken.'**
-  String get closedNoPayment;
 
   /// No description provided for @needStars.
   ///
@@ -2548,8 +2494,8 @@ abstract class AppLocalizations {
   /// No description provided for @reviewEditNote.
   ///
   /// In en, this message translates to:
-  /// **'Reviews can be edited for 24 hours after posting. Reports go to moderators.'**
-  String get reviewEditNote;
+  /// **'A review cannot be changed later. {name} can answer it once.'**
+  String reviewEditNote(String name);
 
   /// No description provided for @provider.
   ///
@@ -2563,18 +2509,6 @@ abstract class AppLocalizations {
   /// **'+ New listing'**
   String get newListing;
 
-  /// No description provided for @homeServices.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} · Home services'**
-  String homeServices(String name);
-
-  /// No description provided for @coversAreas.
-  ///
-  /// In en, this message translates to:
-  /// **'Covers {first} and {second}'**
-  String coversAreas(String first, String second);
-
   /// No description provided for @ratingReviews.
   ///
   /// In en, this message translates to:
@@ -2586,12 +2520,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Availability'**
   String get availability;
-
-  /// No description provided for @publicPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Public page'**
-  String get publicPage;
 
   /// No description provided for @listings.
   ///
@@ -2605,12 +2533,6 @@ abstract class AppLocalizations {
   /// **'Requests'**
   String get requests;
 
-  /// No description provided for @requestsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests ({count})'**
-  String requestsTitle(int count);
-
   /// No description provided for @noOpenRequestsNow.
   ///
   /// In en, this message translates to:
@@ -2620,7 +2542,7 @@ abstract class AppLocalizations {
   /// No description provided for @listingsTip.
   ///
   /// In en, this message translates to:
-  /// **'Listings with clear photos and prices get more requests.'**
+  /// **'Services with clear photos and prices get more requests.'**
   String get listingsTip;
 
   /// No description provided for @listingActive.
@@ -2640,12 +2562,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listing hidden. Existing orders are not affected.'**
   String get listingHidden;
-
-  /// No description provided for @viewsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 view} other{{count} views}}'**
-  String viewsCount(int count);
 
   /// No description provided for @requestsCount.
   ///
@@ -2689,16 +2605,10 @@ abstract class AppLocalizations {
   /// **'Copy created as a hidden draft.'**
   String get copyCreated;
 
-  /// No description provided for @addressAfterQuote.
-  ///
-  /// In en, this message translates to:
-  /// **'Exact address is shared after you accept a quote.'**
-  String get addressAfterQuote;
-
   /// No description provided for @requestDeclined.
   ///
   /// In en, this message translates to:
-  /// **'Request declined. The customer is told politely.'**
+  /// **'Request declined.'**
   String get requestDeclined;
 
   /// No description provided for @sendQuote.
@@ -2716,8 +2626,8 @@ abstract class AppLocalizations {
   /// No description provided for @quoteFor.
   ///
   /// In en, this message translates to:
-  /// **'Quote for {service}. The customer can accept, ask a question or decline.'**
-  String quoteFor(String service);
+  /// **'Quote for {title}. {name} can accept or decline it.'**
+  String quoteFor(String title, String name);
 
   /// No description provided for @fixedPricePkr.
   ///
@@ -2746,7 +2656,7 @@ abstract class AppLocalizations {
   /// No description provided for @quoteSent.
   ///
   /// In en, this message translates to:
-  /// **'Quote of {amount} sent. The customer can accept or decline.'**
+  /// **'Quote of {amount} sent.'**
   String quoteSent(String amount);
 
   /// No description provided for @saveAvailability.
@@ -2782,8 +2692,8 @@ abstract class AppLocalizations {
   /// No description provided for @coverageNote.
   ///
   /// In en, this message translates to:
-  /// **'Within {km} km of you. Change in Profile, Discovery radius.'**
-  String coverageNote(num km);
+  /// **'Each service has its own radius. Edit the service to change it.'**
+  String get coverageNote;
 
   /// No description provided for @profile.
   ///
@@ -2809,28 +2719,10 @@ abstract class AppLocalizations {
   /// **'Edit profile'**
   String get editProfile;
 
-  /// No description provided for @providerMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Provider mode'**
-  String get providerMode;
-
-  /// No description provided for @providerModeOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Provider mode on. Add your first listing.'**
-  String get providerModeOn;
-
-  /// No description provided for @providerModeOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Provider mode off.'**
-  String get providerModeOff;
-
   /// No description provided for @notifyReplies.
   ///
   /// In en, this message translates to:
-  /// **'Notifications for replies'**
+  /// **'Show new comments in Activity'**
   String get notifyReplies;
 
   /// No description provided for @showMyEvents.
@@ -2872,8 +2764,44 @@ abstract class AppLocalizations {
   /// No description provided for @blockedPeople.
   ///
   /// In en, this message translates to:
-  /// **'Blocked people'**
+  /// **'Blocked and muted'**
   String get blockedPeople;
+
+  /// No description provided for @muted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get muted;
+
+  /// No description provided for @nobodyMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not muted anyone.'**
+  String get nobodyMuted;
+
+  /// No description provided for @unmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmute;
+
+  /// No description provided for @unmutedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is no longer muted.'**
+  String unmutedToast(String name);
+
+  /// No description provided for @newsKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, post{Posts} help{Help requests} event{Events} other{Orders}}'**
+  String newsKind(String kind);
+
+  /// No description provided for @newsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, post{New comments} help{Offers, being chosen, thanks} event{People joining, changes, free places, questions} other{Requests, quotes, bookings, reviews}}'**
+  String newsNote(String kind);
 
   /// No description provided for @dataAndAccount.
   ///
@@ -2926,14 +2854,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsLead.
   ///
   /// In en, this message translates to:
-  /// **'Choose how each kind of update reaches you. In-app alerts always stay in Activity.'**
+  /// **'Choose what shows up in Activity. Messages always arrive.'**
   String get notificationSettingsLead;
-
-  /// No description provided for @quietHours.
-  ///
-  /// In en, this message translates to:
-  /// **'Quiet hours 22:00 to 07:00'**
-  String get quietHours;
 
   /// No description provided for @profileSaved.
   ///
@@ -2974,14 +2896,14 @@ abstract class AppLocalizations {
   /// No description provided for @showFullName.
   ///
   /// In en, this message translates to:
-  /// **'Show my full name to non-members'**
+  /// **'Show my full name'**
   String get showFullName;
 
-  /// No description provided for @showFullNameNote.
+  /// No description provided for @neighboursSee.
   ///
   /// In en, this message translates to:
-  /// **'Off shows first name and initial only'**
-  String get showFullNameNote;
+  /// **'Neighbours see “{name}”.'**
+  String neighboursSee(String name);
 
   /// No description provided for @showRating.
   ///
@@ -3058,26 +2980,26 @@ abstract class AppLocalizations {
   /// No description provided for @exportQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Request a copy of your data?'**
+  /// **'Get a copy of your data?'**
   String get exportQuestion;
 
   /// No description provided for @exportNote.
   ///
   /// In en, this message translates to:
-  /// **'We will email you a download link within 24 hours. The link expires after 7 days.'**
+  /// **'You get one ZIP file and choose where to save it. It holds your private messages and saved area, so keep it somewhere safe.'**
   String get exportNote;
 
-  /// No description provided for @requestCopy.
+  /// No description provided for @exportConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Request copy'**
-  String get requestCopy;
+  /// **'Get my copy'**
+  String get exportConfirm;
 
-  /// No description provided for @exportRequested.
+  /// No description provided for @exportBusy.
   ///
   /// In en, this message translates to:
-  /// **'Export requested. Check your email within 24 hours.'**
-  String get exportRequested;
+  /// **'Preparing your copy…'**
+  String get exportBusy;
 
   /// No description provided for @downloadData.
   ///
@@ -3094,7 +3016,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportFootnote.
   ///
   /// In en, this message translates to:
-  /// **'Exports include your profile, posts, messages and orders. Download links expire after 7 days.'**
+  /// **'The copy includes your profile and settings, everything you shared, your messages and your photos.'**
   String get exportFootnote;
 
   /// No description provided for @deleteMyAccount.
@@ -3103,11 +3025,11 @@ abstract class AppLocalizations {
   /// **'Delete my account'**
   String get deleteMyAccount;
 
-  /// No description provided for @deletionScheduled.
+  /// No description provided for @accountDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Account scheduled for deletion. Sign in within 14 days to cancel.'**
-  String get deletionScheduled;
+  /// **'Your account was deleted.'**
+  String get accountDeleted;
 
   /// No description provided for @deletedTitle.
   ///
@@ -3118,7 +3040,7 @@ abstract class AppLocalizations {
   /// No description provided for @deletedText.
   ///
   /// In en, this message translates to:
-  /// **'Your profile, photos, bio, messages and contact details.'**
+  /// **'Your profile and everything you shared: posts, comments, photos, requests, offers and events. Your conversations disappear for the other person too. People going to your events are not told, so cancel those first. This happens at once and can’t be undone.'**
   String get deletedText;
 
   /// No description provided for @keptTitle.
@@ -3130,14 +3052,8 @@ abstract class AppLocalizations {
   /// No description provided for @keptText.
   ///
   /// In en, this message translates to:
-  /// **'Your reviews stay, shown as “Former neighbour”. Order records are kept anonymised for payment and tax rules.'**
+  /// **'Reports you sent to moderators, without your name.'**
   String get keptText;
-
-  /// No description provided for @closeOrdersFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Close open orders first: {order} ({status}).'**
-  String closeOrdersFirst(String order, String status);
 
   /// Typed out letter by letter on the welcome screen.
   ///
@@ -3145,11 +3061,71 @@ abstract class AppLocalizations {
   /// **'Your Neighbourhood. Your Community. Your Opportunities.'**
   String get welcomeHeadline;
 
-  /// No description provided for @noAccount.
+  /// No description provided for @wrongCredentials.
   ///
   /// In en, this message translates to:
-  /// **'No account found for that email. Create an account?'**
-  String get noAccount;
+  /// **'That email and password do not match an account.'**
+  String get wrongCredentials;
+
+  /// No description provided for @emailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email first.'**
+  String get emailNotConfirmed;
+
+  /// No description provided for @emailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already uses this email. Sign in instead.'**
+  String get emailTaken;
+
+  /// No description provided for @samePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password you have not used on this account.'**
+  String get samePassword;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes and try again.'**
+  String get tooManyAttempts;
+
+  /// No description provided for @couldNotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect. Check your internet and try again.'**
+  String get couldNotConnect;
+
+  /// No description provided for @tooManyChats.
+  ///
+  /// In en, this message translates to:
+  /// **'You have contacted 10 new people in 24 hours. Try again later.'**
+  String get tooManyChats;
+
+  /// No description provided for @tooManyMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'You have changed your area 5 times in 24 hours. Try again later.'**
+  String get tooManyMoves;
+
+  /// No description provided for @accountSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended, so you can’t share, join or order anything.'**
+  String get accountSuspended;
+
+  /// No description provided for @somethingWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get somethingWentWrong;
+
+  /// No description provided for @sessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Sign in again.'**
+  String get sessionEnded;
 
   /// No description provided for @muteFor.
   ///
@@ -3169,12 +3145,6 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get home;
 
-  /// No description provided for @viewOrder.
-  ///
-  /// In en, this message translates to:
-  /// **'View order'**
-  String get viewOrder;
-
   /// No description provided for @newPost.
   ///
   /// In en, this message translates to:
@@ -3190,7 +3160,7 @@ abstract class AppLocalizations {
   /// No description provided for @rsvpJoined.
   ///
   /// In en, this message translates to:
-  /// **'You are going. We will remind you 1 hour before.'**
+  /// **'You are going.'**
   String get rsvpJoined;
 
   /// An event with no places left.
@@ -3214,7 +3184,7 @@ abstract class AppLocalizations {
   /// No description provided for @kmAway.
   ///
   /// In en, this message translates to:
-  /// **'{km} km away'**
+  /// **'Within {km} km'**
   String kmAway(num km);
 
   /// A distance without its unit.
@@ -3234,12 +3204,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Member since {year}'**
   String memberSince(int year);
-
-  /// No description provided for @thankHelper.
-  ///
-  /// In en, this message translates to:
-  /// **'Thank helper'**
-  String get thankHelper;
 
   /// No description provided for @thankName.
   ///
@@ -3271,34 +3235,16 @@ abstract class AppLocalizations {
   /// **'You'**
   String get you;
 
-  /// No description provided for @amountFixed.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} fixed'**
-  String amountFixed(String amount);
-
-  /// No description provided for @orderDeclinedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'You declined this quote. The provider has been told. You can request again.'**
-  String get orderDeclinedNote;
-
-  /// No description provided for @orderDeclinedReasonNote.
-  ///
-  /// In en, this message translates to:
-  /// **'You declined this quote. The provider has been told. You can request again. Your reason: “{reason}”.'**
-  String orderDeclinedReasonNote(String reason);
-
   /// No description provided for @bookingCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Booking cancelled. No charge.'**
+  /// **'Booking cancelled.'**
   String get bookingCancelled;
 
   /// No description provided for @requestCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Request cancelled. No charge.'**
+  /// **'Request cancelled.'**
   String get requestCancelled;
 
   /// No description provided for @ratingPoor.
@@ -3475,18 +3421,6 @@ abstract class AppLocalizations {
   /// **'Freelancer / design'**
   String get catFreelancer;
 
-  /// No description provided for @visibilityPublic.
-  ///
-  /// In en, this message translates to:
-  /// **'Public'**
-  String get visibilityPublic;
-
-  /// No description provided for @visibilityMembers.
-  ///
-  /// In en, this message translates to:
-  /// **'Members only'**
-  String get visibilityMembers;
-
   /// No description provided for @priceAny.
   ///
   /// In en, this message translates to:
@@ -3528,42 +3462,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Closed'**
   String get offerClosed;
-
-  /// No description provided for @notifReplies.
-  ///
-  /// In en, this message translates to:
-  /// **'Replies'**
-  String get notifReplies;
-
-  /// No description provided for @notifRsvp.
-  ///
-  /// In en, this message translates to:
-  /// **'RSVP reminders'**
-  String get notifRsvp;
-
-  /// No description provided for @notifBookings.
-  ///
-  /// In en, this message translates to:
-  /// **'Booking updates'**
-  String get notifBookings;
-
-  /// No description provided for @notifNews.
-  ///
-  /// In en, this message translates to:
-  /// **'Nearby news'**
-  String get notifNews;
-
-  /// No description provided for @notifPush.
-  ///
-  /// In en, this message translates to:
-  /// **'Push'**
-  String get notifPush;
-
-  /// No description provided for @notifInApp.
-  ///
-  /// In en, this message translates to:
-  /// **'In app'**
-  String get notifInApp;
 
   /// No description provided for @orderRequested.
   ///
@@ -3624,6 +3522,828 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Up to date.'**
   String get upToDate;
+
+  /// No description provided for @noPostsWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts within {km} km yet.'**
+  String noPostsWithin(num km);
+
+  /// No description provided for @postsNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load posts.'**
+  String get postsNotLoaded;
+
+  /// No description provided for @commentsNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load comments.'**
+  String get commentsNotLoaded;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String minutesAgo(int n);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String hoursAgo(int n);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} d ago'**
+  String daysAgo(int n);
+
+  /// No description provided for @edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get edited;
+
+  /// No description provided for @editPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit post'**
+  String get editPost;
+
+  /// No description provided for @deletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get deletePost;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deletePostQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this post?'**
+  String get deletePostQuestion;
+
+  /// No description provided for @deletePostNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments will be removed too.'**
+  String get deletePostNote;
+
+  /// No description provided for @postSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Post saved.'**
+  String get postSaved;
+
+  /// No description provided for @postDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Post deleted.'**
+  String get postDeleted;
+
+  /// No description provided for @deleteComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get deleteComment;
+
+  /// No description provided for @needArea.
+  ///
+  /// In en, this message translates to:
+  /// **'area'**
+  String get needArea;
+
+  /// No description provided for @areaNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your area to see and write posts nearby. Neighbours only see distances, never where you are.'**
+  String get areaNeeded;
+
+  /// No description provided for @shareArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my area'**
+  String get shareArea;
+
+  /// No description provided for @updateArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to where I am now'**
+  String get updateArea;
+
+  /// No description provided for @areaSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Area saved. Neighbours only see distances.'**
+  String get areaSaved;
+
+  /// No description provided for @areaOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off. Turn it on in your phone’s settings and try again.'**
+  String get areaOff;
+
+  /// No description provided for @areaDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbourly may not use your location. Allow it in your phone’s settings.'**
+  String get areaDenied;
+
+  /// No description provided for @areaNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t find your area. Try again.'**
+  String get areaNotFound;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get choosePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t read that photo. Try another one.'**
+  String get photoNotRead;
+
+  /// No description provided for @photoOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number} of {count}'**
+  String photoOf(int number, int count);
+
+  /// No description provided for @photoBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo shared by {name}'**
+  String photoBy(String name);
+
+  /// No description provided for @coverOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo (optional)'**
+  String get coverOptional;
+
+  /// No description provided for @exactAddressOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact address (optional)'**
+  String get exactAddressOptional;
+
+  /// No description provided for @messageAttendeesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in the event’s discussion, for everyone who can see the event.'**
+  String get messageAttendeesHelp;
+
+  /// No description provided for @postToDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Post to discussion'**
+  String get postToDiscussion;
+
+  /// No description provided for @postedToDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted to the discussion.'**
+  String get postedToDiscussion;
+
+  /// No description provided for @chooseNameQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {name}?'**
+  String chooseNameQuestion(String name);
+
+  /// No description provided for @chooseNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other offers close. Only {name} sees the address, until you mark this resolved.'**
+  String chooseNameNote(String name);
+
+  /// No description provided for @helperChosenPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} chosen.'**
+  String helperChosenPlain(String name);
+
+  /// No description provided for @youWereChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} chose you to help.'**
+  String youWereChosen(String name);
+
+  /// No description provided for @youWereChosenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} chose you to help. Address: {address}'**
+  String youWereChosenAt(String name, String address);
+
+  /// No description provided for @markedResolvedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked resolved.'**
+  String get markedResolvedPlain;
+
+  /// No description provided for @withdrawOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back my offer'**
+  String get withdrawOffer;
+
+  /// No description provided for @withdrawOfferQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back your offer?'**
+  String get withdrawOfferQuestion;
+
+  /// No description provided for @withdrawOfferNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If you were chosen, the request opens to others again.'**
+  String get withdrawOfferNote;
+
+  /// No description provided for @offerWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer taken back.'**
+  String get offerWithdrawn;
+
+  /// No description provided for @deleteRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete request'**
+  String get deleteRequest;
+
+  /// No description provided for @deleteRequestQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this request?'**
+  String get deleteRequestQuestion;
+
+  /// No description provided for @deleteRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The offers will be removed too.'**
+  String get deleteRequestNote;
+
+  /// No description provided for @requestDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Request deleted.'**
+  String get requestDeleted;
+
+  /// No description provided for @responsesNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load the responses.'**
+  String get responsesNotLoaded;
+
+  /// No description provided for @listNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load this list.'**
+  String get listNotLoaded;
+
+  /// No description provided for @noLongerThere.
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer available.'**
+  String get noLongerThere;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
+  /// No description provided for @report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get report;
+
+  /// No description provided for @eventStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This event has started'**
+  String get eventStarted;
+
+  /// No description provided for @hosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosting'**
+  String get hosting;
+
+  /// No description provided for @noEventsWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'No events within {km} km yet.'**
+  String noEventsWithin(int km);
+
+  /// No description provided for @areaNeededNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your area to see what is nearby. Neighbours only see distances, never where you are.'**
+  String get areaNeededNearby;
+
+  /// No description provided for @toSaveAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'To save, still add: {items}.'**
+  String toSaveAdd(String items);
+
+  /// Like Sat 3 Jan, 7:05 am.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} {period, select, am{am} other{pm}}'**
+  String dayTimeParts(DateTime time, String period);
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @messageRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get messageRead;
+
+  /// No description provided for @messageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get messageSent;
+
+  /// No description provided for @sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get sending;
+
+  /// No description provided for @loadEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get loadEarlier;
+
+  /// No description provided for @messagesNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load the messages.'**
+  String get messagesNotLoaded;
+
+  /// No description provided for @noConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet.'**
+  String get noConversations;
+
+  /// No description provided for @noConversationsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to a neighbour from their post, request or event.'**
+  String get noConversationsNote;
+
+  /// No description provided for @findNeighbours.
+  ///
+  /// In en, this message translates to:
+  /// **'Find neighbours'**
+  String get findNeighbours;
+
+  /// No description provided for @noNeighboursNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours show up here when they share a post, a request or an event.'**
+  String get noNeighboursNote;
+
+  /// No description provided for @messageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}'**
+  String messageName(String name);
+
+  /// No description provided for @firstMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the first message to {name}.'**
+  String firstMessage(String name);
+
+  /// No description provided for @messageNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message to {name} was not sent.'**
+  String messageNotSent(String name);
+
+  /// No description provided for @via.
+  ///
+  /// In en, this message translates to:
+  /// **'Via “{title}”'**
+  String via(String title);
+
+  /// No description provided for @noNeighboursWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'No neighbours within {km} km yet.'**
+  String noNeighboursWithin(int km);
+
+  /// Like 7:05 am.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} {period, select, am{am} other{pm}}'**
+  String clockParts(DateTime time, String period);
+
+  /// No description provided for @priceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The price has changed. Check it, then send again.'**
+  String get priceChanged;
+
+  /// No description provided for @changedMeanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'This has changed in the meantime. Take another look.'**
+  String get changedMeanwhile;
+
+  /// No description provided for @closeOrdersFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel your open orders first.'**
+  String get closeOrdersFirst;
+
+  /// No description provided for @serviceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service saved.'**
+  String get serviceSaved;
+
+  /// No description provided for @serviceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Service deleted.'**
+  String get serviceDeleted;
+
+  /// No description provided for @deleteService.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete service'**
+  String get deleteService;
+
+  /// No description provided for @deleteServiceQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deleteServiceQuestion(String title);
+
+  /// No description provided for @deleteServiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders that were made stay as they are.'**
+  String get deleteServiceNote;
+
+  /// No description provided for @noServicesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You offer no services yet.'**
+  String get noServicesYet;
+
+  /// No description provided for @noServicesYetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'List what you do, and neighbours can request it.'**
+  String get noServicesYetNote;
+
+  /// No description provided for @worksOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes bookings: {days}'**
+  String worksOn(String days);
+
+  /// No description provided for @noBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes no bookings at the moment.'**
+  String get noBookings;
+
+  /// No description provided for @openDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openDay;
+
+  /// No description provided for @orderSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get orderSection;
+
+  /// No description provided for @ordersSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersSelling;
+
+  /// No description provided for @openOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openOrdersTitle;
+
+  /// No description provided for @closedOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get closedOrdersTitle;
+
+  /// No description provided for @noOrdersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet.'**
+  String get noOrdersYet;
+
+  /// No description provided for @noOrdersYetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Services you request show up here.'**
+  String get noOrdersYetNote;
+
+  /// No description provided for @findServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Find services'**
+  String get findServices;
+
+  /// No description provided for @orderRequestedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks for this. Send a quote or decline.'**
+  String orderRequestedSelling(String name);
+
+  /// No description provided for @orderFixedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks for this at your price of **{amount}**.'**
+  String orderFixedSelling(String name, String amount);
+
+  /// No description provided for @orderQuotedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'You quoted **{amount}**. Waiting for {name} to answer.'**
+  String orderQuotedSelling(String amount, String name);
+
+  /// No description provided for @orderQuoteOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This quote has expired. Cancel it and request the service again.'**
+  String get orderQuoteOver;
+
+  /// No description provided for @orderQuoteOverSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quote has expired.'**
+  String get orderQuoteOverSelling;
+
+  /// No description provided for @orderAcceptedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed for **{amount}**. Waiting for {name} to pick a date.'**
+  String orderAcceptedSelling(String amount, String name);
+
+  /// No description provided for @orderScheduledSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked for {when}. Say so when you start, from 12 hours before.'**
+  String orderScheduledSelling(String when);
+
+  /// No description provided for @orderInProgressSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'The work has started. Mark it completed when you are done.'**
+  String get orderInProgressSelling;
+
+  /// No description provided for @orderCompletedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is done. {name} can now leave a review.'**
+  String orderCompletedSelling(String name);
+
+  /// No description provided for @orderReviewedSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviewed your work.'**
+  String orderReviewedSelling(String name);
+
+  /// No description provided for @orderDeclinedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined.'**
+  String get orderDeclinedYou;
+
+  /// No description provided for @orderDeclinedThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined.'**
+  String orderDeclinedThem(String name);
+
+  /// No description provided for @orderCancelledYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled.'**
+  String get orderCancelledYou;
+
+  /// No description provided for @orderCancelledThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled.'**
+  String orderCancelledThem(String name);
+
+  /// No description provided for @orderReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: “{reason}”.'**
+  String orderReason(String reason);
+
+  /// No description provided for @acceptFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept for {amount}'**
+  String acceptFor(String amount);
+
+  /// No description provided for @orderAcceptedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted. {name} picks a date now.'**
+  String orderAcceptedToast(String name);
+
+  /// No description provided for @changeQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Change quote'**
+  String get changeQuote;
+
+  /// No description provided for @withdrawQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw quote'**
+  String get withdrawQuote;
+
+  /// No description provided for @startWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Start work'**
+  String get startWork;
+
+  /// No description provided for @markCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark completed'**
+  String get markCompleted;
+
+  /// No description provided for @declineRequestQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this request?'**
+  String get declineRequestQuestion;
+
+  /// No description provided for @declineRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline request'**
+  String get declineRequest;
+
+  /// No description provided for @declineRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is told.'**
+  String declineRequestNote(String name);
+
+  /// No description provided for @orderIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included: {title}'**
+  String orderIncluded(String title);
+
+  /// No description provided for @yourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get yourReview;
+
+  /// No description provided for @reviewFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Review from {name}'**
+  String reviewFrom(String name);
+
+  /// No description provided for @activityOrderRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} requested “{title}”.'**
+  String activityOrderRequested(String name, String title);
+
+  /// No description provided for @activityOrderQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sent you a quote for “{title}”.'**
+  String activityOrderQuoted(String name, String title);
+
+  /// No description provided for @activityOrderAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your quote for “{title}”.'**
+  String activityOrderAccepted(String name, String title);
+
+  /// No description provided for @activityOrderAcceptedRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your request for “{title}”.'**
+  String activityOrderAcceptedRequest(String name, String title);
+
+  /// No description provided for @activityOrderDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined your quote for “{title}”.'**
+  String activityOrderDeclined(String name, String title);
+
+  /// No description provided for @activityOrderDeclinedRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined your request for “{title}”.'**
+  String activityOrderDeclinedRequest(String name, String title);
+
+  /// No description provided for @activityOrderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled “{title}”.'**
+  String activityOrderCancelled(String name, String title);
+
+  /// No description provided for @activityOrderScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} booked a date for “{title}”.'**
+  String activityOrderScheduled(String name, String title);
+
+  /// No description provided for @activityOrderStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} started work on “{title}”.'**
+  String activityOrderStarted(String name, String title);
+
+  /// No description provided for @activityOrderCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} marked “{title}” as completed.'**
+  String activityOrderCompleted(String name, String title);
+
+  /// No description provided for @activityOrderReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviewed “{title}”.'**
+  String activityOrderReviewed(String name, String title);
+
+  /// No description provided for @activityOrderReplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} answered your review of “{title}”.'**
+  String activityOrderReplied(String name, String title);
 }
 
 class _AppLocalizationsDelegate

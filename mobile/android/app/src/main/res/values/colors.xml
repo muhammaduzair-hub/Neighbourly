@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_sky_top">#0B3F6E</color>
+    <!-- Behind the start picture from Android 12 on, which allows only one colour -->
+    <color name="launch_sky">#D6E7F0</color>
+</resources>

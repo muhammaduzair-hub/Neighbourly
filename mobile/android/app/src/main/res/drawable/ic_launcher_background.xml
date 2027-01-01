@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LIGHT sky of tool/app_icon.py; a sixth on each side is cut off -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/icon_sky_top" />
+    <item android:top="18dp" android:bottom="18dp">
+        <shape>
+            <gradient
+                android:angle="270"
+                android:startColor="@color/icon_sky_top"
+                android:centerColor="#1B6FAA"
+                android:endColor="#5FA8D6" />
+        </shape>
+    </item>
+</layer-list>

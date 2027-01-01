@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Fine, because coarse is off by up to 2 km and the radius starts at 1 km. The app rounds it to about 110 m before sending. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
-        android:label="neighbourly"
+        android:label="Neighbourly"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

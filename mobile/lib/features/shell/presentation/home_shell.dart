@@ -7,6 +7,8 @@ import '../../../core/widgets/page_shell.dart';
 import '../../create/presentation/create_sheet.dart';
 import '../../explore/presentation/explore_page.dart';
 import '../../feed/presentation/feed_page.dart';
+import '../../messages/activity_store.dart';
+import '../../messages/chat_store.dart';
 import '../../messages/presentation/messages_page.dart';
 import '../../profile/presentation/profile_page.dart';
 
@@ -41,11 +43,15 @@ class HomeShell extends StatelessWidget {
               ),
               Align(
                 alignment: Alignment.bottomCenter,
-                child: _TabBar(
-                  index: index,
-                  onTap: (i) => i == _create
-                      ? showCreateSheet(context)
-                      : homeTab.value = i,
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([chatStore, activityStore]),
+                  builder: (context, _) => _TabBar(
+                    unread: chatStore.unread + activityStore.unread,
+                    index: index,
+                    onTap: (i) => i == _create
+                        ? showCreateSheet(context)
+                        : homeTab.value = i,
+                  ),
                 ),
               ),
             ],
@@ -58,7 +64,14 @@ class HomeShell extends StatelessWidget {
 
 /// Flush glass bar along the bottom, with a marker that slides to the active tab.
 class _TabBar extends StatelessWidget {
-  const _TabBar({required this.index, required this.onTap});
+  const _TabBar({
+    required this.index,
+    required this.onTap,
+    required this.unread,
+  });
+
+  /// Shown on Messages.
+  final int unread;
 
   final int index;
   final ValueChanged<int> onTap;
@@ -127,6 +140,7 @@ class _TabBar extends StatelessWidget {
                                   icon: icon,
                                   label: label,
                                   selected: i == index,
+                                  count: i == 3 ? unread : 0,
                                 ),
                               ),
                             ),
@@ -145,17 +159,34 @@ class _TabBar extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({required this.icon, required this.label, required this.selected});
+  const _Tab({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    this.count = 0,
+  });
 
   final NTabIcons icon;
   final String label;
   final bool selected;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = selected ? c.primary : c.text;
-    final drawn = NTabIcon(icon, color: color, selected: selected);
+    final drawn = Badge(
+      isLabelVisible: count > 0,
+      backgroundColor: c.primary,
+      label: Text(
+        count > 99 ? '99+' : '$count',
+        // Or it covers the icon.
+        textScaler: TextScaler.noScaling,
+        semanticsLabel: context.l10n.unreadCount(count),
+        style: figtree(11, w: 700, color: c.onPrimary),
+      ),
+      child: NTabIcon(icon, color: color, selected: selected),
+    );
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 2,
@@ -163,6 +194,9 @@ class _Tab extends StatelessWidget {
         selected ? _TabBounce(child: drawn) : drawn,
         Text(
           label,
+          // Five labels share the width, so they grow less than other text.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.3),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.visible,

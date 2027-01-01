@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/mock/mock_data.dart';
+import '../../../core/data/text.dart';
+import '../../../core/data/failure.dart';
+import '../../../core/share.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/state/session.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_shell.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../auth/presentation/auth_pages.dart';
+import '../data/export.dart';
+import '../data/profile_repository.dart';
 
 /// Switch bound to one of the store's flags.
 class _Flag extends StatelessWidget {
@@ -24,7 +29,9 @@ class _Flag extends StatelessWidget {
     vertical: 12,
     divider: !last,
     value: store.flags[flag] ?? false,
-    onChanged: (_) => store.toggle(flag),
+    onChanged: (_) => AppStore.savedFlags.contains(flag)
+        ? flipSetting(context, flag)
+        : store.toggle(flag),
   );
 }
 
@@ -53,28 +60,19 @@ class NotificationSettingsPage extends StatelessWidget {
         children: [
           NMeta(context.l10n.notificationSettingsLead),
           const SizedBox(height: 13),
-          for (final kind in const [
-            'Replies',
-            'RSVP reminders',
-            'Booking updates',
-            'Nearby news',
-          ])
-            NCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NName(context.l10n.notifLabel(kind)),
-                  const SizedBox(height: 4),
-                  for (final channel in const ['Push', 'Email', 'In app'])
-                    _Flag(
-                      'notif.$kind.$channel',
-                      context.l10n.notifLabel(channel),
-                      last: channel == 'In app',
-                    ),
-                ],
-              ),
+          NCard(
+            child: Column(
+              children: [
+                for (final kind in newsKinds)
+                  _Flag(
+                    'news.$kind',
+                    context.l10n.newsKind(kind),
+                    note: context.l10n.newsNote(kind),
+                    last: kind == newsKinds.last,
+                  ),
+              ],
             ),
-          NCard(child: _Flag('quiet', context.l10n.quietHours, last: true)),
+          ),
         ],
       ),
     );
@@ -93,6 +91,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _bio = TextEditingController(text: store.bio);
   final _city = TextEditingController(text: store.city);
   final _hood = TextEditingController(text: store.hood);
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -102,15 +101,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.dispose();
   }
 
-  void _save() {
-    final name = _name.text.trim(), hood = _hood.text.trim();
-    store.update(() {
-      if (name.isNotEmpty) store.name = name;
-      if (hood.isNotEmpty) store.hood = hood;
-      store.bio = _bio.text.trim();
-      store.city = _city.text.trim();
-    });
-    toast(context, context.l10n.profileSaved);
+  Future<void> _save() async {
+    final name = _name.text.clean;
+    final l10n = context.l10n;
+    var said = l10n.profileSaved;
+    setState(() => _busy = true);
+    try {
+      await saveProfile(
+        name: name.isEmpty ? store.name : name,
+        bio: _bio.text.clean,
+        city: _city.text.clean,
+        hood: _hood.text.clean,
+      );
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    toast(context, said);
   }
 
   @override
@@ -119,9 +127,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
       listenable: store,
       builder: (context, _) => SubPage(
         title: context.l10n.editProfile,
-        footer: [NButton(label: context.l10n.saveProfile, onPressed: _save)],
+        footer: [
+          NButton(
+            label: context.l10n.saveProfile,
+            busy: _busy,
+            onPressed: _save,
+          ),
+        ],
         children: [
-          NPhotoAdd(label: context.l10n.changePhoto),
+          NAvatarEdit(label: context.l10n.changePhoto),
           const SizedBox(height: 14),
           NField(
             label: context.l10n.displayName,
@@ -137,25 +151,33 @@ class _EditProfilePageState extends State<EditProfilePage> {
             showCount: true,
             multiline: true,
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [
-              Expanded(
-                child: NField(
-                  label: context.l10n.city,
-                  controller: _city,
-                  action: TextInputAction.next,
-                ),
+          EvenRow(
+            [
+              NField(
+                label: context.l10n.city,
+                controller: _city,
+                maxLength: 120,
+                action: TextInputAction.next,
               ),
-              Expanded(
-                child: NField(
-                  label: context.l10n.neighbourhood,
-                  controller: _hood,
-                  action: TextInputAction.done,
-                ),
+              NField(
+                label: context.l10n.neighbourhood,
+                controller: _hood,
+                maxLength: 120,
+                action: TextInputAction.done,
               ),
             ],
+            gapBelow: 0,
+            top: true,
+          ),
+          NFormRow(
+            label: context.l10n.approximateArea,
+            hint: context.l10n.approximateAreaNote,
+            child: NButton.ghost(
+              label: store.hasArea
+                  ? context.l10n.updateArea
+                  : context.l10n.shareArea,
+              onPressed: () => shareArea(context),
+            ),
           ),
           const SizedBox(height: 6),
           NLabel(context.l10n.privacy),
@@ -166,7 +188,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _Flag(
                   'fullName',
                   context.l10n.showFullName,
-                  note: context.l10n.showFullNameNote,
+                  note: context.l10n.neighboursSee(store.shownName),
                 ),
                 _Flag('showRating', context.l10n.showRating, last: true),
               ],
@@ -199,7 +221,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
 class BlockedPage extends StatelessWidget {
   const BlockedPage({super.key});
 
-  Future<void> _unblock(BuildContext context, String name) async {
+  Future<void> _unmute(BuildContext context, String id, String name) async {
+    final l10n = context.l10n;
+    var said = l10n.unmutedToast(name);
+    try {
+      await unmutePerson(id);
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (context.mounted) toast(context, said);
+  }
+
+  Future<void> _unblock(BuildContext context, String id, String name) async {
     final yes = await confirmSheet(
       context,
       title: context.l10n.unblockQuestion(name),
@@ -208,8 +241,15 @@ class BlockedPage extends StatelessWidget {
       danger: false,
     );
     if (!yes) return;
-    if (context.mounted) toast(context, context.l10n.unblockedToast(name));
-    store.update(() => store.blocked.remove(name));
+    if (!context.mounted) return;
+    final l10n = context.l10n;
+    var said = l10n.unblockedToast(name);
+    try {
+      await unblockPerson(id, name);
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (context.mounted) toast(context, said);
   }
 
   @override
@@ -219,42 +259,75 @@ class BlockedPage extends StatelessWidget {
       builder: (context, _) => SubPage(
         title: context.l10n.blockedPeople,
         children: [
-          if (store.blocked.isEmpty)
-            NEmptyState(message: context.l10n.nobodyBlocked),
-          for (final MapEntry(key: name, value: initials)
-              in store.blocked.entries)
-            NCard(
-              child: NPersonRow(
-                initials: initials,
-                name: name,
-                meta: context.l10n.blocked,
-                avatarSize: 34,
-                trailing: NButton.ghost(
-                  label: context.l10n.unblock,
-                  small: true,
-                  onPressed: () => _unblock(context, name),
+          for (final (title, none, people, label, undo) in [
+            (
+              context.l10n.blocked,
+              context.l10n.nobodyBlocked,
+              store.blocked,
+              context.l10n.unblock,
+              _unblock,
+            ),
+            (
+              context.l10n.muted,
+              context.l10n.nobodyMuted,
+              store.muted,
+              context.l10n.unmute,
+              _unmute,
+            ),
+          ]) ...[
+            NLabel(title),
+            if (people.isEmpty) NEmptyState(message: none),
+            for (final MapEntry(key: id, value: name) in people.entries)
+              NCard(
+                child: NPersonRow(
+                  initials: initialsOf(name),
+                  name: name,
+                  meta: title,
+                  avatarSize: 34,
+                  trailing: NButton.ghost(
+                    label: label,
+                    small: true,
+                    onPressed: () => undo(context, id, name),
+                  ),
                 ),
               ),
-            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class AccountPage extends StatelessWidget {
+class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
 
-  Future<void> _export(BuildContext context) async {
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    if (_busy) return;
     final yes = await confirmSheet(
       context,
       title: context.l10n.exportQuestion,
       note: context.l10n.exportNote,
-      confirm: context.l10n.requestCopy,
+      confirm: context.l10n.exportConfirm,
       danger: false,
     );
-    if (yes && context.mounted) {
-      toast(context, context.l10n.exportRequested);
+    if (!yes || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await exportMyData((zip) async {
+        // Nobody asks for it any more, or somebody else signed in.
+        if (mounted) await share(context, file: zip);
+      });
+    } on Failure catch (f) {
+      if (mounted) toast(context, context.l10n.failure(f));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -267,9 +340,11 @@ class AccountPage extends StatelessWidget {
           children: [
             NOption(
               icon: NIcons.down,
-              label: context.l10n.downloadData,
+              label: _busy
+                  ? context.l10n.exportBusy
+                  : context.l10n.downloadData,
               solidLine: true,
-              onTap: () => _export(context),
+              onTap: _export,
             ),
             NOption(
               icon: NIcons.trash,
@@ -286,7 +361,9 @@ class AccountPage extends StatelessWidget {
   );
 }
 
-/// Deletion is blocked while an order is open, then needs the word DELETE.
+/// Deletes the account after the word DELETE.
+// ponytail: open orders do not stop it, they are samples. Check them in
+// delete_my_account once they are real.
 class DeleteAccountPage extends StatefulWidget {
   const DeleteAccountPage({super.key});
 
@@ -296,19 +373,32 @@ class DeleteAccountPage extends StatefulWidget {
 
 class _DeleteAccountPageState extends State<DeleteAccountPage> {
   bool _typed = false;
+  bool _busy = false;
+
+  Future<void> _delete() async {
+    // It goes on when this page is left meanwhile.
+    final page = Navigator.of(context).context;
+    final l10n = context.l10n;
+    setState(() => _busy = true);
+    try {
+      await deleteAccount();
+    } on Failure catch (f) {
+      if (mounted) setState(() => _busy = false);
+      if (page.mounted) toast(page, l10n.failure(f));
+      return;
+    }
+    if (page.mounted) signOut(page, l10n.accountDeleted);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final o = store.order;
-    final open = !o.status.ended && o.status != OrderStatus.reviewed;
     return SubPage(
       title: context.l10n.deleteAccount,
       footer: [
         NButton.danger(
           label: context.l10n.deleteMyAccount,
-          onPressed: open || !_typed
-              ? null
-              : () => signOut(context, context.l10n.deletionScheduled),
+          busy: _busy,
+          onPressed: _typed ? _delete : null,
         ),
       ],
       children: [
@@ -323,17 +413,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               children: [NName(title), NBody(text)],
             ),
           ),
-        if (open)
-          NAlert(
-            context.l10n.closeOrdersFirst(
-              o.title,
-              context.l10n.orderStatus(o.status),
-            ),
-            warn: true,
-          ),
         NField(
           label: context.l10n.typeToConfirm(context.l10n.deleteWord),
-          enabled: !open,
+          enabled: !_busy,
           onChanged: (v) =>
               setState(() => _typed = v == context.l10n.deleteWord),
         ),

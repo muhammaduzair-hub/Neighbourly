@@ -19,6 +19,12 @@ Rules:
 - Repositories return `Either`-style results or throw typed `Failure`s mapped at the data boundary.
 - Cross-feature access goes through domain interfaces, not other features' data layers.
 
+As built so far: repositories return plain Dart classes and throw typed failures, and state lives in `ChangeNotifier`s
+(`core/state`, `features/feed/feed_store.dart`,
+`features/explore/nearby_store.dart`,
+`features/messages/chat_store.dart`,
+`features/messages/activity_store.dart`). Riverpod, GoRouter, Freezed and the `domain/` layer are not in use yet.
+
 ## 3. Folder structure
 ```
 neighbourly/
@@ -51,34 +57,33 @@ neighbourly/
 │   ├── migrations/             versioned SQL, timestamp-prefixed
 │   ├── functions/              Edge Functions (Deno/TS)
 │   │   ├── _shared/            auth, validation, db helpers
-│   │   ├── order-transition/
-│   │   ├── order-create/       server-side totals
-│   │   ├── send-notification/  FCM dispatch
-│   │   └── order-expiry/       scheduled
+│   │   └── send-notification/  FCM dispatch (not written yet)
 │   ├── tests/                  pgTAP RLS tests
 │   └── seed.sql
 ```
 
 ## 4. Backend boundaries
-- **Direct from client (RLS-protected):** profiles, posts, comments, likes, help requests/responses, events/RSVP, listings (own), messages (members only), reviews (eligible customer), reports, blocks.
-- **Edge Functions only (privileged):** order creation with price computation, every order status transition, quotation acceptance, review eligibility check, notification dispatch, expiry job, commission calc, storage signed uploads if needed.
+- **Direct from client (RLS-protected):** profiles, posts, comments, likes, help requests/responses, events/RSVP, listings (own), reports, blocks.
+- **Database functions only:** messages (`send_message`), requesting a service (`request_service`), every step of an order with its amount (`order_act`), reviews and replies (`review_order`, `reply_to_review`), export and deletion of an account. Clients cannot write these tables.
+- **Edge Functions (later):** what needs secrets or other servers, such as push notifications and payments.
 - Rule: client may propose; server decides. Client never sends totals, commission or status values that skip the state machine.
 
 ## 5. Auth & session
-- Supabase Auth email/password; email confirmation on. Password reset via Supabase deep link.
+- Supabase Auth email/password; email confirmation on. Password reset with a 6-digit code by email.
 - Session managed by supabase_flutter (secure storage under the hood). Anon key only in app config; service-role never in app.
 - Config via `--dart-define-from-file=env/dev.json` (gitignored); `env/example.json` committed.
 - Profile creation: DB trigger on `auth.users` insert creates `users` + `user_profiles` rows (see migration 0001).
 - Roles: global role (resident, moderator); provider capability is a flag on `users.is_provider` plus provider profile row (same account).
 
 ## 6. Realtime
-- Messages: subscribe only to the open conversation (`messages` filtered by `conversation_id`) plus one lightweight list subscription on `conversation_members` for unread badges. No global firehose.
+- Messages: one channel per signed-in person for new `messages` and changed `conversations`. Access rules on the server limit it to their own. A change only says "load again": `chatStore` reloads the inbox, and an open `ChatPage` fetches what it misses. The same happens after every reconnect, so nothing is lost in between.
 - Feed: pull-to-refresh and pagination, no realtime in MVP.
-- Realtime publication limited to `messages`, `conversation_members`, `notifications`.
+- Activity: a second channel for `notifications`, used the same way by `activityStore`. Both stores extend `LiveList` (`core/state/live_list.dart`).
+- Realtime publication limited to `messages`, `conversations` and `notifications`.
 
 ## 7. Caching & performance
 - Cursor pagination (`created_at, id`) on feeds, comments, messages, listings.
-- Images: client compresses before upload (max 1600px, JPEG/WebP ~80%); server thumbnail via Storage image transform or Edge Function on upload; `CachedNetworkImage` with thumbnail URLs in lists.
+- Images: client compresses before upload (max 1600 px, profile pictures 512 px, JPEG 80%) and removes metadata. `StoredPhoto` (`core/data/photos.dart`) loads them through the photo repository and keeps them in memory. Not built yet: server thumbnails for lists and a disk cache.
 - Riverpod `keepAlive` only for session, discovery radius, and config.
 - Indexes per table (see DATABASE.md). Monitor with Supabase dashboard usage pages.
 
@@ -125,7 +130,7 @@ Redirect guard: unauthenticated → `/auth/login`; authenticated without profile
 | Decision | Why |
 |---|---|
 | Supabase single backend, modular monolith | Lowest cost, no microservices in MVP |
-| Edge Functions for money/status | Server-side validation, prevents client tampering |
+| Database functions for prices and order status | Checked where the data is, in one transaction, tested with pgTAP; an Edge Function would only call them |
 | Feature-first clean architecture | Swap backend without rewriting UI |
 | Denormalized counters (`like_count`, `comment_count`) updated by triggers | Avoid count queries on feed |
 | `reports` polymorphic (`target_type`, `target_id`) | One moderation pipeline for all content |

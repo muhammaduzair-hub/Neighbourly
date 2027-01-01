@@ -32,9 +32,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Photo picker opens here. Photos are cropped and compressed.';
 
   @override
-  String get riversidePhoto => 'Photo of the riverside path';
-
-  @override
   String get passwordHint => 'Use 8+ characters with letters and a number.';
 
   @override
@@ -52,7 +49,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get radiusExplainer =>
-      'You see posts, help requests, services and events within this distance of you. Your exact address is never shown.';
+      'You see posts, help requests, services and events within this distance of you. Your exact address is never shown, and distances are rounded up to whole kilometres.';
 
   @override
   String get within => 'Within';
@@ -84,45 +81,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
-  String shareWithin(num km) {
-    final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String kmString = kmNumberFormat.format(km);
-
-    return 'Share to people within $kmString km';
-  }
-
-  @override
-  String sharedWithin(num km) {
-    final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String kmString = kmNumberFormat.format(km);
-
-    return 'Shared to people within $kmString km.';
-  }
-
-  @override
-  String get sendInMessage => 'Send in a message';
-
-  @override
-  String get sentToChats => 'Sent to your chats.';
-
-  @override
-  String get copyLink => 'Copy link';
-
-  @override
-  String get linkCopied => 'Link copied.';
-
-  @override
   String muteName(String name) {
     return 'Mute $name';
   }
 
   @override
   String get muteNote =>
-      'You won’t get alerts from them. Messages still arrive in your inbox.';
+      'What they do no longer shows up in Activity. Messages still arrive in your inbox. They are not told.';
 
   @override
   String blockNameQuestion(String name) {
@@ -131,7 +96,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockNote =>
-      'They won’t be able to message you, and you won’t see their posts. You can unblock them in Profile.';
+      'They won’t be able to message you, and you won’t see their posts. You both leave each other’s coming events. You can unblock them in Profile.';
 
   @override
   String get block => 'Block';
@@ -246,7 +211,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreeTerms => 'I agree to the Terms and the Community Guidelines.';
 
   @override
-  String get wrongCode => 'That code is not right. Check it and try again.';
+  String get wrongCode =>
+      'That code is not right or has expired. Check it or resend.';
 
   @override
   String get emailVerified => 'Email verified';
@@ -279,27 +245,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resendCode => 'Resend code';
 
   @override
+  String get codeOver =>
+      'This took too long, so the code is not valid any more.';
+
+  @override
+  String get getNewCode => 'Get a new code';
+
+  @override
   String get invalidEmail => 'Enter a valid email address.';
 
   @override
   String get resetYourPassword => 'Reset your password';
 
   @override
-  String get resetLead => 'We will email you a link to choose a new password.';
+  String get resetLead => 'We will email you a code to choose a new password.';
 
   @override
-  String get sendResetLink => 'Send reset link';
+  String get sendCode => 'Send code';
 
   @override
-  String get checkYourInbox => 'Check your inbox';
-
-  @override
-  String resetLinkSent(String email) {
-    return 'If an account exists for **$email**, a reset link is on its way.';
-  }
-
-  @override
-  String get backToSignIn => 'Back to sign in';
+  String get noAccount =>
+      'No account uses this email. Check it or create an account.';
 
   @override
   String get chooseNewPassword => 'Choose a new password';
@@ -433,21 +399,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get now => 'now';
 
   @override
-  String get conversation => 'Conversation';
-
-  @override
-  String get muteNotifications => 'Mute notifications';
-
-  @override
-  String get reportConversation => 'Report conversation';
-
-  @override
-  String get blockNeighbour => 'Block this neighbour';
-
-  @override
-  String get reportSent => 'Report sent to moderators.';
-
-  @override
   String get conversationOptions => 'Conversation options';
 
   @override
@@ -468,6 +419,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String unreadCount(int count) {
     return '$count unread';
+  }
+
+  @override
+  String withCount(String name, int count) {
+    return '$name ($count)';
+  }
+
+  @override
+  String get unread => 'Unread';
+
+  @override
+  String get noActivity => 'Nothing yet.';
+
+  @override
+  String get noActivityNote =>
+      'Comments, offers and news about your events appear here.';
+
+  @override
+  String activityComment(String who, String title) {
+    return '$who commented on “$title”.';
+  }
+
+  @override
+  String activityAnswer(String who, String title) {
+    return '$who answered on “$title”.';
+  }
+
+  @override
+  String activityOffer(String who, String title) {
+    return '$who offered to help with “$title”.';
+  }
+
+  @override
+  String activityChosen(String who, String title) {
+    return '$who chose you to help with “$title”.';
+  }
+
+  @override
+  String activityThanked(String who, String title) {
+    return '$who thanked you for helping with “$title”.';
+  }
+
+  @override
+  String activityJoined(String who, String title) {
+    return '$who joined “$title”.';
+  }
+
+  @override
+  String activityPlace(String title) {
+    return 'You now have a place at “$title”.';
+  }
+
+  @override
+  String activityChanged(String title) {
+    return '“$title” has a new time or place.';
+  }
+
+  @override
+  String activityCancelled(String title) {
+    return '“$title” was cancelled.';
   }
 
   @override
@@ -504,19 +515,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needDescription => 'description';
 
   @override
-  String get needStartTime => 'start time';
+  String get needStartTime => 'start time in the future';
+
+  @override
+  String get needPreferredTime => 'preferred time in the future';
 
   @override
   String get needLocation => 'location';
 
   @override
-  String get needLimit => 'limit (2 or more)';
+  String get needLimit => 'limit (2 to 1000)';
 
   @override
   String get needPrice => 'price';
 
   @override
-  String get needServiceRadius => 'service radius';
+  String get needServiceRadius => 'service radius (1 to 20 km)';
 
   @override
   String get needIncluded => 'what is included';
@@ -526,6 +540,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discardDraftNote => 'Your text and choices will be lost.';
+
+  @override
+  String get stillSending => 'Still sending. One moment.';
 
   @override
   String get keepEditing => 'Keep editing';
@@ -553,7 +570,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventPublished => 'Event published. RSVPs are open.';
 
   @override
-  String get listingSubmitted => 'Listing submitted for review.';
+  String get listingSubmitted =>
+      'Service published. Neighbours within its radius can see it.';
 
   @override
   String get publish => 'Publish';
@@ -640,16 +658,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationHelp =>
-      'Non-members see the area only. Exact address is shared with people who RSVP.';
+      'Everyone nearby sees this. Put the exact address below.';
 
   @override
   String get participantLimit => 'Participant limit';
 
   @override
   String get limitHint => 'e.g. 20';
-
-  @override
-  String get visibility => 'Visibility';
 
   @override
   String get aboutEvent => 'About this event';
@@ -674,8 +689,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceHint => 'e.g. 2000';
 
   @override
-  String get priceHelp =>
-      'You can quote each job separately if the price varies.';
+  String get priceHelp => 'For jobs that differ, choose a quote on request.';
 
   @override
   String get serviceRadiusKm => 'Service radius (km)';
@@ -741,18 +755,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get participantsVisible => 'Participant list visible to members';
-
-  @override
-  String get remindMe => 'Remind me 1 hour before';
-
-  @override
-  String get reminderSet => 'Reminder set for 1 hour before.';
-
-  @override
-  String get reminderOff => 'Reminder off.';
-
-  @override
   String get discussion => 'Discussion';
 
   @override
@@ -765,8 +767,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postAction => 'Post';
 
   @override
-  String get eventIsCancelled =>
-      'This event is cancelled. Attendees have been told.';
+  String get eventIsCancelled => 'This event is cancelled.';
 
   @override
   String get organiserTools => 'Organiser tools';
@@ -795,48 +796,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'e.g. Meet at the café gate, not the main gate.';
 
   @override
-  String get sendToAttendees => 'Send to attendees';
-
-  @override
   String get cancelEvent => 'Cancel event';
 
   @override
-  String get eventUpdated => 'Event updated. Attendees are told about changes.';
+  String get eventUpdated => 'Event updated.';
 
   @override
   String get writeMessageFirst => 'Write a message first.';
-
-  @override
-  String sentToAttendees(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Sent to $count attendees.',
-      one: 'Sent to 1 attendee.',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get cancelEventQuestion => 'Cancel this event?';
 
   @override
   String get cancelEventNote =>
-      'Attendees are notified. The event stays visible as cancelled.';
+      'The event stays visible as cancelled. This can’t be undone.';
 
   @override
   String get keepEvent => 'Keep event';
 
   @override
-  String get eventCancelledToast =>
-      'Event cancelled. Attendees have been told.';
+  String get eventCancelledToast => 'Event cancelled.';
 
   @override
   String get leftWaitlist => 'Left the waitlist.';
 
   @override
-  String get joinedWaitlist =>
-      'You are on the waitlist. We will tell you if a place opens.';
+  String get joinedWaitlist => 'You are on the waitlist.';
 
   @override
   String get waitlist => 'Waitlist';
@@ -851,12 +836,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String waitlistPosition(int position) {
-    return 'You are #$position on the waitlist. We will tell you by notification if a place opens. Nothing is charged.';
+    return 'You are #$position on the waitlist. If a place opens, it is yours automatically. Check here to see it.';
   }
 
   @override
   String get eventFullNote =>
-      'This event is full. Join the waitlist and we will notify you if someone cancels.';
+      'This event is full. Join the waitlist and you move up when someone cancels.';
 
   @override
   String get explore => 'Explore';
@@ -959,9 +944,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rsvp => 'RSVP';
 
   @override
-  String get rsvpConfirmed => 'RSVP confirmed. Reminder set for 1 hour before.';
-
-  @override
   String neighboursWithin(int count, num km) {
     final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
       localeName,
@@ -1004,9 +986,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resolvedThanks => 'Resolved · thanks sent';
 
   @override
-  String get responses => 'Responses';
-
-  @override
   String responsesTitle(int count) {
     return 'Responses ($count)';
   }
@@ -1020,7 +999,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addressOnlyChosen =>
-      'Your exact address is shared only with the person you choose.';
+      'The exact address is shared only with the chosen helper.';
 
   @override
   String get iCanHelp => 'I can help';
@@ -1032,7 +1011,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markedResolved => 'Marked resolved. Thank your helper.';
 
   @override
-  String get thanksSent => 'Thanks sent. You can leave a short review too.';
+  String get thanksSent => 'Thanks sent.';
 
   @override
   String get offerToHelp => 'Offer to help';
@@ -1044,30 +1023,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerHint => 'When can you help, and what will you bring?';
 
   @override
-  String get offerHelp => 'Your first name is shown with your offer.';
+  String get offerHelp =>
+      'Your name is shown with your offer. Neighbours can read it.';
 
   @override
   String get sendOffer => 'Send offer';
 
   @override
-  String get offerSent => 'Offer sent. The author will see it in responses.';
-
-  @override
-  String shareAddressQuestion(String name) {
-    return 'Share your address with $name?';
-  }
-
-  @override
-  String shareAddressNote(String name) {
-    return 'Only $name will see your exact address. Other offers close.';
-  }
-
-  @override
-  String get shareAndChoose => 'Share and choose';
+  String get offerSent => 'Offer sent.';
 
   @override
   String helperChosen(String name) {
-    return '$name chosen. Your address is shared with them only.';
+    return '$name chosen. Only they see your address.';
   }
 
   @override
@@ -1184,7 +1151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get needOptionalHelp =>
-      'Your area is shared. Exact address only after you accept a quote.';
+      'Your neighbourhood is shown. Give the exact address in a message once you agree.';
 
   @override
   String get readyToSend => 'Ready to send. The provider replies with a quote.';
@@ -1194,7 +1161,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String requestSentTo(String name) {
-    return 'Request sent. $name will reply with a quote.';
+    return 'Request sent to $name.';
   }
 
   @override
@@ -1221,16 +1188,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dragSun => 'Drag the sun to look further';
 
   @override
-  String nothingWithin(num km) {
-    final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String kmString = kmNumberFormat.format(km);
-
-    return 'Nothing within $kmString km yet.';
-  }
-
-  @override
   String get widenRadius => 'Widen your radius';
 
   @override
@@ -1246,7 +1203,7 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     final String kmString = kmNumberFormat.format(km);
 
-    return 'Closest is $kmString km away';
+    return 'Closest is within $kmString km';
   }
 
   @override
@@ -1276,7 +1233,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savePost => 'Save post';
 
   @override
-  String get shareWithNeighbours => 'Share with neighbours';
+  String get shareWithNeighbours => 'Share post';
 
   @override
   String blockName(String name) {
@@ -1284,7 +1241,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get savedToList => 'Saved to your list.';
+  String get savedToList => 'Saved. Find it under Profile, Saved posts.';
+
+  @override
+  String get unsavePost => 'Remove from saved';
+
+  @override
+  String get postUnsaved => 'Removed from saved posts.';
+
+  @override
+  String get savedPosts => 'Saved posts';
+
+  @override
+  String get noSavedPosts =>
+      'Nothing saved yet. Use the dots on a post to save it.';
+
+  @override
+  String sharedPost(String text) {
+    return '$text\n\nShared from Neighbourly';
+  }
+
+  @override
+  String sharedEvent(String title, String time, String area) {
+    return '$title\n$time, $area\n\nShared from Neighbourly';
+  }
 
   @override
   String get comments => 'Comments';
@@ -1303,37 +1283,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'Status changes are recorded with time and who made them.';
 
   @override
-  String get orderRequestedNote =>
-      'Request sent. Waiting for the provider to send a quote.';
-
-  @override
-  String orderQuotedNote(String amount, String parts) {
-    return 'Quote: **$amount fixed**, parts up to $parts. Valid 7 days. Review before you accept.';
+  String orderRequestedNote(String name) {
+    return 'Request sent. $name will accept it or send a quote.';
   }
 
   @override
-  String get orderAcceptedNote =>
-      'You accepted the quote. Pick a date that suits you.';
+  String orderQuotedNote(String amount, String date) {
+    return 'Quote: **$amount**. Valid until $date. Review it before you accept.';
+  }
+
+  @override
+  String orderAcceptedNote(String amount) {
+    return 'Agreed for **$amount**. Pick a date that suits you.';
+  }
 
   @override
   String orderScheduledNote(String when) {
-    return 'Booked for $when. You can cancel free of charge until 24 h before.';
+    return 'Booked for $when. Send the exact address in a message.';
   }
 
   @override
   String get orderInProgressNote =>
-      'The provider is on site. Chat stays open for updates.';
+      'The work has started. Confirm when it is done.';
 
   @override
-  String get orderCompletedNote =>
-      'Work done. Confirm completion within 48 h or it confirms automatically.';
+  String orderCompletedNote(String name) {
+    return 'The work is done. Pay $name directly, then leave a review.';
+  }
 
   @override
   String get orderReviewedNote =>
       'Thanks for reviewing. Your feedback helps neighbours choose well.';
-
-  @override
-  String get orderClosed => 'Order closed.';
 
   @override
   String get cancelRequest => 'Cancel request';
@@ -1348,11 +1328,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get providerStarted => 'Provider started work';
-
-  @override
-  String get workStarted =>
-      'Work started. The provider will confirm when done.';
+  String get workStarted => 'Work started.';
 
   @override
   String get cancelBooking => 'Cancel booking';
@@ -1361,8 +1337,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmCompleted => 'Confirm completed';
 
   @override
-  String get thanksConfirming =>
-      'Thanks for confirming. Leave a review when you like.';
+  String get thanksConfirming => 'Marked as completed.';
 
   @override
   String get leaveReview => 'Leave a review';
@@ -1371,14 +1346,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestAgain => 'Request again';
 
   @override
-  String get newRequestSent => 'New request sent. The provider will re-quote.';
-
-  @override
   String get quotation => 'Quotation';
 
   @override
-  String quotationTerms(String parts) {
-    return 'Fixed price · includes diagnosis, labour and parts up to $parts · valid 7 days';
+  String quotationTerms(String name, String date) {
+    return 'You pay $name directly. Valid until $date.';
   }
 
   @override
@@ -1396,8 +1368,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get declineQuoteQuestion => 'Decline this quote?';
 
   @override
-  String get declineQuoteNote =>
-      'The provider is told. You can request again later.';
+  String declineQuoteNote(String name) {
+    return '$name is told. You can request again later.';
+  }
 
   @override
   String get reasonOptional => 'Reason (optional)';
@@ -1412,7 +1385,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepQuote => 'Keep quote';
 
   @override
-  String get quoteDeclined => 'Quote declined. Provider notified.';
+  String get quoteDeclined => 'Quote declined.';
 
   @override
   String get date => 'Date';
@@ -1425,7 +1398,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bookedToast(String when) {
-    return 'Booked for $when. Provider notified.';
+    return 'Booked for $when.';
   }
 
   @override
@@ -1437,23 +1410,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelRequestQuestion => 'Cancel this request?';
 
   @override
-  String get cancelBookingNote =>
-      'Free of charge until 24 h before the booking. Later cancellations may carry a fee set by the provider.';
+  String cancelBookingNote(String name) {
+    return '$name is told. Nothing was paid through the app.';
+  }
 
   @override
-  String get cancelRequestNote => 'The provider is told. No money is taken.';
+  String cancelRequestNote(String name) {
+    return '$name is told. Nothing was paid through the app.';
+  }
 
   @override
   String get keepBooking => 'Keep booking';
 
   @override
   String get keepRequest => 'Keep request';
-
-  @override
-  String get nowLabel => 'Now';
-
-  @override
-  String get closedNoPayment => 'Closed. No payment taken.';
 
   @override
   String get needStars => 'a star rating';
@@ -1496,24 +1466,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review published. Thank you for helping neighbours choose well.';
 
   @override
-  String get reviewEditNote =>
-      'Reviews can be edited for 24 hours after posting. Reports go to moderators.';
+  String reviewEditNote(String name) {
+    return 'A review cannot be changed later. $name can answer it once.';
+  }
 
   @override
   String get provider => 'Provider';
 
   @override
   String get newListing => '+ New listing';
-
-  @override
-  String homeServices(String name) {
-    return '$name · Home services';
-  }
-
-  @override
-  String coversAreas(String first, String second) {
-    return 'Covers $first and $second';
-  }
 
   @override
   String ratingReviews(int count, num rating) {
@@ -1534,25 +1495,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get availability => 'Availability';
 
   @override
-  String get publicPage => 'Public page';
-
-  @override
   String get listings => 'Listings';
 
   @override
   String get requests => 'Requests';
 
   @override
-  String requestsTitle(int count) {
-    return 'Requests ($count)';
-  }
-
-  @override
   String get noOpenRequestsNow => 'No open requests right now.';
 
   @override
   String get listingsTip =>
-      'Listings with clear photos and prices get more requests.';
+      'Services with clear photos and prices get more requests.';
 
   @override
   String listingActive(String title) {
@@ -1565,17 +1518,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listingHidden =>
       'Listing hidden. Existing orders are not affected.';
-
-  @override
-  String viewsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count views',
-      one: '1 view',
-    );
-    return '$_temp0';
-  }
 
   @override
   String requestsCount(int count) {
@@ -1609,12 +1551,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyCreated => 'Copy created as a hidden draft.';
 
   @override
-  String get addressAfterQuote =>
-      'Exact address is shared after you accept a quote.';
-
-  @override
-  String get requestDeclined =>
-      'Request declined. The customer is told politely.';
+  String get requestDeclined => 'Request declined.';
 
   @override
   String get sendQuote => 'Send quote';
@@ -1623,8 +1560,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendAQuote => 'Send a quote';
 
   @override
-  String quoteFor(String service) {
-    return 'Quote for $service. The customer can accept, ask a question or decline.';
+  String quoteFor(String title, String name) {
+    return 'Quote for $title. $name can accept or decline it.';
   }
 
   @override
@@ -1643,7 +1580,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String quoteSent(String amount) {
-    return 'Quote of $amount sent. The customer can accept or decline.';
+    return 'Quote of $amount sent.';
   }
 
   @override
@@ -1664,14 +1601,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverage => 'Coverage';
 
   @override
-  String coverageNote(num km) {
-    final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String kmString = kmNumberFormat.format(km);
-
-    return 'Within $kmString km of you. Change in Profile, Discovery radius.';
-  }
+  String get coverageNote =>
+      'Each service has its own radius. Edit the service to change it.';
 
   @override
   String get profile => 'Profile';
@@ -1686,16 +1617,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfile => 'Edit profile';
 
   @override
-  String get providerMode => 'Provider mode';
-
-  @override
-  String get providerModeOn => 'Provider mode on. Add your first listing.';
-
-  @override
-  String get providerModeOff => 'Provider mode off.';
-
-  @override
-  String get notifyReplies => 'Notifications for replies';
+  String get notifyReplies => 'Show new comments in Activity';
 
   @override
   String get showMyEvents => 'Show my events to neighbours';
@@ -1726,7 +1648,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettings => 'Notification settings';
 
   @override
-  String get blockedPeople => 'Blocked people';
+  String get blockedPeople => 'Blocked and muted';
+
+  @override
+  String get muted => 'Muted';
+
+  @override
+  String get nobodyMuted => 'You have not muted anyone.';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String unmutedToast(String name) {
+    return '$name is no longer muted.';
+  }
+
+  @override
+  String newsKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'post': 'Posts',
+      'help': 'Help requests',
+      'event': 'Events',
+      'other': 'Orders',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String newsNote(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'post': 'New comments',
+      'help': 'Offers, being chosen, thanks',
+      'event': 'People joining, changes, free places, questions',
+      'other': 'Requests, quotes, bookings, reviews',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get dataAndAccount => 'Data and account';
@@ -1754,10 +1712,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsLead =>
-      'Choose how each kind of update reaches you. In-app alerts always stay in Activity.';
-
-  @override
-  String get quietHours => 'Quiet hours 22:00 to 07:00';
+      'Choose what shows up in Activity. Messages always arrive.';
 
   @override
   String get profileSaved => 'Profile saved.';
@@ -1778,10 +1733,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacy => 'Privacy';
 
   @override
-  String get showFullName => 'Show my full name to non-members';
+  String get showFullName => 'Show my full name';
 
   @override
-  String get showFullNameNote => 'Off shows first name and initial only';
+  String neighboursSee(String name) {
+    return 'Neighbours see “$name”.';
+  }
 
   @override
   String get showRating => 'Show my rating on my public profile';
@@ -1826,18 +1783,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blocked => 'Blocked';
 
   @override
-  String get exportQuestion => 'Request a copy of your data?';
+  String get exportQuestion => 'Get a copy of your data?';
 
   @override
   String get exportNote =>
-      'We will email you a download link within 24 hours. The link expires after 7 days.';
+      'You get one ZIP file and choose where to save it. It holds your private messages and saved area, so keep it somewhere safe.';
 
   @override
-  String get requestCopy => 'Request copy';
+  String get exportConfirm => 'Get my copy';
 
   @override
-  String get exportRequested =>
-      'Export requested. Check your email within 24 hours.';
+  String get exportBusy => 'Preparing your copy…';
 
   @override
   String get downloadData => 'Download my data';
@@ -1847,40 +1803,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportFootnote =>
-      'Exports include your profile, posts, messages and orders. Download links expire after 7 days.';
+      'The copy includes your profile and settings, everything you shared, your messages and your photos.';
 
   @override
   String get deleteMyAccount => 'Delete my account';
 
   @override
-  String get deletionScheduled =>
-      'Account scheduled for deletion. Sign in within 14 days to cancel.';
+  String get accountDeleted => 'Your account was deleted.';
 
   @override
   String get deletedTitle => 'What is deleted';
 
   @override
   String get deletedText =>
-      'Your profile, photos, bio, messages and contact details.';
+      'Your profile and everything you shared: posts, comments, photos, requests, offers and events. Your conversations disappear for the other person too. People going to your events are not told, so cancel those first. This happens at once and can’t be undone.';
 
   @override
   String get keptTitle => 'What is kept';
 
   @override
-  String get keptText =>
-      'Your reviews stay, shown as “Former neighbour”. Order records are kept anonymised for payment and tax rules.';
-
-  @override
-  String closeOrdersFirst(String order, String status) {
-    return 'Close open orders first: $order ($status).';
-  }
+  String get keptText => 'Reports you sent to moderators, without your name.';
 
   @override
   String get welcomeHeadline =>
       'Your Neighbourhood. Your Community. Your Opportunities.';
 
   @override
-  String get noAccount => 'No account found for that email. Create an account?';
+  String get wrongCredentials =>
+      'That email and password do not match an account.';
+
+  @override
+  String get emailNotConfirmed => 'Verify your email first.';
+
+  @override
+  String get emailTaken =>
+      'An account already uses this email. Sign in instead.';
+
+  @override
+  String get samePassword =>
+      'Choose a password you have not used on this account.';
+
+  @override
+  String get tooManyAttempts =>
+      'Too many attempts. Wait a few minutes and try again.';
+
+  @override
+  String get couldNotConnect =>
+      'Could not connect. Check your internet and try again.';
+
+  @override
+  String get tooManyChats =>
+      'You have contacted 10 new people in 24 hours. Try again later.';
+
+  @override
+  String get tooManyMoves =>
+      'You have changed your area 5 times in 24 hours. Try again later.';
+
+  @override
+  String get accountSuspended =>
+      'Your account is suspended, so you can’t share, join or order anything.';
+
+  @override
+  String get somethingWentWrong => 'Something went wrong. Try again.';
+
+  @override
+  String get sessionEnded => 'You were signed out. Sign in again.';
 
   @override
   String muteFor(String duration) {
@@ -1906,16 +1893,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home => 'Home';
 
   @override
-  String get viewOrder => 'View order';
-
-  @override
   String get newPost => 'New post';
 
   @override
   String get createEvent => 'Create event';
 
   @override
-  String get rsvpJoined => 'You are going. We will remind you 1 hour before.';
+  String get rsvpJoined => 'You are going.';
 
   @override
   String get full => 'Full';
@@ -1943,7 +1927,7 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     final String kmString = kmNumberFormat.format(km);
 
-    return '$kmString km away';
+    return 'Within $kmString km';
   }
 
   @override
@@ -1973,9 +1957,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get thankHelper => 'Thank helper';
-
-  @override
   String thankName(String name) {
     return 'Thank $name';
   }
@@ -2003,24 +1984,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get you => 'You';
 
   @override
-  String amountFixed(String amount) {
-    return '$amount fixed';
-  }
+  String get bookingCancelled => 'Booking cancelled.';
 
   @override
-  String get orderDeclinedNote =>
-      'You declined this quote. The provider has been told. You can request again.';
-
-  @override
-  String orderDeclinedReasonNote(String reason) {
-    return 'You declined this quote. The provider has been told. You can request again. Your reason: “$reason”.';
-  }
-
-  @override
-  String get bookingCancelled => 'Booking cancelled. No charge.';
-
-  @override
-  String get requestCancelled => 'Request cancelled. No charge.';
+  String get requestCancelled => 'Request cancelled.';
 
   @override
   String get ratingPoor => 'Poor';
@@ -2155,12 +2122,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catFreelancer => 'Freelancer / design';
 
   @override
-  String get visibilityPublic => 'Public';
-
-  @override
-  String get visibilityMembers => 'Members only';
-
-  @override
   String get priceAny => 'Any';
 
   @override
@@ -2180,24 +2141,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerClosed => 'Closed';
-
-  @override
-  String get notifReplies => 'Replies';
-
-  @override
-  String get notifRsvp => 'RSVP reminders';
-
-  @override
-  String get notifBookings => 'Booking updates';
-
-  @override
-  String get notifNews => 'Nearby news';
-
-  @override
-  String get notifPush => 'Push';
-
-  @override
-  String get notifInApp => 'In app';
 
   @override
   String get orderRequested => 'Requested';
@@ -2228,4 +2171,542 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get upToDate => 'Up to date.';
+
+  @override
+  String noPostsWithin(num km) {
+    final intl.NumberFormat kmNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kmString = kmNumberFormat.format(km);
+
+    return 'No posts within $kmString km yet.';
+  }
+
+  @override
+  String get postsNotLoaded => 'We couldn’t load posts.';
+
+  @override
+  String get commentsNotLoaded => 'We couldn’t load comments.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get loading => 'Loading';
+
+  @override
+  String minutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String hoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String daysAgo(int n) {
+    return '$n d ago';
+  }
+
+  @override
+  String get edited => 'Edited';
+
+  @override
+  String get editPost => 'Edit post';
+
+  @override
+  String get deletePost => 'Delete post';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deletePostQuestion => 'Delete this post?';
+
+  @override
+  String get deletePostNote => 'Comments will be removed too.';
+
+  @override
+  String get postSaved => 'Post saved.';
+
+  @override
+  String get postDeleted => 'Post deleted.';
+
+  @override
+  String get deleteComment => 'Delete comment';
+
+  @override
+  String get needArea => 'area';
+
+  @override
+  String get areaNeeded =>
+      'Share your area to see and write posts nearby. Neighbours only see distances, never where you are.';
+
+  @override
+  String get shareArea => 'Share my area';
+
+  @override
+  String get updateArea => 'Update to where I am now';
+
+  @override
+  String get areaSaved => 'Area saved. Neighbours only see distances.';
+
+  @override
+  String get areaOff =>
+      'Location is off. Turn it on in your phone’s settings and try again.';
+
+  @override
+  String get areaDenied =>
+      'Neighbourly may not use your location. Allow it in your phone’s settings.';
+
+  @override
+  String get areaNotFound => 'We couldn’t find your area. Try again.';
+
+  @override
+  String get choosePhoto => 'Choose a photo';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoNotRead => 'We couldn’t read that photo. Try another one.';
+
+  @override
+  String photoOf(int number, int count) {
+    return 'Photo $number of $count';
+  }
+
+  @override
+  String photoBy(String name) {
+    return 'Photo shared by $name';
+  }
+
+  @override
+  String get coverOptional => 'Cover photo (optional)';
+
+  @override
+  String get exactAddressOptional => 'Exact address (optional)';
+
+  @override
+  String get messageAttendeesHelp =>
+      'Shown in the event’s discussion, for everyone who can see the event.';
+
+  @override
+  String get postToDiscussion => 'Post to discussion';
+
+  @override
+  String get postedToDiscussion => 'Posted to the discussion.';
+
+  @override
+  String chooseNameQuestion(String name) {
+    return 'Choose $name?';
+  }
+
+  @override
+  String chooseNameNote(String name) {
+    return 'Other offers close. Only $name sees the address, until you mark this resolved.';
+  }
+
+  @override
+  String helperChosenPlain(String name) {
+    return '$name chosen.';
+  }
+
+  @override
+  String youWereChosen(String name) {
+    return '$name chose you to help.';
+  }
+
+  @override
+  String youWereChosenAt(String name, String address) {
+    return '$name chose you to help. Address: $address';
+  }
+
+  @override
+  String get markedResolvedPlain => 'Marked resolved.';
+
+  @override
+  String get withdrawOffer => 'Take back my offer';
+
+  @override
+  String get withdrawOfferQuestion => 'Take back your offer?';
+
+  @override
+  String get withdrawOfferNote =>
+      'If you were chosen, the request opens to others again.';
+
+  @override
+  String get offerWithdrawn => 'Offer taken back.';
+
+  @override
+  String get deleteRequest => 'Delete request';
+
+  @override
+  String get deleteRequestQuestion => 'Delete this request?';
+
+  @override
+  String get deleteRequestNote => 'The offers will be removed too.';
+
+  @override
+  String get requestDeleted => 'Request deleted.';
+
+  @override
+  String get responsesNotLoaded => 'We couldn’t load the responses.';
+
+  @override
+  String get listNotLoaded => 'We couldn’t load this list.';
+
+  @override
+  String get noLongerThere => 'This is no longer available.';
+
+  @override
+  String get moreOptions => 'More options';
+
+  @override
+  String get report => 'Report';
+
+  @override
+  String get eventStarted => 'This event has started';
+
+  @override
+  String get hosting => 'Hosting';
+
+  @override
+  String noEventsWithin(int km) {
+    return 'No events within $km km yet.';
+  }
+
+  @override
+  String get areaNeededNearby =>
+      'Share your area to see what is nearby. Neighbours only see distances, never where you are.';
+
+  @override
+  String toSaveAdd(String items) {
+    return 'To save, still add: $items.';
+  }
+
+  @override
+  String dayTimeParts(DateTime time, String period) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat(
+      'EEE d MMM, h:mm',
+      localeName,
+    );
+    final String timeString = timeDateFormat.format(time);
+
+    String _temp0 = intl.Intl.selectLogic(period, {'am': 'am', 'other': 'pm'});
+    return '$timeString $_temp0';
+  }
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get messageRead => 'Read';
+
+  @override
+  String get messageSent => 'Sent';
+
+  @override
+  String get sending => 'Sending…';
+
+  @override
+  String get loadEarlier => 'Load earlier messages';
+
+  @override
+  String get messagesNotLoaded => 'We couldn’t load the messages.';
+
+  @override
+  String get noConversations => 'No conversations yet.';
+
+  @override
+  String get noConversationsNote =>
+      'Write to a neighbour from their post, request or event.';
+
+  @override
+  String get findNeighbours => 'Find neighbours';
+
+  @override
+  String get noNeighboursNote =>
+      'Neighbours show up here when they share a post, a request or an event.';
+
+  @override
+  String messageName(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String firstMessage(String name) {
+    return 'Write the first message to $name.';
+  }
+
+  @override
+  String messageNotSent(String name) {
+    return 'Your message to $name was not sent.';
+  }
+
+  @override
+  String via(String title) {
+    return 'Via “$title”';
+  }
+
+  @override
+  String noNeighboursWithin(int km) {
+    return 'No neighbours within $km km yet.';
+  }
+
+  @override
+  String clockParts(DateTime time, String period) {
+    final intl.DateFormat timeDateFormat = intl.DateFormat('h:mm', localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    String _temp0 = intl.Intl.selectLogic(period, {'am': 'am', 'other': 'pm'});
+    return '$timeString $_temp0';
+  }
+
+  @override
+  String get priceChanged =>
+      'The price has changed. Check it, then send again.';
+
+  @override
+  String get changedMeanwhile =>
+      'This has changed in the meantime. Take another look.';
+
+  @override
+  String get closeOrdersFirst => 'Finish or cancel your open orders first.';
+
+  @override
+  String get serviceSaved => 'Service saved.';
+
+  @override
+  String get serviceDeleted => 'Service deleted.';
+
+  @override
+  String get deleteService => 'Delete service';
+
+  @override
+  String deleteServiceQuestion(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String get deleteServiceNote => 'Orders that were made stay as they are.';
+
+  @override
+  String get noServicesYet => 'You offer no services yet.';
+
+  @override
+  String get noServicesYetNote =>
+      'List what you do, and neighbours can request it.';
+
+  @override
+  String worksOn(String days) {
+    return 'Takes bookings: $days';
+  }
+
+  @override
+  String get noBookings => 'Takes no bookings at the moment.';
+
+  @override
+  String get openDay => 'Open';
+
+  @override
+  String get orderSection => 'Order';
+
+  @override
+  String get ordersSelling => 'Orders';
+
+  @override
+  String get openOrdersTitle => 'Open';
+
+  @override
+  String get closedOrdersTitle => 'Closed';
+
+  @override
+  String get noOrdersYet => 'No orders yet.';
+
+  @override
+  String get noOrdersYetNote => 'Services you request show up here.';
+
+  @override
+  String get findServices => 'Find services';
+
+  @override
+  String orderRequestedSelling(String name) {
+    return '$name asks for this. Send a quote or decline.';
+  }
+
+  @override
+  String orderFixedSelling(String name, String amount) {
+    return '$name asks for this at your price of **$amount**.';
+  }
+
+  @override
+  String orderQuotedSelling(String amount, String name) {
+    return 'You quoted **$amount**. Waiting for $name to answer.';
+  }
+
+  @override
+  String get orderQuoteOver =>
+      'This quote has expired. Cancel it and request the service again.';
+
+  @override
+  String get orderQuoteOverSelling => 'Your quote has expired.';
+
+  @override
+  String orderAcceptedSelling(String amount, String name) {
+    return 'Agreed for **$amount**. Waiting for $name to pick a date.';
+  }
+
+  @override
+  String orderScheduledSelling(String when) {
+    return 'Booked for $when. Say so when you start, from 12 hours before.';
+  }
+
+  @override
+  String get orderInProgressSelling =>
+      'The work has started. Mark it completed when you are done.';
+
+  @override
+  String orderCompletedSelling(String name) {
+    return 'The work is done. $name can now leave a review.';
+  }
+
+  @override
+  String orderReviewedSelling(String name) {
+    return '$name reviewed your work.';
+  }
+
+  @override
+  String get orderDeclinedYou => 'You declined.';
+
+  @override
+  String orderDeclinedThem(String name) {
+    return '$name declined.';
+  }
+
+  @override
+  String get orderCancelledYou => 'You cancelled.';
+
+  @override
+  String orderCancelledThem(String name) {
+    return '$name cancelled.';
+  }
+
+  @override
+  String orderReason(String reason) {
+    return 'Reason: “$reason”.';
+  }
+
+  @override
+  String acceptFor(String amount) {
+    return 'Accept for $amount';
+  }
+
+  @override
+  String orderAcceptedToast(String name) {
+    return 'Accepted. $name picks a date now.';
+  }
+
+  @override
+  String get changeQuote => 'Change quote';
+
+  @override
+  String get withdrawQuote => 'Withdraw quote';
+
+  @override
+  String get startWork => 'Start work';
+
+  @override
+  String get markCompleted => 'Mark completed';
+
+  @override
+  String get declineRequestQuestion => 'Decline this request?';
+
+  @override
+  String get declineRequest => 'Decline request';
+
+  @override
+  String declineRequestNote(String name) {
+    return '$name is told.';
+  }
+
+  @override
+  String orderIncluded(String title) {
+    return 'Included: $title';
+  }
+
+  @override
+  String get yourReview => 'Your review';
+
+  @override
+  String reviewFrom(String name) {
+    return 'Review from $name';
+  }
+
+  @override
+  String activityOrderRequested(String name, String title) {
+    return '$name requested “$title”.';
+  }
+
+  @override
+  String activityOrderQuoted(String name, String title) {
+    return '$name sent you a quote for “$title”.';
+  }
+
+  @override
+  String activityOrderAccepted(String name, String title) {
+    return '$name accepted your quote for “$title”.';
+  }
+
+  @override
+  String activityOrderAcceptedRequest(String name, String title) {
+    return '$name accepted your request for “$title”.';
+  }
+
+  @override
+  String activityOrderDeclined(String name, String title) {
+    return '$name declined your quote for “$title”.';
+  }
+
+  @override
+  String activityOrderDeclinedRequest(String name, String title) {
+    return '$name declined your request for “$title”.';
+  }
+
+  @override
+  String activityOrderCancelled(String name, String title) {
+    return '$name cancelled “$title”.';
+  }
+
+  @override
+  String activityOrderScheduled(String name, String title) {
+    return '$name booked a date for “$title”.';
+  }
+
+  @override
+  String activityOrderStarted(String name, String title) {
+    return '$name started work on “$title”.';
+  }
+
+  @override
+  String activityOrderCompleted(String name, String title) {
+    return '$name marked “$title” as completed.';
+  }
+
+  @override
+  String activityOrderReviewed(String name, String title) {
+    return '$name reviewed “$title”.';
+  }
+
+  @override
+  String activityOrderReplied(String name, String title) {
+    return '$name answered your review of “$title”.';
+  }
 }

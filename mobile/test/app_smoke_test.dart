@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:neighbourly/core/mock/mock_data.dart';
 import 'package:neighbourly/core/state/app_state.dart';
-import 'package:neighbourly/features/orders/presentation/order_page.dart';
+import 'package:neighbourly/features/feed/feed_store.dart';
 import 'package:neighbourly/features/shell/presentation/home_shell.dart';
 import 'package:neighbourly/main.dart';
 
@@ -57,7 +56,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Hello neighbours');
     await tester.pump();
     await tap(tester, 'Publish');
-    expect(store.posts.first.text, 'Hello neighbours');
+    expect(feedStore.posts.first.text, 'Hello neighbours');
     await tester.pump(const Duration(seconds: 5));
   });
 
@@ -65,11 +64,13 @@ void main() {
     tester,
   ) async {
     phone(tester);
+    // Posts are built as they come into view.
+    tester.view.physicalSize = const Size(390, 2600);
     homeTab.value = 0;
     await tester.pumpWidget(const NeighbourlyApp(home: HomeShell()));
     await tester.pumpAndSettle();
-    final post = store.posts.firstWhere((p) => p.who == 'Tom Walsh');
-    expect(post.comments, isEmpty);
+    final post = feedStore.posts.firstWhere((p) => p.who == 'Tom Walsh');
+    expect(post.comments, 0);
     expect(find.bySemanticsLabel('1 comment'), findsNWidgets(2));
 
     await tap(tester, post.text);
@@ -118,27 +119,5 @@ void main() {
     }
     expect(find.bySemanticsLabel('Create'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-  });
-
-  testWidgets('order goes from quote to accepted, then cancelled', (
-    tester,
-  ) async {
-    phone(tester);
-    store.setOrder(OrderStatus.quoted);
-    await tester.pumpWidget(const NeighbourlyApp(home: OrderPage()));
-    await tap(tester, 'Review quote');
-    await tap(tester, 'Accept Rs 4,500');
-    expect(store.order.status, OrderStatus.accepted);
-    await tester.pump(const Duration(seconds: 5));
-    await tap(tester, 'Cancel');
-    await tap(tester, 'Cancel request');
-    expect(store.order.status, OrderStatus.cancelled);
-    await tester.pump(const Duration(seconds: 5));
-  });
-
-  test('a full event cannot be joined', () {
-    final full = store.events.firstWhere((e) => e.full && !e.rsvp);
-    expect(store.toggleRsvp(full), isFalse);
-    expect(full.rsvp, isFalse);
   });
 }

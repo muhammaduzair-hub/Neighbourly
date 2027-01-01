@@ -53,6 +53,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Neighbourly saves your approximate area, to about 100 m, to show what is nearby. Neighbours only see distances.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Neighbourly only gets the photos you choose for a post or your profile.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

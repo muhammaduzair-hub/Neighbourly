@@ -63,7 +63,7 @@ Unmapped PRD screens: none. The prototype covers the main path of most screens; 
 ---
 
 ## 1. Principles
-1. **Nearby first.** Every post, help request, event, service and person shows its distance from you, rounded to 0.1 km.
+1. **Nearby first.** Every post, help request, event, service and person shows its distance from you in whole kilometres, rounded up ("Within 4 km"). Closer than 1 km is never shown.
 2. **Trust before tap.** Real first names, distance, ratings and quote prices are visible before any action.
 3. **One primary action per card.** Like, RSVP, Request, Message. Everything else is in `⋯`.
 4. **Privacy by layout.** Exact addresses, phone numbers and full participant lists never appear in lists, previews or push payloads.
@@ -284,11 +284,11 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 - Success: onboarding tour (S06) on first sign-up.
 
 ### S05 Forgot and reset password — *Built*
-- Forgot: email field, **Send reset link**. Confirmation always reads "If an account exists for …, a reset link is on its way." (No account enumeration.)
-- Reset (from the email link, single-use, expires in 1 hour): new password with meter, confirm field, **Save new password** enabled when the password is moderate or stronger and both fields match. Mismatch: "Passwords do not match yet."
+- Forgot: email field, **Send code**. An email without an account gets "No account uses this email. Check it or create an account." Sign-up also says when an email is taken, so hiding it here would protect nothing.
+- Code: the same six boxes as at sign-up. A code instead of a link, so that it also works when the email is opened on a computer.
+- Reset: new password with meter, confirm field, **Save new password** enabled when the password is moderate or stronger and both fields match. Mismatch: "Passwords do not match yet."
 - Success: "Password updated", then Sign in.
-- Security: the reset link is single-use. Using a new password signs out other sessions (build detail).
-- Prototype: "Open reset link (demo)" button stands in for the email link.
+- Security: the code works once, for 10 minutes. Leaving the page without a new password signs out. Using a new password signs out other sessions (build detail).
 
 ### Sign-out
 - Profile → Sign out (danger text). Clears session, returns to S01 with a slide back and a toast "Signed out".
@@ -313,7 +313,7 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 
 ### S07 Home feed — *Built (main path; refresh and paging to build in the app)*
 - Header: title, and a discovery radius chip ("Within 5 km · Change"), which opens the radius sheet (S45).
-- Post card: avatar and name, time and distance ("2 h ago · 0.4 km away"), type pill (Help / Event / Tip), `⋯`, body (6 lines max, then "Read more"), optional media (4:3 or 16:9 at 12 pt radius), footer actions: Like (count), Comment (count), Share.
+- Post card: avatar and name, time and distance ("2 h ago · 1 km"), type pill (Help / Event / Tip), `⋯`, body (6 lines max, then "Read more"), optional photos (4:3 at 12 pt radius; several are swiped sideways, with a counter and dots, also on the pages of posts, help requests and services), footer actions: Like (count), Comment (count), Share.
 - Like: pop animation, optimistic count, reverts with a message if the request fails.
 - Radius change: skeleton for about 500 ms, then results. The feed updates live while the radius slider moves.
 - Pull to refresh: drag past 70 pt, spinner, toast "Up to date." (prototype). Production shows new-post count.
@@ -359,7 +359,7 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 - Search only returns content inside the user's discovery radius. Content outside it is never shown, not even as a count.
 
 ### S14 People — *Spec only*
-- Person card: avatar, name, distance ("0.4 km away"), what they help with (tags, max 3), badge (Helper, Organiser, Provider), **Message** (primary).
+- Person card: avatar, name, distance ("Within 1 km"), what they help with (tags, max 3), badge (Helper, Organiser, Provider), **Message** (primary).
 - Public profile (S40) shows only shared fields per privacy settings.
 
 ### S15 Services list — *Built (in Explore)*
@@ -428,7 +428,7 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 - Card: title, category pill, distance, time posted, response count, status (Open / Resolved). Primary action in the card: none; tap opens S22.
 - Empty: "No open requests within 5 km." with **Ask for help** → S19.
 - States: skeleton list, error with Try again, offline (cached list and banner).
-- Accessibility: each card is one focusable group with a name, for example "Help request: Fuse board check, 0.4 km away, 2 responses".
+- Accessibility: each card is one focusable group with a name, for example "Help request: Fuse board check, within 1 km, 2 responses".
 
 ## 12. Events
 
@@ -511,7 +511,7 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 | Requested | Cancel request | Send quote, Accept (fixed price), Decline |
 | Quoted | Review quote (Accept / Decline), Message, Cancel | Revise quote (once), Withdraw |
 | Accepted | Pick a date, Cancel | Propose date |
-| Scheduled | Cancel booking (free up to 24 h before) | Start work, Cancel (with reason) |
+| Scheduled | Cancel booking (free up to 24 h before) | Start work (from 12 h before), Cancel (with reason) |
 | In progress | Message | Mark completed |
 | Completed | Confirm completed (or auto after 48 h), Leave a review, Open dispute | — |
 | Reviewed | — | Reply to review |
@@ -578,7 +578,7 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 
 ### S42 Edit profile and privacy — *Partial (edit profile spec only; privacy toggles built in Profile)*
 - Edit: photo (crop, compressed), display name, bio (500), city, area (text), location (set once from the Approximate area permission, stored coarse, never shown).
-- Privacy: show my events to neighbours; show my full name to non-members (default off, first name + initial only); show my rating on public profile (on by default for providers).
+- Privacy: show my events to neighbours; show my full name (default off, first name + initial only; the row says what neighbours see); show my rating on public profile (on by default for providers).
 - Contact preferences: in-app messages (always on), phone (off by default), email (off by default). Phone number is never shown publicly.
 - Blocked users list (S43 entry): unblock button with confirm.
 
@@ -586,8 +586,8 @@ Content (0) → sticky action bars (5) → bottom navigation (6) → sheets and 
 - List of blocked people (first name, initial), Unblock. Blocking removes existing conversation visibility for both sides' unread counts.
 
 ### S44 Data and account — *Spec only*
-- Download my data (export request), delete account (two steps: explain what is deleted and what is kept, e.g. reviews stay anonymised; type "DELETE" to confirm).
-- Deleting an account anonymises the profile and removes personal data per privacy policy; open orders must be closed first.
+- Download my data (export request), delete account (two steps: explain what is deleted and what is kept; type "DELETE" to confirm).
+- Deletion happens at once and cannot be undone. Only reports to moderators stay, without the name. Orders both sides agreed on must be finished or cancelled first.
 
 ---
 
@@ -715,50 +715,50 @@ Rules: never show raw server messages, codes or stack traces. Errors name the ne
 | Screen | Prototype | Notes |
 |---|---|---|
 | S00 Shell | Built | Five tabs, back behaviour not simulated |
-| S01–S05 Auth | Built | Demo code 123456; reset link is a button |
+| S01–S05 Auth | Built | Codes come by email, also for a forgotten password |
 | S06 Onboarding | Built | Profile step has photo (optional), name, bio, city, neighbourhood. Permission cards show state |
 | S07 Home | Built | Refresh is a toast, not new content |
 | S08 Post detail | Built | Comments list and comment form |
-| S09 Post options | Built | |
-| S10 Share | Built | Share sheet: feed, message, copy link |
+| S09 Post options | Built | Save, mute, share, report, block. Saved posts are listed from Profile |
+| S10 Share | Built | The phone's own share sheet with the text, without the author's name. No links until there is a website |
 | S11 Explore | Built | Idle search glow stops once tapped |
 | S12 Filters | Built | Category, price, rating; live result count |
 | S13 Explore search | Built | Live search across services, events, people, help |
 | S14 People | Built | People tab; Message opens chat |
-| S15 Services list | Built | |
-| S16 Provider profile | Built | Public page with reviews; owner view shows Reply |
+| S15 Services list | Built | On the server |
+| S16 Provider profile | Partial | The page of a service shows its provider and their reviews; no separate profile page. Owner view shows Reply |
 | S17 Create chooser | Built | |
 | S18 Post composer | Built | |
 | S19 Help composer | Built | |
 | S20 Event composer | Built | |
-| S21 Listing composer | Built | |
+| S21 Listing composer | Built | On the server. Live at once, no review by moderators |
 | S22 Help detail | Built | Offer, choose helper (address confirm), resolve, thank |
 | S23 Help responses | Built | Author view inside S22 (Choose helper) |
 | S24 Event detail | Built | |
 | S25 Organiser tools | Built | Edit, limit, attendees, message, cancel |
 | S26 Waitlist | Built | Full event opens waitlist screen |
 | S27 Service results | Built | |
-| S28 Request form | Built | Real date input, time, notes; Send enabled when complete |
-| S29 Provider dashboard | Built | |
-| S30 Quote sheet (provider) | Built | |
-| S31 Availability | Built | Open days per week |
-| S32 Orders list | Built | Entry point from Profile |
-| S33 Order detail | Built | Full timeline and actions |
+| S28 Request form | Built | On the server. Only days the provider works can be picked |
+| S29 Provider dashboard | Built | On the server. Requests are counted, views are not. The provider mode switch is gone: the dashboard is always there |
+| S30 Quote sheet (provider) | Built | On the server. A quote can be changed once |
+| S31 Availability | Built | Open days per week, on the server. No hours |
+| S32 Orders list | Built | My orders as customer; the ones I got are in the provider dashboard |
+| S33 Order detail | Built | On the server, live. No disputes, no refunds, no automatic confirmation, no rule for late cancelling |
 | S34 Quote sheet (customer) | Built | |
-| S35 Review form | Built | |
-| S36 Provider reply | Built | Reply sheet from provider page reviews |
+| S35 Review form | Built | On the server. A review cannot be edited |
+| S36 Provider reply | Built | Once, up to 300 characters, from the order or the reviews |
 | S37 Chats | Built | |
-| S38 Chat thread | Built | Block dialog not wired |
-| S39 Activity | Built | |
-| S40 Notification settings | Built | Per category and channel, quiet hours |
+| S38 Chat thread | Built | On the server. Subtitle names the item it started from, also for orders |
+| S39 Activity | Built | On the server, with every step of an order. No likes; the segment and the tab show the unread count |
+| S40 Notification settings | Partial | Switches per kind for what shows in Activity. Push, email and quiet hours come with push |
 | S41 Profile | Built | |
-| S42 Edit profile & privacy | Built | Profile fields, privacy and contact toggles |
-| S43 Blocked users | Built | Unblock with confirm |
-| S44 Data & account | Built | Export request; delete blocked while orders open |
+| S42 Edit profile & privacy | Built | On the server. The rating toggle hides rating and reviews; phone and email are saved but change nothing yet |
+| S43 Blocked users | Built | Unblock with confirm. Muted people are listed below |
+| S44 Data & account | Built | The download is a ZIP with all data and photos. Deletion waits for agreed orders |
 | S45 Discovery radius | Built | Radius sheet (1–20 km) from Home, Profile and onboarding; feed, help, services, events and people filter live |
 | S46 Location and distance rules | Spec only | What others see: distance rounded to 0.1 km, only inside the viewer's radius, no coordinates |
 | S47 Report | Partial | Reasons and confirmation built |
-| S48 Block & mute | Built | Block confirm, mute durations, feed hides blocked |
+| S48 Block & mute | Built | On the server. Mute stops news in Activity from that person; posts and messages stay |
 | S49 Help request list | Built | Explore → Help: radius filter, category filter, sort |
 | S50 Event list | Built | Explore → Events tab |
 

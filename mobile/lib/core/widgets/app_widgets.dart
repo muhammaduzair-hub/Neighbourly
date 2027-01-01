@@ -1,8 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/text.dart';
 import '../../l10n/l10n.dart';
+import '../../features/events/data/event_repository.dart' show EventPerson;
+import '../data/failure.dart';
+import '../data/photos.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -267,6 +274,7 @@ class NChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none, // keeps the shadows whole
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(spacing: 8, children: chips),
   );
@@ -277,11 +285,15 @@ class NAvatar extends StatelessWidget {
   const NAvatar({
     super.key,
     required this.initials,
+    this.photo,
     this.size = 38,
     this.stacked = false,
   });
 
   final String initials;
+
+  /// Path of the picture. The initials show until it is there.
+  final String? photo;
   final double size;
 
   /// Overlapping participant avatars have a thicker, softer rim.
@@ -298,21 +310,38 @@ class NAvatar extends StatelessWidget {
       borderWidth: rim,
       child: SizedBox.square(
         dimension: size - rim * 2,
-        child: Center(
-          child: Text(
-            initials,
-            softWrap: false,
-            overflow: TextOverflow.visible,
-            style: figtree(
-              size >= 38
-                  ? 14
-                  : size >= 34
-                  ? 12
-                  : 11,
-              w: 700,
-              color: c.text,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: Text(
+                initials,
+                // The circle does not grow, and the name is next to it.
+                textScaler: TextScaler.noScaling,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: figtree(
+                  size >= 38
+                      ? 14
+                      : size >= 34
+                      ? 12
+                      : 11,
+                  w: 700,
+                  color: c.text,
+                ),
+              ),
             ),
-          ),
+            if (photo != null)
+              ClipOval(
+                child: Image(
+                  image: StoredPhoto(photo!),
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox(),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -323,21 +352,29 @@ class NAvatar extends StatelessWidget {
 class NAvatarStack extends StatelessWidget {
   const NAvatarStack(this.people, {super.key, this.overlap = 8});
 
-  final List<String> people;
+  /// Shows the first five.
+  final List<EventPerson> people;
   final double overlap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.l10n.someParticipants,
     child: SizedBox(
-      width: people.isEmpty ? 0 : 32 + (32 - overlap) * (people.length - 1),
+      width: people.isEmpty
+          ? 0
+          : 32 + (32 - overlap) * (math.min(people.length, 5) - 1),
       height: 32,
       child: Stack(
         children: [
-          for (final (i, p) in people.indexed)
+          for (final (i, p) in people.take(5).indexed)
             Positioned(
               left: (32 - overlap) * i,
-              child: NAvatar(initials: p, size: 32, stacked: true),
+              child: NAvatar(
+                initials: initialsOf(p.name),
+                photo: p.avatar,
+                size: 32,
+                stacked: true,
+              ),
             ),
         ],
       ),
@@ -399,6 +436,7 @@ class NButton extends StatelessWidget {
     this.small = false,
     this.dense = false,
     this.expand = true,
+    this.busy = false,
   });
 
   const NButton.ghost({
@@ -408,12 +446,14 @@ class NButton extends StatelessWidget {
     this.small = false,
     this.dense = false,
     this.expand = true,
-  }) : kind = NButtonKind.ghost;
+  }) : kind = NButtonKind.ghost,
+       busy = false;
 
   const NButton.danger({
     super.key,
     required this.label,
     required this.onPressed,
+    this.busy = false,
   }) : kind = NButtonKind.danger,
        small = false,
        dense = false,
@@ -428,9 +468,13 @@ class NButton extends StatelessWidget {
   final bool dense;
   final bool expand;
 
+  /// Shows a spinner next to the label and ignores taps.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final onPressed = busy ? null : this.onPressed;
     final primary = kind == NButtonKind.primary;
     final rim = primary ? 0.0 : 1.0;
     final text = Text(
@@ -447,7 +491,7 @@ class NButton extends StatelessWidget {
       ),
     );
     return Opacity(
-      opacity: onPressed == null ? .45 : 1,
+      opacity: onPressed == null && !busy ? .45 : 1,
       child: Semantics(
         button: true,
         enabled: onPressed != null,
@@ -476,7 +520,25 @@ class NButton extends StatelessWidget {
               child: Center(
                 widthFactor: expand && !small ? null : 1,
                 heightFactor: 1,
-                child: text,
+                child: busy
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 10,
+                        children: [
+                          SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: text.style!.color,
+                            ),
+                          ),
+                          Flexible(child: text),
+                        ],
+                      )
+                    : dense
+                    // Pairs and threes share a line.
+                    ? FittedBox(fit: BoxFit.scaleDown, child: text)
+                    : text,
               ),
             ),
           ),
@@ -523,7 +585,7 @@ class NLink extends StatelessWidget {
   }
 }
 
-/// On/off switch, 48x28.
+/// On/off switch, 48x28 in a touch area of 48x44.
 class NToggle extends StatelessWidget {
   const NToggle({
     super.key,
@@ -542,29 +604,35 @@ class NToggle extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       toggled: value,
+      enabled: onChanged != null,
       label: label,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onChanged == null ? null : () => onChanged!(!value),
-        child: AnimatedContainer(
-          duration: Duration(milliseconds: still ? 0 : 200),
+        child: SizedBox(
           width: 48,
-          height: 28,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: value ? c.primary : c.field,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: AnimatedAlign(
-            duration: Duration(milliseconds: still ? 0 : 250),
-            curve: const Cubic(.2, .8, .2, 1),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: const DecoratedBox(
+          height: 44,
+          child: Center(
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: still ? 0 : 200),
+              height: 28,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+                color: value ? c.primary : c.field,
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: SizedBox.square(dimension: 22),
+              child: AnimatedAlign(
+                duration: Duration(milliseconds: still ? 0 : 250),
+                curve: const Cubic(.2, .8, .2, 1),
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(dimension: 22),
+                ),
+              ),
             ),
           ),
         ),
@@ -607,23 +675,28 @@ class NSwitchRow extends StatelessWidget {
     final c = context.colors;
     final mini = figtree(12, color: c.muted, tabular: true);
     return Container(
-      padding: EdgeInsets.symmetric(vertical: vertical),
+      // As high as the drawn switch needs; its touch area reaches into the
+      // space above and below.
+      constraints: BoxConstraints(minHeight: 28 + 2 * vertical),
       decoration: divider ? hairlineBelow(c.field) : null,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: 12,
         children: [
           Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: figtree(size, w: bold ? 600 : 400, color: c.text),
-                ),
-                if (note != null)
-                  Text(note!, style: mini.copyWith(height: 19 / 12)),
-              ],
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: vertical),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: figtree(size, w: bold ? 600 : 400, color: c.text),
+                  ),
+                  if (note != null)
+                    Text(note!, style: mini.copyWith(height: 19 / 12)),
+                ],
+              ),
             ),
           ),
           if (detail != null) Text(detail!, style: mini),
@@ -666,7 +739,7 @@ class NSegControl extends StatelessWidget {
       radius: 99,
       raised: true,
       child: SizedBox(
-        height: 40,
+        height: 44,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -692,6 +765,7 @@ class NSegControl extends StatelessWidget {
               ),
             ),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < n; i++)
                   Expanded(
@@ -701,13 +775,18 @@ class NSegControl extends StatelessWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
                         onTap: () => onChanged(i),
-                        child: Center(
-                          child: Text(
-                            options[i],
-                            style: figtree(
-                              14,
-                              w: 600,
-                              color: i == selected ? c.text : c.muted,
+                        // Large text grows until the tab is full.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              options[i],
+                              style: figtree(
+                                14,
+                                w: 600,
+                                color: i == selected ? c.text : c.muted,
+                              ),
                             ),
                           ),
                         ),
@@ -783,6 +862,43 @@ class NFormRow extends StatelessWidget {
   );
 }
 
+/// Keeps a text within what the database takes. It counts code points, and
+/// Flutter's own limit counts a whole emoji as one.
+class _MaxLength extends TextInputFormatter {
+  const _MaxLength(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.runes.length <= max) return newValue;
+    // As Flutter does: some keyboards must finish a word before it is cut.
+    if (newValue.composing.isValid &&
+        !newValue.composing.isCollapsed &&
+        LengthLimitingTextInputFormatter.getDefaultMaxLengthEnforcement() ==
+            MaxLengthEnforcement.truncateAfterCompositionEnds) {
+      return newValue;
+    }
+    // Typing into a full text must not push out its end.
+    if (oldValue.text.runes.length == max && oldValue.selection.isCollapsed) {
+      return oldValue;
+    }
+    var left = max;
+    final text = newValue.text.characters
+        .takeWhile((c) => (left -= c.runes.length) >= 0)
+        .toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(
+        offset: newValue.selection.end.clamp(0, text.length),
+      ),
+    );
+  }
+}
+
 /// Labelled text field.
 class NField extends StatefulWidget {
   const NField({
@@ -842,6 +958,31 @@ class _NFieldState extends State<NField> {
     super.dispose();
   }
 
+  /// In the field and not over it, so the text ends before it.
+  Widget _showButton(AppColors c) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => setState(() => _hidden = !_hidden),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              _hidden ? context.l10n.show : context.l10n.hide,
+              semanticsLabel: _hidden
+                  ? context.l10n.showPassword
+                  : context.l10n.hidePassword,
+              style: figtree(13, w: 600, color: c.primary),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -858,6 +999,9 @@ class _NFieldState extends State<NField> {
       textAlignVertical: widget.multiline ? TextAlignVertical.top : null,
       // The counter is drawn by the hint line instead.
       maxLength: widget.maxLength,
+      inputFormatters: [
+        if (widget.maxLength != null) _MaxLength(widget.maxLength!),
+      ],
       buildCounter: (
         _, {
         required currentLength,
@@ -869,38 +1013,11 @@ class _NFieldState extends State<NField> {
       decoration: InputDecoration(
         hintText: widget.hint,
         hintMaxLines: widget.multiline ? 3 : 1,
+        suffixIcon: widget.obscure ? _showButton(c) : null,
+        suffixIconConstraints: const BoxConstraints(),
       ),
     );
     if (widget.multiline) field = SizedBox(height: 110, child: field);
-    if (widget.obscure) {
-      field = Stack(
-        children: [
-          field,
-          Positioned(
-            right: 8,
-            top: 2.5,
-            child: Semantics(
-              button: true,
-              child: InkWell(
-                onTap: () => setState(() => _hidden = !_hidden),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _hidden ? context.l10n.show : context.l10n.hide,
-                    semanticsLabel: _hidden
-                        ? context.l10n.showPassword
-                        : context.l10n.hidePassword,
-                    style: figtree(13, w: 600, color: c.primary),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -915,10 +1032,12 @@ class _NFieldState extends State<NField> {
               builder: (_, v, _) {
                 final hint = NHint(
                   widget.help ?? '',
-                  count: '${v.text.length}/${widget.maxLength}',
+                  count: '${v.text.runes.length}/${widget.maxLength}',
                 );
-                // On its own the count shares a line with the next label.
-                return widget.help != null
+                // On its own the count shares a line with the next label, while
+                // both fit.
+                final large = MediaQuery.textScalerOf(context).scale(10) > 12;
+                return widget.help != null || large
                     ? hint
                     : SizedBox(
                         height: 0,
@@ -989,16 +1108,30 @@ class NPickField extends StatelessWidget {
 
 /// Dashed "add a photo" button.
 class NPhotoAdd extends StatelessWidget {
-  const NPhotoAdd({super.key, required this.label, this.icon = NIcons.camera});
+  const NPhotoAdd({
+    super.key,
+    required this.label,
+    this.icon = NIcons.camera,
+    this.onTap,
+    this.busy = false,
+  });
 
   final String label;
   final NIcons icon;
+
+  /// Says that photos come later when null.
+  final VoidCallback? onTap;
+
+  /// Shows a spinner and ignores taps.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Press(
-      onTap: () => toast(context, context.l10n.photoPickerSoon),
+      onTap: busy
+          ? null
+          : onTap ?? () => toast(context, context.l10n.photoPickerSoon),
       radius: 12,
       child: Glass(
         radius: 12,
@@ -1008,7 +1141,16 @@ class NPhotoAdd extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            NIcon(icon, size: 19.5, color: c.primary),
+            if (busy)
+              SizedBox.square(
+                dimension: 19.5,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: c.primary,
+                ),
+              )
+            else
+              NIcon(icon, size: 19.5, color: c.primary),
             const SizedBox(width: 4),
             Flexible(
               child: Text(label, style: figtree(15, w: 600, color: c.primary)),
@@ -1071,7 +1213,7 @@ class NSegPick extends StatelessWidget {
                       border: options[i] == selected ? c.primary : c.field,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 11,
+                        vertical: 13,
                       ),
                       child: Center(
                         heightFactor: 1,
@@ -1168,10 +1310,16 @@ TextSpan boldParts(String text) => TextSpan(
 
 /// "**Name** text" row with a hairline below.
 class NComment extends StatelessWidget {
-  const NComment({super.key, required this.who, required this.text});
+  const NComment({
+    super.key,
+    required this.who,
+    required this.text,
+    this.onDelete,
+  });
 
   final String who;
   final String text;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1180,20 +1328,32 @@ class NComment extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: hairlineBelow(c.field),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: who,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontVariations: [FontVariation('wght', 600)],
+      child: Row(
+        children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: who,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontVariations: [FontVariation('wght', 600)],
+                    ),
+                  ),
+                  TextSpan(text: ' $text'),
+                ],
               ),
+              style: figtree(14, lh: 1.4, color: c.text),
             ),
-            TextSpan(text: ' $text'),
-          ],
-        ),
-        style: figtree(14, lh: 1.4, color: c.text),
+          ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: context.l10n.deleteComment,
+              icon: NIcon(NIcons.trash, size: 18, color: c.muted),
+              onPressed: onDelete,
+            ),
+        ],
       ),
     );
   }
@@ -1214,7 +1374,9 @@ class NInlineInput extends StatefulWidget {
 
   final String hint;
   final String button;
-  final ValueChanged<String> onSend;
+
+  /// The text comes back into the field when this throws a [Failure].
+  final FutureOr<void> Function(String text) onSend;
   final bool disableWhenEmpty;
   final int maxLength;
   final double vertical;
@@ -1233,11 +1395,15 @@ class _NInlineInputState extends State<NInlineInput> {
     super.dispose();
   }
 
-  void _send() {
-    final v = _text.text.trim();
+  Future<void> _send() async {
+    final v = _text.text.clean;
     if (v.isEmpty) return;
     _text.clear();
-    widget.onSend(v);
+    try {
+      await widget.onSend(v);
+    } on Failure {
+      if (mounted) _text.text = '$v ${_text.text}'.trim();
+    }
   }
 
   @override
@@ -1256,6 +1422,7 @@ class _NInlineInputState extends State<NInlineInput> {
           child: TextField(
             controller: _text,
             maxLength: widget.maxLength,
+            inputFormatters: [_MaxLength(widget.maxLength)],
             buildCounter: (
               _, {
               required currentLength,
@@ -1279,7 +1446,7 @@ class _NInlineInputState extends State<NInlineInput> {
         ValueListenableBuilder(
           valueListenable: _text,
           builder: (_, v, _) {
-            final off = widget.disableWhenEmpty && v.text.trim().isEmpty;
+            final off = widget.disableWhenEmpty && v.text.clean.isEmpty;
             return Opacity(
               opacity: off ? .4 : 1,
               child: Press(
@@ -1316,6 +1483,7 @@ class NPersonRow extends StatelessWidget {
     required this.initials,
     required this.name,
     required this.meta,
+    this.photo,
     this.avatarSize = 38,
     this.trailing,
   });
@@ -1323,23 +1491,63 @@ class NPersonRow extends StatelessWidget {
   final String initials;
   final String name;
   final String meta;
+  final String? photo;
   final double avatarSize;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: 10,
-    children: [
-      NAvatar(initials: initials, size: avatarSize),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [NName(name), NMeta(meta)],
+  Widget build(BuildContext context) => NBeside(
+    align: CrossAxisAlignment.center,
+    end: trailing,
+    child: Row(
+      spacing: 10,
+      children: [
+        NAvatar(initials: initials, photo: photo, size: avatarSize),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [NName(name), if (meta.isNotEmpty) NMeta(meta)],
+          ),
         ),
-      ),
-      ?trailing,
-    ],
+      ],
+    ),
   );
+}
+
+/// Whether text is so large for this phone that things no longer fit next to
+/// each other. The smallest phone at normal size still counts as wide.
+bool tightText(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <
+    MediaQuery.textScalerOf(context).scale(10) * 26;
+
+/// [child] with [end] next to it, or below it with [tightText].
+class NBeside extends StatelessWidget {
+  const NBeside({
+    super.key,
+    required this.child,
+    required this.end,
+    this.align = CrossAxisAlignment.start,
+  });
+
+  final Widget child;
+  final Widget? end;
+  final CrossAxisAlignment align;
+
+  @override
+  Widget build(BuildContext context) => tightText(context) && end != null
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [child, end!],
+        )
+      : Row(
+          crossAxisAlignment: align,
+          spacing: 10,
+          children: [
+            Expanded(child: child),
+            ?end,
+          ],
+        );
 }
 
 /// 15 px semibold text (names, card titles).
@@ -1403,33 +1611,20 @@ class NIconLine extends StatelessWidget {
 
 /// 15 px body copy.
 class NBody extends StatelessWidget {
-  const NBody(this.text, {super.key});
+  const NBody(this.text, {super.key, this.plain = false});
 
   final String text;
 
+  /// Shows ** as typed, for text written by people.
+  final bool plain;
+
   @override
   Widget build(BuildContext context) => Text.rich(
-    boldParts(text),
+    plain ? TextSpan(text: text) : boldParts(text),
     style: figtree(15, lh: 1.45, color: context.colors.text),
   );
 }
 
-/// Photo placeholder: the river scene.
-class NMedia extends StatelessWidget {
-  const NMedia({super.key});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: context.l10n.riversidePhoto,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: const SizedBox(height: 190, child: NScene(NScenes.river)),
-    ),
-  );
-}
-
-/// Rounded picture with a glass rim (event cover, onboarding hero).
 class NPicture extends StatelessWidget {
   const NPicture({
     super.key,
@@ -1476,6 +1671,194 @@ class NPicture extends StatelessWidget {
   );
 }
 
+/// A photo someone shared. Cut to fill its box when [fit] is cover.
+class NPhoto extends StatelessWidget {
+  const NPhoto({
+    super.key,
+    required this.path,
+    required this.label,
+    this.fit = BoxFit.cover,
+    this.radius = 12,
+  });
+
+  final String path;
+  final String label;
+  final BoxFit fit;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = ColoredBox(
+      color: context.colors.primarySoft,
+      child: const SizedBox(
+        width: double.infinity,
+        height: 160,
+        child: Center(child: NIcon(NIcons.camera, size: 24)),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Image(
+        image: StoredPhoto(path),
+        fit: fit,
+        semanticLabel: label,
+        frameBuilder: (_, child, frame, now) =>
+            frame == null && !now ? empty : child,
+        errorBuilder: (_, _, _) => empty,
+      ),
+    );
+  }
+}
+
+/// All photos of an item: one as it is, more side by side to swipe through,
+/// with a counter and dots. With [crop] they fill a 4:3 frame, for lists.
+class NPhotos extends StatefulWidget {
+  const NPhotos({
+    super.key,
+    required this.paths,
+    required this.who,
+    this.crop = false,
+  });
+
+  final List<String> paths;
+  final String who;
+  final bool crop;
+
+  @override
+  State<NPhotos> createState() => _NPhotosState();
+}
+
+class _NPhotosState extends State<NPhotos> {
+  int _page = 0;
+
+  Widget _photo(String path, {double radius = 12}) => NPhoto(
+    path: path,
+    label: context.l10n.photoBy(widget.who.split(' ').first),
+    fit: widget.crop ? BoxFit.cover : BoxFit.contain,
+    radius: radius,
+  );
+
+  /// The whole photo. A blurred copy fills what its shape leaves of the frame.
+  Widget _whole(String path) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ExcludeSemantics(
+        child: ImageFiltered(
+          imageFilter: ImageFilter.blur(
+            sigmaX: 24,
+            sigmaY: 24,
+            tileMode: TileMode.mirror,
+          ),
+          child: NPhoto(path: path, label: '', radius: 0),
+        ),
+      ),
+      _photo(path, radius: 0),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final paths = widget.paths;
+    final count = paths.length;
+    if (count == 1) {
+      final photo = _photo(paths.single);
+      return widget.crop
+          ? AspectRatio(aspectRatio: 4 / 3, child: photo)
+          : photo;
+    }
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: widget.crop ? 4 / 3 : 4 / 5,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                PageView(
+                  allowImplicitScrolling: true, // loads the next one early
+                  onPageChanged: (i) => setState(() => _page = i),
+                  children: [
+                    for (final path in paths)
+                      widget.crop ? _photo(path, radius: 0) : _whole(path),
+                  ],
+                ),
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xB3000000),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          '${_page + 1}/$count',
+                          semanticsLabel: context.l10n.photoOf(
+                            _page + 1,
+                            count,
+                          ),
+                          style: figtree(
+                            13,
+                            w: 600,
+                            color: Colors.white,
+                            tabular: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 5,
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i == _page ? c.primary : c.field,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Waiting for data from the server.
+class NLoading extends StatelessWidget {
+  const NLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 24),
+    child: Center(
+      child: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.5,
+          color: context.colors.primary,
+          semanticsLabel: context.l10n.loading,
+        ),
+      ),
+    ),
+  );
+}
+
 /// Empty state: one line and an optional action.
 class NEmptyState extends StatelessWidget {
   const NEmptyState({super.key, required this.message, this.note, this.action});
@@ -1518,13 +1901,18 @@ class NPasswordMeter extends StatelessWidget {
   final String password;
 
   /// Same rules as the prototype: 8+ chars, mixed case, digit or symbol, 12+ chars.
+  /// At most 1 for what the server refuses, see supabase/config.jsonc.
   static int score(String p) {
     var s = 0;
     if (p.length >= 8) s++;
     if (RegExp('[a-z]').hasMatch(p) && RegExp('[A-Z]').hasMatch(p)) s++;
     if (RegExp(r'\d').hasMatch(p) || RegExp('[^A-Za-z0-9]').hasMatch(p)) s++;
     if (p.length >= 12) s++;
-    return s;
+    final accepted =
+        p.length >= 8 &&
+        p.contains(RegExp('[A-Za-z]')) &&
+        p.contains(RegExp('[0-9]'));
+    return accepted ? s : math.min(s, 1);
   }
 
   @override

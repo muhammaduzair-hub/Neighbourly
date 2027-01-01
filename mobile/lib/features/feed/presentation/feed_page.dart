@@ -1,14 +1,21 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/mock/mock_data.dart';
+import '../../../core/data/failure.dart';
+import '../../../core/share.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/state/session.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../messages/presentation/chat_page.dart';
 import '../../../core/widgets/page_shell.dart';
 import '../../../core/widgets/sheets.dart';
+import '../../create/presentation/composer_page.dart';
 import '../../events/presentation/event_page.dart';
 import '../../explore/presentation/help_page.dart';
+import '../data/feed_repository.dart';
+import '../feed_store.dart';
 import 'post_page.dart';
 
 /// Home: drag the sun along its path to set the discovery radius; everything
@@ -24,26 +31,56 @@ class FeedPage extends StatelessWidget {
           child: RefreshIndicator(
             edgeOffset: topInset(context),
             onRefresh: () async {
-              await Future<void>.delayed(const Duration(milliseconds: 700));
-              if (context.mounted) toast(context, context.l10n.upToDate);
+              final ok = await refreshFeed();
+              if (!context.mounted) return;
+              toast(
+                context,
+                ok ? context.l10n.upToDate : context.l10n.postsNotLoaded,
+              );
             },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.only(
-                top: topInset(context, 0),
-                bottom: bottomInset(context, 100),
-              ),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n.depth == 0 && n.metrics.extentAfter < 600) {
+                  unawaited(feedStore.loadMore());
+                }
+                return false;
+              },
               child: ListenableBuilder(
                 listenable: appListenable,
                 builder: (context, _) {
                   final items = store.nearby();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SunDial(km: radiusKm.value, count: items.length),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _Forecast(items: items),
+                  final posts = _posts(context);
+                  return CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.only(top: topInset(context, 0)),
+                          child: _SunDial(
+                            km: radiusKm.value,
+                            count: items.length,
+                          ),
+                        ),
+                      ),
+                      if (items.isNotEmpty)
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          sliver: SliverToBoxAdapter(
+                            child: _Forecast(items: items),
+                          ),
+                        ),
+                      // Built as they come into view, and so are their photos.
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          bottomInset(context, 100),
+                        ),
+                        sliver: SliverList.builder(
+                          itemCount: posts.length,
+                          itemBuilder: (_, i) => posts[i],
+                        ),
                       ),
                     ],
                   );
@@ -60,6 +97,47 @@ class FeedPage extends StatelessWidget {
       ],
     );
   }
+
+  /// Newest first, unlike the lists by distance, so that older pages are added
+  /// at the end.
+  List<Widget> _posts(BuildContext context) {
+    final near = [
+      for (final p in feedStore.posts)
+        if (p.km <= radiusKm.value) p,
+    ];
+    return [
+      for (final p in near) PostPan(key: ValueKey(p.id), post: p),
+      if (feedStore.failed)
+        _note(
+          context.l10n.postsNotLoaded,
+          context.l10n.tryAgain,
+          () => unawaited(refreshFeed()),
+        )
+      else if (feedStore.loading)
+        const _Pan(child: NLoading())
+      else if (!store.hasArea)
+        _note(
+          context.l10n.areaNeeded,
+          context.l10n.shareArea,
+          () => shareArea(context),
+        )
+      else if (near.isEmpty)
+        _note(
+          context.l10n.noPostsWithin(radiusKm.value),
+          context.l10n.widenRadius,
+          () => showRadiusSheet(context),
+        ),
+    ];
+  }
+
+  Widget _note(String message, String action, VoidCallback onPressed) => _Pan(
+    child: Center(
+      child: NEmptyState(
+        message: message,
+        action: NButton(label: action, expand: false, onPressed: onPressed),
+      ),
+    ),
+  );
 }
 
 void openNearby(BuildContext context, NearbyItem x) => openPage(
@@ -74,12 +152,8 @@ void openNearby(BuildContext context, NearbyItem x) => openPage(
 NIcons nearbyIcon(NearbyItem x) => x.event != null
     ? NIcons.cal
     : x.help != null
-    ? categoryIcon(x.help!.cat)
-    : switch (x.post!.kind) {
-        'help' => NIcons.hands,
-        'event' => NIcons.cal,
-        _ => NIcons.chat,
-      };
+    ? categoryIcon(x.help!.category)
+    : NIcons.chat;
 
 /// The sun on its dashed path, the radius in large type, and how busy it is.
 class _SunDial extends StatefulWidget {
@@ -123,8 +197,8 @@ class _SunDialState extends State<_SunDial> {
     final size = short ? 76.0 : 92.0;
     final tight = -.055 * size;
 
-    return SizedBox(
-      height: short ? 330 : 376,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: short ? 330 : 376),
       child: LayoutBuilder(
         builder: (context, box) {
           final w = box.maxWidth;
@@ -195,6 +269,8 @@ class _SunDialState extends State<_SunDial> {
                       ),
                     ],
                   ),
+                  // As large as it gets already.
+                  textScaler: TextScaler.noScaling,
                   textAlign: TextAlign.center,
                   style: figtree(
                     size,
@@ -205,27 +281,29 @@ class _SunDialState extends State<_SunDial> {
                   ),
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: short ? 250 : 292,
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    context.l10n.nearbyCount(word, widget.count),
-                    textAlign: TextAlign.center,
-                    style: figtree(18, w: 600, color: c.text),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: short ? 276 : 319,
-                child: Text(
-                  context.l10n.dragSun,
-                  textAlign: TextAlign.center,
-                  style: figtree(15, lh: 1.4, color: c.muted),
+              // Not positioned, so the dial grows with large text.
+              Padding(
+                padding: EdgeInsets.only(top: short ? 250 : 292, bottom: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: short ? 26 : 27),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          context.l10n.nearbyCount(word, widget.count),
+                          textAlign: TextAlign.center,
+                          style: figtree(18, w: 600, color: c.text),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      context.l10n.dragSun,
+                      textAlign: TextAlign.center,
+                      style: figtree(15, lh: 1.4, color: c.muted),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -344,58 +422,51 @@ class _Forecast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return _Pan(
-        child: NEmptyState(
-          message: context.l10n.nothingWithin(radiusKm.value),
-          action: NButton(
-            label: context.l10n.widenRadius,
-            expand: false,
-            onPressed: () => showRadiusSheet(context),
-          ),
-        ),
-      );
-    }
     final open = [
       for (final x in items)
-        if (x.help != null && !x.help!.resolved) x.help!,
+        if (x.help != null && !x.help!.mine) x.help!,
     ];
-    final next = items.where((x) => x.event != null).firstOrNull?.event;
-    final when = next?.when.split(' ');
+    // The soonest, not the closest.
+    final next = store
+        .nearbyEvents()
+        .where((e) => !e.cancelled && !e.started)
+        .firstOrNull;
+    final tiles = [
+      _Tile(
+        title: context.l10n.openRequests,
+        value: '${open.length}',
+        note: open.isEmpty
+            ? context.l10n.nobodyNeedsHelp
+            : context.l10n.closestAway(open.first.km),
+        onTap: () => _explore(1),
+      ),
+      _Tile(
+        title: context.l10n.nextEvent,
+        value: next == null
+            ? context.l10n.none
+            : next.at.difference(DateTime.now()).inDays < 6
+            ? context.l10n.weekday(next.at)
+            : context.l10n.dayText(next.at),
+        note: next == null
+            ? context.l10n.tryWiderRadius
+            : '${next.title}, ${context.l10n.eventTime(next.at).split(' ').skip(1).join(' ')}',
+        onTap: () => _explore(2),
+      ),
+    ];
     return Column(
       children: [
         _DistanceStrip(items: items),
-        _RangeList(items: items),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Expanded(
-                child: _Tile(
-                  title: context.l10n.openRequests,
-                  value: '${open.length}',
-                  note: open.isEmpty
-                      ? context.l10n.nobodyNeedsHelp
-                      : context.l10n.closestAway(open.first.km),
-                  onTap: () => _explore(1),
-                ),
-              ),
-              Expanded(
-                child: _Tile(
-                  title: context.l10n.nextEvent,
-                  value: when?.first ?? context.l10n.none,
-                  note: next == null
-                      ? context.l10n.tryWiderRadius
-                      : '${next.title}, ${when!.skip(1).join(' ')}',
-                  onTap: () => _explore(2),
-                ),
-              ),
-            ],
+        if (items.any((x) => x.post == null)) _RangeList(items: items),
+        if (tightText(context))
+          ...tiles
+        else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [for (final tile in tiles) Expanded(child: tile)],
+            ),
           ),
-        ),
-        for (final x in items)
-          if (x.post != null) _PostPan(post: x.post!),
       ],
     );
   }
@@ -442,7 +513,7 @@ class _DistanceStrip extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       onTap: () => openNearby(context, x),
                       child: Container(
-                        width: 62,
+                        width: MediaQuery.textScalerOf(context).scale(62),
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Column(
                           spacing: 9,
@@ -631,7 +702,10 @@ class _Tile extends StatelessWidget {
           edge: c.panEdge,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 126),
+            constraints: const BoxConstraints(
+              minHeight: 126,
+              minWidth: double.infinity,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -657,27 +731,43 @@ class _Tile extends StatelessWidget {
   }
 }
 
-class _PostPan extends StatelessWidget {
-  const _PostPan({required this.post});
+class PostPan extends StatelessWidget {
+  const PostPan({super.key, required this.post});
 
-  final MockPost post;
+  final Post post;
 
   @override
   Widget build(BuildContext context) {
+    // The buttons reach 10 px further out than the text, and 6 px lower.
     return _Pan(
-      title: '${post.who}, ${context.l10n.km(post.km)}, ${post.when}',
+      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
       onTap: () => openPage(context, PostPage(post: post)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The heading's 10 px and the text's 8 px margins collapse.
-          NBody(post.text),
-          const SizedBox(height: 8),
-          if (post.media) ...[const NMedia(), const SizedBox(height: 12)],
-          Transform.translate(
-            offset: const Offset(-10, 0),
-            child: _PostActions(post: post),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                Text(
+                  [
+                    post.who,
+                    if (!post.mine) context.l10n.km(post.km),
+                    context.l10n.ago(post.at),
+                    if (post.edited) context.l10n.edited,
+                  ].join(', '),
+                  style: figtree(15, w: 600, color: context.colors.muted),
+                ),
+                NBody(post.text, plain: true),
+                if (post.media.isNotEmpty)
+                  NPhotos(paths: post.media, who: post.who, crop: true),
+              ],
+            ),
           ),
+          const SizedBox(height: 8),
+          _PostActions(post: post),
         ],
       ),
     );
@@ -687,63 +777,90 @@ class _PostPan extends StatelessWidget {
 class _PostActions extends StatelessWidget {
   const _PostActions({required this.post});
 
-  final MockPost post;
+  final Post post;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    // The row bleeds 10 px into the padding on both sides and 6 px below.
-    return SizedBox(
-      height: 38,
-      child: OverflowBox(
-        alignment: Alignment.topLeft,
-        minHeight: 44,
-        maxHeight: 44,
-        child: LayoutBuilder(
-          builder: (context, box) => OverflowBox(
-            alignment: Alignment.topLeft,
-            maxWidth: box.maxWidth + 20,
-            minWidth: box.maxWidth + 20,
-            child: Row(
-              spacing: 6,
-              children: [
-                _Action(
-                  icon: NIcons.heart,
-                  filled: post.liked,
-                  color: post.liked ? c.primary : c.muted,
-                  text: '${post.likes}',
-                  label: context.l10n.like,
-                  onTap: () => store.update(() {
-                    post.liked = !post.liked;
-                    post.likes += post.liked ? 1 : -1;
-                  }),
-                ),
-                _Action(
-                  icon: NIcons.chat,
-                  color: c.muted,
-                  text: '${post.comments.length}',
-                  label: context.l10n.commentsCount(post.comments.length),
-                  onTap: () => openPage(context, PostPage(post: post)),
-                ),
-                _Action(
-                  icon: NIcons.share,
-                  color: c.muted,
-                  label: context.l10n.share,
-                  onTap: () => showShareSheet(context),
-                ),
-                const Spacer(),
-                _Action(
-                  icon: NIcons.dots,
-                  color: c.muted,
-                  label: context.l10n.morePostOptions(post.who),
-                  onTap: () => _menu(context),
-                ),
-              ],
-            ),
-          ),
+    return Row(
+      spacing: 6,
+      children: [
+        _Action(
+          icon: NIcons.heart,
+          filled: post.liked,
+          color: post.liked ? c.primary : c.muted,
+          text: '${post.likes}',
+          label: context.l10n.like,
+          on: post.liked,
+          onTap: () => _like(context),
         ),
-      ),
+        _Action(
+          icon: NIcons.chat,
+          color: c.muted,
+          text: '${post.comments}',
+          label: context.l10n.commentsCount(post.comments),
+          onTap: () => openPage(context, PostPage(post: post)),
+        ),
+        _Action(
+          icon: NIcons.share,
+          color: c.muted,
+          label: context.l10n.share,
+          onTap: () => share(context, text: _shared(context)),
+        ),
+        const Spacer(),
+        _Action(
+          icon: NIcons.dots,
+          color: c.muted,
+          label: context.l10n.morePostOptions(post.who),
+          onTap: () => _menu(context),
+        ),
+      ],
     );
+  }
+
+  Future<void> _like(BuildContext context) async {
+    try {
+      await feedStore.toggleLike(post);
+    } on Failure catch (f) {
+      if (context.mounted) toast(context, context.l10n.failure(f));
+    }
+  }
+
+  /// Without the name: the author shared it with neighbours only.
+  String _shared(BuildContext context) => context.l10n.sharedPost(post.text);
+
+  Future<void> _save(BuildContext context) async {
+    // On the list of saved posts the row goes, and its context with it.
+    final page = Navigator.of(context).context;
+    final l10n = context.l10n;
+    String said;
+    try {
+      if (!await feedStore.toggleSaved(post)) return;
+      said = post.saved ? l10n.savedToList : l10n.postUnsaved;
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (page.mounted) toast(page, said);
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final yes = await confirmSheet(
+      context,
+      title: context.l10n.deletePostQuestion,
+      note: context.l10n.deletePostNote,
+      confirm: context.l10n.delete,
+    );
+    if (!yes || !context.mounted) return;
+    // The post's row is gone once it is deleted, so its context is too.
+    final page = Navigator.of(context).context;
+    final l10n = context.l10n;
+    var said = l10n.postDeleted;
+    try {
+      await feedStore.delete(post);
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (page.mounted) toast(page, said);
   }
 
   Future<void> _menu(BuildContext context) async {
@@ -753,33 +870,54 @@ class _PostActions extends StatelessWidget {
       title: context.l10n.postBy(post.who),
       builder: (context, _) => [
         for (final (icon, label, id) in [
-          (NIcons.save, context.l10n.savePost, 'save'),
+          if (post.canEdit) (NIcons.pen, context.l10n.editPost, 'edit'),
+          if (!post.mine) ...[
+            (NIcons.chat, context.l10n.messageName(first), 'message'),
+            (
+              NIcons.save,
+              post.saved ? context.l10n.unsavePost : context.l10n.savePost,
+              'save',
+            ),
+          ],
           (NIcons.share, context.l10n.shareWithNeighbours, 'share'),
-          (NIcons.flag, context.l10n.reportPost, 'report'),
-          (NIcons.belloff, context.l10n.muteName(first), 'mute'),
-          (NIcons.block, context.l10n.blockName(first), 'block'),
+          if (post.mine)
+            (NIcons.trash, context.l10n.deletePost, 'delete')
+          else ...[
+            (NIcons.flag, context.l10n.reportPost, 'report'),
+            (NIcons.belloff, context.l10n.muteName(first), 'mute'),
+            (NIcons.block, context.l10n.blockName(first), 'block'),
+          ],
         ])
           NOption(
             icon: icon,
             label: label,
-            danger: id == 'block',
-            last: id == 'block',
+            danger: id == 'block' || id == 'delete',
+            last: id == 'block' || id == 'delete',
             onTap: () => Navigator.of(context).pop(id),
           ),
       ],
     );
     if (!context.mounted) return;
     switch (picked) {
+      case 'edit':
+        await openPage<void>(
+          context,
+          ComposerPage(type: ComposeType.post, post: post),
+        );
+      case 'delete':
+        await _delete(context);
+      case 'message':
+        await openPage<void>(context, ChatPage.about(NearbyItem.post(post)));
       case 'save':
-        toast(context, context.l10n.savedToList);
+        await _save(context);
       case 'share':
-        await showShareSheet(context);
+        await share(context, text: _shared(context));
       case 'report':
-        await showReportSheet(context);
+        await showReportSheet(context, type: 'post', id: post.id);
       case 'mute':
-        await showMuteSheet(context, post.who);
+        await showMuteSheet(context, post.authorId, post.who);
       case 'block':
-        await confirmBlock(context, post.who, post.initials);
+        await confirmBlock(context, post.authorId, post.who);
     }
   }
 }
@@ -792,6 +930,7 @@ class _Action extends StatelessWidget {
     required this.onTap,
     this.text,
     this.filled = false,
+    this.on,
   });
 
   final NIcons icon;
@@ -799,13 +938,18 @@ class _Action extends StatelessWidget {
   final String label;
   final String? text;
   final bool filled;
+
+  /// Whether it is switched on, for screen readers. Null when it is no switch.
+  final bool? on;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      toggled: on,
       label: label,
+      value: on == null ? null : text,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),

@@ -1,10 +1,17 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:flutter/material.dart' show StringCharacters, ThemeMode;
 
-import '../mock/mock_data.dart';
+import '../../features/events/data/event_repository.dart';
+import '../../features/explore/data/help_repository.dart';
+import '../../features/explore/data/service_repository.dart';
+import '../../features/explore/nearby_store.dart';
+import '../../features/feed/data/feed_repository.dart';
+import '../../features/feed/feed_store.dart';
+import '../../features/messages/data/chat_repository.dart';
+import '../../features/profile/data/profile_repository.dart';
 
-/// App-wide UI state shared across screens. Replaced by repositories/providers
-/// when Supabase is wired in (docs/ARCHITECTURE.md).
+/// App-wide UI state shared across screens. The data comes from Supabase, see
+/// session.dart.
 
 /// Light by default, as in the prototype. The header toggle flips it.
 final themeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
@@ -16,55 +23,66 @@ final radiusKm = ValueNotifier<int>(5);
 final homeTab = ValueNotifier<int>(0);
 final exploreSegment = ValueNotifier<int>(0);
 
-/// In-memory sample data; every change goes through [update].
+/// The own profile and the filters; every change goes through [update].
 final store = AppStore();
 
 /// Rebuild trigger for screens that depend on data and radius.
-final appListenable = Listenable.merge([store, radiusKm]);
+final appListenable = Listenable.merge([
+  store,
+  radiusKm,
+  feedStore,
+  nearbyStore,
+]);
+
+String initialsOf(String name) => name
+    .split(' ')
+    .where((w) => w.isNotEmpty)
+    .take(2)
+    // Not w[0]: that cuts an emoji in half.
+    .map((w) => w.characters.first.toUpperCase())
+    .join();
 
 class AppStore extends ChangeNotifier {
-  final posts = samplePosts();
-  final helps = sampleHelps();
-  final events = sampleEvents();
-  final services = sampleServices();
-  final chats = sampleChats();
-  final notifs = sampleNotifs();
-  final listings = sampleListings();
-  final requests = sampleRequests();
-  final order = MockOrder();
-
-  /// Blocked neighbours: name to initials.
+  /// Blocked neighbours: id to name.
   final blocked = <String, String>{};
 
-  // Profile
-  String name = 'Amina Khan';
-  String get initials => name
-      .split(' ')
-      .where((w) => w.isNotEmpty)
-      .take(2)
-      .map((w) => w[0].toUpperCase())
-      .join();
-  String bio =
-      'Dog walker, gardener, and always up for a Sunday cricket match.';
-  String city = 'Lahore';
-  String hood = 'Maple Park';
+  /// Muted neighbours: id to name.
+  final muted = <String, String>{};
+
+  // Profile, filled by startSession. Empty until [profileLoaded].
+  bool profileLoaded = false;
+  String name = '';
+
+  /// The name neighbours see, on what I share.
+  String shownName = '';
+  String get initials => initialsOf(name);
+  String bio = '';
+  String city = '';
+  String hood = '';
+
+  /// Path of the profile picture.
+  String? avatar;
+  int memberSince = DateTime.now().year;
+
+  /// Days I take bookings as a provider, 1 is Monday.
+  Set<int> workDays = {};
+
+  /// Whether the account has an area. Without one nothing is near it.
+  bool hasArea = false;
+
+  /// The switches that are kept on the server, see saveSetting in
+  /// session.dart.
+  static final savedFlags = [
+    'showEvents',
+    'fullName',
+    'showRating',
+    'contactPhone',
+    'contactEmail',
+    for (final kind in newsKinds) 'news.$kind',
+  ];
 
   /// Every on/off setting, by key. Missing means off.
-  final flags = <String, bool>{
-    'replies': true,
-    'showEvents': true,
-    'showRating': true,
-    'quiet': true,
-    for (final d in ['Mon', 'Tue', 'Thu', 'Fri', 'Sat']) 'avail.$d': true,
-    'notif.Replies.Push': true,
-    'notif.Replies.In app': true,
-    'notif.RSVP reminders.Push': true,
-    'notif.RSVP reminders.In app': true,
-    'notif.Booking updates.Push': true,
-    'notif.Booking updates.Email': true,
-    'notif.Booking updates.In app': true,
-    'notif.Nearby news.In app': true,
-  };
+  final flags = <String, bool>{};
 
   // Explore filters
   final serviceCats = <String>{};
@@ -81,29 +99,25 @@ class AppStore extends ChangeNotifier {
   void toggle(String flag) =>
       update(() => flags[flag] = !(flags[flag] ?? false));
 
-  void setOrder(OrderStatus s) => update(() => order.status = s);
-
-  MockChat chat(String key) => chats.firstWhere((c) => c.key == key);
-
-  bool isBlocked(String name) => blocked.containsKey(name);
-
-  List<MockService> matchingServices() => services
+  List<Service> matchingServices() => nearbyStore.services
       .where(
         (s) =>
+            s.active &&
             s.km <= radiusKm.value &&
-            (serviceCats.isEmpty || serviceCats.contains(s.cat)) &&
+            (serviceCats.isEmpty || serviceCats.contains(s.category)) &&
             (servicePrice == 'Any' ||
-                (servicePrice == 'Fixed price') == s.fixed) &&
-            (!ratedOnly || s.rated),
+                (servicePrice == 'Fixed price') == (s.price != null)) &&
+            (!ratedOnly || (s.rating ?? 0) >= 4),
       )
       .toList();
 
-  List<MockHelp> matchingHelps() {
-    final list = helps
+  /// By age or by distance. The ones I offered on stay, whatever the radius.
+  List<HelpRequest> matchingHelps() {
+    final list = nearbyStore.help
         .where(
           (h) =>
-              h.km <= radiusKm.value &&
-              (helpCats.isEmpty || helpCats.contains(h.cat)),
+              (h.km <= radiusKm.value || h.offered) &&
+              (helpCats.isEmpty || helpCats.contains(h.category)),
         )
         .toList();
     if (!helpNewestFirst) {
@@ -112,43 +126,64 @@ class AppStore extends ChangeNotifier {
     return list;
   }
 
-  List<MockEvent> nearbyEvents() =>
-      events.where((e) => e.km <= radiusKm.value).toList();
+  /// Soonest first. The ones I joined stay, whatever the radius.
+  List<NearbyEvent> nearbyEvents() => [
+    for (final e in nearbyStore.events)
+      if (!e.over && (e.km <= radiusKm.value || e.place > 0)) e,
+  ];
 
   /// Everything within the radius as one list, nearest first (ties keep order).
   List<NearbyItem> nearby() {
     final all = <NearbyItem>[
-      for (final p in posts)
-        if (!isBlocked(p.who)) NearbyItem.post(p),
-      for (final h in helps)
-        if (!isBlocked(h.who)) NearbyItem.help(h),
-      for (final e in events) NearbyItem.event(e),
+      for (final p in feedStore.posts) NearbyItem.post(p),
+      for (final h in nearbyStore.help)
+        if (!h.resolved) NearbyItem.help(h),
+      for (final e in nearbyStore.events)
+        if (!e.cancelled && !e.over) NearbyItem.event(e),
     ].where((x) => x.km <= radiusKm.value).toList();
     mergeSort(all, compare: (a, b) => a.km.compareTo(b.km));
     return all;
   }
 
-  /// Joins or leaves an event. Returns false when it is full.
-  bool toggleRsvp(MockEvent e) {
-    if (!e.rsvp && e.full) return false;
-    update(() {
-      e.going += e.rsvp ? -1 : 1;
-      e.rsvp = !e.rsvp;
-    });
-    return true;
+  /// Others who shared something within the radius, nearest first, each with
+  /// one item to start a conversation from. Not simply everyone in the area:
+  /// that would tell where people live who never posted.
+  List<NearbyItem> neighbours() {
+    final found = <String, NearbyItem>{};
+    for (final x in nearby()) {
+      if (x.mine) continue;
+      final old = found[x.personId];
+      // A request or an event says more about someone than a post.
+      if (old == null || (old.post != null && x.post == null)) {
+        found[x.personId] = x;
+      }
+    }
+    return [...found.values];
   }
 }
 
 /// One row on Home: a post, a help request or an event.
 class NearbyItem {
-  NearbyItem.post(MockPost p) : post = p, help = null, event = null;
-  NearbyItem.help(MockHelp h) : post = null, help = h, event = null;
-  NearbyItem.event(MockEvent e) : post = null, help = null, event = e;
+  NearbyItem.post(Post p) : post = p, help = null, event = null;
+  NearbyItem.help(HelpRequest h) : post = null, help = h, event = null;
+  NearbyItem.event(NearbyEvent e) : post = null, help = null, event = e;
 
-  final MockPost? post;
-  final MockHelp? help;
-  final MockEvent? event;
+  final Post? post;
+  final HelpRequest? help;
+  final NearbyEvent? event;
 
   double get km => post?.km ?? help?.km ?? event!.km;
+  bool get mine => post?.mine ?? help?.mine ?? event!.mine;
+
+  /// Who shared it.
+  String get personId => post?.authorId ?? help?.authorId ?? event!.hostId;
+  String get who => post?.who ?? help?.who ?? event!.host;
+  String? get avatar => post?.avatar ?? help?.avatar;
+
+  ChatAbout get about => post != null
+      ? ChatAbout('post', post!.id, title)
+      : help != null
+      ? ChatAbout('help', help!.id, title)
+      : ChatAbout('event', event!.id, title);
   String get title => post?.text ?? help?.title ?? event!.title;
 }

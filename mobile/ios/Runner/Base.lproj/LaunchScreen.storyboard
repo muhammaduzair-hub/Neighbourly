@@ -16,11 +16,17 @@
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchSky" translatesAutoresizingMaskIntoConstraints="NO" id="sKy-bG-001">
+                            </imageView>
                             <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4">
                             </imageView>
                         </subviews>
-                        <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.839" green="0.906" blue="0.941" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
+                            <constraint firstItem="sKy-bG-001" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="sKy-tp-001"/>
+                            <constraint firstItem="sKy-bG-001" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="sKy-ld-001"/>
+                            <constraint firstAttribute="bottom" secondItem="sKy-bG-001" secondAttribute="bottom" id="sKy-bt-001"/>
+                            <constraint firstAttribute="trailing" secondItem="sKy-bG-001" secondAttribute="trailing" id="sKy-tr-001"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>
                         </constraints>
@@ -32,6 +38,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="LaunchImage" width="168" height="185"/>
+        <image name="LaunchImage" width="200" height="200"/>
+        <image name="LaunchSky" width="8" height="1200"/>
     </resources>
 </document>

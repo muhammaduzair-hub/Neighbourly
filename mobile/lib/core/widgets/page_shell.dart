@@ -75,30 +75,38 @@ class TabHeader extends StatelessWidget {
 
 /// A tab: header above scrolling content that runs behind the tab bar.
 class TabScaffold extends StatelessWidget {
-  const TabScaffold({super.key, required this.title, required this.children});
+  const TabScaffold({
+    super.key,
+    required this.title,
+    required this.children,
+    this.onRefresh,
+  });
 
   final String title;
   final List<Widget> children;
 
+  /// Pull down to run this.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
+    final onRefresh = this.onRefresh;
+    final body = SingleChildScrollView(
+      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset(context, 100)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
     return Column(
       children: [
         TabHeader(title),
         Expanded(
           child: BackdropGroup(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                bottomInset(context, 100),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
-            ),
+            child: onRefresh == null
+                ? body
+                : RefreshIndicator(onRefresh: onRefresh, child: body),
           ),
         ),
       ],
@@ -121,6 +129,7 @@ class SubPage extends StatelessWidget {
     this.closeIcon = false,
     this.onBack,
     this.controller,
+    this.fromEnd = false,
   });
 
   final String title;
@@ -138,11 +147,34 @@ class SubPage extends StatelessWidget {
   final VoidCallback? onBack;
   final ScrollController? controller;
 
+  /// Starts at the end and stays there when something is added.
+  final bool fromEnd;
+
   @override
   Widget build(BuildContext context) {
+    final padding = EdgeInsets.fromLTRB(
+      16,
+      0,
+      16,
+      footer.isEmpty && bottomBar == null ? bottomInset(context, 24) : 24,
+    );
+    // With very large text a button or a label takes the room of the title.
+    final titleBelow =
+        heading == null &&
+        trailing != null &&
+        trailing is! NIconButton &&
+        tightText(context);
+    final text = Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: figtree(titleSize, w: 600, ls: -.4, color: context.colors.text),
+      ),
+    );
     return SkyBackground(
       child: Scaffold(
         body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(20, topInset(context), 20, 12),
@@ -155,20 +187,7 @@ class SubPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child:
-                        heading ??
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            title,
-                            style: figtree(
-                              titleSize,
-                              w: 600,
-                              ls: -.4,
-                              color: context.colors.text,
-                            ),
-                          ),
-                        ),
+                    child: titleBelow ? const SizedBox() : heading ?? text,
                   ),
                   if (trailing != null) ...[
                     const SizedBox(width: 10),
@@ -177,23 +196,32 @@ class SubPage extends StatelessWidget {
                 ],
               ),
             ),
+            if (titleBelow)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: text,
+              ),
             Expanded(
               child: BackdropGroup(
-                child: SingleChildScrollView(
-                  controller: controller,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    0,
-                    16,
-                    footer.isEmpty && bottomBar == null
-                        ? bottomInset(context, 24)
-                        : 24,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: children,
+                child: LayoutBuilder(
+                  builder: (context, box) => SingleChildScrollView(
+                    controller: controller,
+                    reverse: fromEnd,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: padding,
+                    child: ConstrainedBox(
+                      // Keeps a short page at the top when it is reversed.
+                      constraints: BoxConstraints(
+                        minHeight: fromEnd
+                            ? math.max(0, box.maxHeight - padding.vertical)
+                            : 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -206,7 +234,7 @@ class SubPage extends StatelessWidget {
                   16,
                   bottomInset(context, 22),
                 ),
-                child: ButtonRow(footer),
+                child: EvenRow(footer),
               ),
             ?bottomBar,
           ],
@@ -217,21 +245,38 @@ class SubPage extends StatelessWidget {
 }
 
 /// Buttons side by side, sharing the width.
-class ButtonRow extends StatelessWidget {
-  const ButtonRow(this.buttons, {super.key, this.gap = 10});
+class EvenRow extends StatelessWidget {
+  const EvenRow(
+    this.children, {
+    super.key,
+    this.gap = 10,
+    this.gapBelow = 10,
+    this.top = false,
+  });
 
-  final List<Widget> buttons;
+  final List<Widget> children;
   final double gap;
 
+  /// The space between them when they are below each other.
+  final double gapBelow;
+
+  /// Lines up their tops instead of their middles.
+  final bool top;
+
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < buttons.length; i++) ...[
-        if (i > 0) SizedBox(width: gap),
-        Expanded(child: buttons[i]),
-      ],
-    ],
-  );
+  Widget build(BuildContext context) => tightText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gapBelow,
+          children: children,
+        )
+      : Row(
+          crossAxisAlignment: top
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
+          spacing: gap,
+          children: [for (final x in children) Expanded(child: x)],
+        );
 }
 
 Future<T?> openPage<T>(BuildContext context, Widget page) =>

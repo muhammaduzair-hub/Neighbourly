@@ -1,8 +1,14 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../features/feed/data/feed_repository.dart';
+import '../data/area.dart';
+import '../data/failure.dart';
+import '../data/photos.dart';
 import '../state/app_state.dart';
+import '../state/session.dart';
 import 'app_widgets.dart';
 import 'page_shell.dart';
 
@@ -143,9 +149,12 @@ class NOption extends StatelessWidget {
           children: [
             if (icon != null) NIcon(icon!, size: 22, color: color),
             Expanded(
-              child: Text(label, style: figtree(16, color: color)),
+              child: NBeside(
+                align: CrossAxisAlignment.center,
+                end: meta == null ? null : NMeta(meta!),
+                child: Text(label, style: figtree(16, color: color)),
+              ),
             ),
-            if (meta != null) NMeta(meta!),
           ],
         ),
       ),
@@ -387,34 +396,8 @@ class _RadiusSlider extends StatelessWidget {
   }
 }
 
-/// Share options for a post or event.
-Future<void> showShareSheet(BuildContext context) async {
-  final km = radiusKm.value;
-  final picked = await showNSheet<String>(
-    context,
-    title: context.l10n.share,
-    builder: (context, _) => [
-      for (final (icon, label, done) in [
-        (
-          NIcons.pin,
-          context.l10n.shareWithin(km),
-          context.l10n.sharedWithin(km),
-        ),
-        (NIcons.chat, context.l10n.sendInMessage, context.l10n.sentToChats),
-        (NIcons.link, context.l10n.copyLink, context.l10n.linkCopied),
-      ])
-        NOption(
-          icon: icon,
-          label: label,
-          last: icon == NIcons.link,
-          onTap: () => Navigator.of(context).pop(done),
-        ),
-    ],
-  );
-  if (picked != null && context.mounted) toast(context, picked);
-}
-
-Future<void> showMuteSheet(BuildContext context, String name) async {
+/// Asks for how long, then stops all news about what the neighbour does.
+Future<void> showMuteSheet(BuildContext context, String id, String name) async {
   final picked = await pickSheet(
     context,
     title: context.l10n.muteName(name),
@@ -422,17 +405,27 @@ Future<void> showMuteSheet(BuildContext context, String name) async {
     options: const ['h8', 'h24', 'forever'],
     labelOf: context.l10n.muteFor,
   );
-  if (picked != null && context.mounted) {
-    toast(context, context.l10n.mutedToast(picked, name));
+  if (picked == null || !context.mounted) return;
+  final l10n = context.l10n;
+  var said = l10n.mutedToast(picked, name);
+  try {
+    await mutePerson(
+      id,
+      name,
+      hours: switch (picked) {
+        'h8' => 8,
+        'h24' => 24,
+        _ => null,
+      },
+    );
+  } on Failure catch (f) {
+    said = l10n.failure(f);
   }
+  if (context.mounted) toast(context, said);
 }
 
 /// Asks, then hides the neighbour everywhere. Resolves to true when blocked.
-Future<bool> confirmBlock(
-  BuildContext context,
-  String name,
-  String initials,
-) async {
+Future<bool> confirmBlock(BuildContext context, String id, String name) async {
   final yes = await confirmSheet(
     context,
     title: context.l10n.blockNameQuestion(name),
@@ -440,26 +433,150 @@ Future<bool> confirmBlock(
     confirm: context.l10n.block,
   );
   if (!yes) return false;
-  store.update(() => store.blocked[name] = initials);
+  try {
+    await blockPerson(id, name);
+  } on Failure catch (f) {
+    if (context.mounted) toast(context, context.l10n.failure(f));
+    return false;
+  }
   if (context.mounted) {
     toast(context, context.l10n.blockedToast(name));
   }
   return true;
 }
 
-Future<void> showReportSheet(BuildContext context) async {
+/// Asks the phone for the area, saves it and says how it went.
+Future<void> shareArea(BuildContext context) async {
+  String said;
+  final l10n = context.l10n;
+  try {
+    await useCurrentArea();
+    said = l10n.areaSaved;
+  } on AreaProblem catch (p) {
+    said = l10n.areaProblem(p);
+  } on Failure catch (f) {
+    said = l10n.failure(f);
+  }
+  if (context.mounted) toast(context, said);
+}
+
+/// [type] is post, help, event, conversation or user.
+Future<void> showReportSheet(
+  BuildContext context, {
+  required String type,
+  required String id,
+}) async {
+  final l10n = context.l10n;
   final picked = await pickSheet(
     context,
-    title: context.l10n.reportPost,
-    note: context.l10n.reportNote,
-    options: [
-      context.l10n.reportSpam,
-      context.l10n.reportHarassment,
-      context.l10n.reportUnsafe,
-      context.l10n.reportOther,
-    ],
+    title: type == 'post' ? l10n.reportPost : l10n.report,
+    note: l10n.reportNote,
+    options: const ['spam', 'harassment', 'unsafe', 'other'],
+    labelOf: (id) => switch (id) {
+      'spam' => l10n.reportSpam,
+      'harassment' => l10n.reportHarassment,
+      'unsafe' => l10n.reportUnsafe,
+      _ => l10n.reportOther,
+    },
   );
-  if (picked != null && context.mounted) {
-    toast(context, context.l10n.reportThanks);
+  if (picked == null) return;
+  var said = l10n.reportThanks;
+  try {
+    await feed.report(type, id, picked);
+  } on Failure catch (f) {
+    said = l10n.failure(f);
   }
+  if (context.mounted) toast(context, said);
+}
+
+/// Report something a neighbour wrote, or block them. True when blocked.
+Future<bool> showNeighbourMenu(
+  BuildContext context, {
+  required String type,
+  required String id,
+  required String authorId,
+  required String who,
+}) async {
+  final l10n = context.l10n;
+  final picked = await pickSheet(
+    context,
+    title: l10n.moreOptions,
+    options: const ['report', 'block'],
+    labelOf: (o) =>
+        o == 'report' ? l10n.report : l10n.blockName(who.split(' ').first),
+  );
+  if (!context.mounted) return false;
+  if (picked == 'block') return confirmBlock(context, authorId, who);
+  if (picked == 'report') await showReportSheet(context, type: type, id: id);
+  return false;
+}
+
+/// For a switch that is kept on the server.
+Future<void> flipSetting(BuildContext context, String flag) async {
+  try {
+    await toggleSetting(flag);
+  } on Failure catch (f) {
+    if (context.mounted) toast(context, context.l10n.failure(f));
+  }
+}
+
+/// The own picture with a button to change it.
+class NAvatarEdit extends StatefulWidget {
+  const NAvatarEdit({super.key, required this.label});
+
+  final String label;
+
+  @override
+  State<NAvatarEdit> createState() => _NAvatarEditState();
+}
+
+class _NAvatarEditState extends State<NAvatarEdit> {
+  bool _busy = false;
+
+  Future<void> _change() async {
+    final l10n = context.l10n;
+    String? picked = 'choose';
+    if (store.avatar != null) {
+      picked = await pickSheet(
+        context,
+        title: l10n.changePhoto,
+        options: const ['choose', 'remove'],
+        labelOf: (id) => id == 'choose' ? l10n.choosePhoto : l10n.removePhoto,
+      );
+    }
+    if (picked == null || !mounted) return;
+    setState(() => _busy = true);
+    String? said;
+    try {
+      final chosen = picked == 'choose'
+          ? await pickPhotos(1, side: 512)
+          : const <Uint8List>[];
+      if (chosen.isNotEmpty || picked == 'remove') {
+        await saveAvatar(chosen.firstOrNull);
+        said = l10n.profileSaved;
+      }
+    } on UnreadablePhoto {
+      said = l10n.photoNotRead;
+    } on Failure catch (f) {
+      said = l10n.failure(f);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (said != null) toast(context, said);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) => Row(
+      spacing: 12,
+      children: [
+        if (store.avatar != null)
+          NAvatar(initials: store.initials, photo: store.avatar, size: 56),
+        Expanded(
+          child: NPhotoAdd(label: widget.label, busy: _busy, onTap: _change),
+        ),
+      ],
+    ),
+  );
 }
